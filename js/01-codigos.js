@@ -1,0 +1,16 @@
+const CODES={};const add=(l,t,g,s)=>s.split(' ').forEach(c=>CODES[c]={l,t,g});
+add('R',.21,'Régimen general','R.NC.NR');add('R',.1,'Régimen general','R.NC.RD');add('R',.05,'Régimen general','R.NC.RDN');add('R',.04,'Régimen general','R.NC.SR');add('R',.02,'Régimen general','R.NC.SRN');
+add('R',.052,'Recargo de equivalencia','R.RC.NR');add('R',.014,'Recargo de equivalencia','R.RC.RD');add('R',.005,'Recargo de equivalencia','R.RC.SR');
+add('R',0,'Exento y no sujeto','R.NC.EX R.NAC.NS');add('R',0,'Exportaciones, entregas UE e ISP','R.EX R.UE R.ISP');add('R',0,'Servicios fuera de la UE','R.EX.S');add('R',0,'Servicios intracomunitarios','R.UE.S');
+add('R',.21,'Autorrepercutido','R.UE.NR R.UE.NR.SR S.NC.ISP.A R.ISP.NR');add('R',.1,'Autorrepercutido','R.UE.RD R.UE.RD.SR R.ISP.RD');add('R',.04,'Autorrepercutido','R.UE.SR R.UE.SR.SR');add('R',.21,'Servicios intracomunitarios','R.UE.NR.S');add('R',.1,'Servicios intracomunitarios','R.UE.RD.S');add('R',.04,'Servicios intracomunitarios','R.UE.SR.S');
+add('R',-.19,'Retenciones modelo 200','R.I.ALQ R.I.INT');
+add('S',.21,'Régimen general','S.NC.NR');add('S',.1,'Régimen general','S.NC.RD');add('S',.05,'Régimen general','S.NC.RDN');add('S',.04,'Régimen general','S.NC.SR');add('S',.02,'Régimen general','S.NC.SRN');
+add('S',.21,'Inversión sujeto pasivo','S.NC.ISP S.ISP.NR');add('S',.1,'Inversión sujeto pasivo','S.ISP.RD');
+add('S',.21,'Bienes de inversión','IN.NR');add('S',.1,'Bienes de inversión','IN.RD');add('S',.04,'Bienes de inversión','IN.SR');
+add('S',.21,'Adquisiciones intracomunitarias','S.UE.NR S.UE.NR.SR');add('S',.1,'Adquisiciones intracomunitarias','S.UE.RD S.UE.RD.SR');add('S',.04,'Adquisiciones intracomunitarias','S.UE.SR S.UE.SR.SR');
+add('S',0,'Exento e importaciones','S.NC.EX S.EX.NR S.EX.RD S.EX.SR');add('S',0,'No sujeto','S.NAC.NS7-14 S.NAC.NS');
+add('S',.21,'IVA diferido (DUA)','DUA DUALCNR');add('S',.1,'IVA diferido (DUA)','DUARED DUALCRED');
+add('S',-.15,'Retenciones modelo 111','I.PR.GN');add('S',-.07,'Retenciones modelo 111','I.PR.PRA');add('S',-.01,'Retenciones modelo 111','I.PR.SR');add('S',0,'Retenciones modelo 111','I.NM');
+add('S',-.19,'Retenciones modelo 115','I.ALQ');add('S',-.19,'Retenciones modelo 123','I.INT I.DV');add('S',0,'Retenciones modelo 123','I.DV.E');
+const isRet=k=>CODES[k]&&CODES[k].g.startsWith('Retenciones');
+const RETG=['Retenciones modelo 111','Retenciones modelo 115','Retenciones modelo 123','Retenciones modelo 200'];

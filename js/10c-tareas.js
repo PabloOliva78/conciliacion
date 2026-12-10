@@ -1,0 +1,75 @@
+/* Empresas › Ejecutar tareas: una tarjeta por tarea de D365 (libros de IVA, cuentas contables, sumas y saldos, pendientes de proveedores, SII e Intrastat) para la empresa elegida.
+   Igual que en ContaGestión, cada botón pide al servicio local del PC (servidor-d365.js, 127.0.0.1) que abra D365 y deje los archivos en la carpeta de descargas de siempre.
+   Dos botones por tarjeta: «Ejecutar ahora» descarga de D365 y «Cargar en la app» envía los archivos descargados a su sitio (libros de IVA y SII; el resto, de momento, solo se descarga).
+   La app solo puede hablar con 127.0.0.1:47831 (CSP connect-src). Funciona abierta desde la web pública (GitHub Pages) o desde http://127.0.0.1:47831/app/. */
+const TZ_LOCAL='http://127.0.0.1:47831',TZ_INTRASTAT=['A18341404','B18361329','B91428995'];
+const tzP2=n=>String(n).padStart(2,'0'),tzIso=d=>d.getFullYear()+'-'+tzP2(d.getMonth()+1)+'-'+tzP2(d.getDate());
+const tzCif=e=>String((e&&e.cfg&&e.cfg.nif)||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function tzTareas(e){
+ const h=new Date(),mA=h.getFullYear()+'-'+tzP2(h.getMonth()+1),a=new Date(h.getFullYear(),h.getMonth()-1,1),mP=a.getFullYear()+'-'+tzP2(a.getMonth()+1);
+ const lu=new Date(h);lu.setDate(h.getDate()-((h.getDay()+6)%7)-7);const dom=new Date(lu);dom.setDate(lu.getDate()+6); // la semana terminada, como la tarea semanal
+ return[
+  {id:'libros',nombre:'Libros de IVA',desc:'Repercutido y soportado del mes, desde D365 (crea el libro, lo descarga y lo borra; no toca los meses ya liquidados).',campos:['mes'],mes:mA},
+  {id:'cuentas',nombre:'Cuentas contables',desc:'Mayor de las cuentas 465, 470, 472, 475, 476, 477, 631, 640 y 642 en PDF, entre dos fechas.',campos:['desde','hasta'],desde:tzIso(lu),hasta:tzIso(dom)},
+  {id:'sumas',nombre:'Sumas y saldos',desc:'Saldo de comprobación de D365 desde el 1 de enero hasta el último día del mes elegido.',campos:['mes'],mes:mP},
+  {id:'pendientes',nombre:'Transacciones pendientes de liquidar · proveedores',desc:'Informe de transacciones de proveedor abiertas de D365, con vencimiento hasta el último día del mes elegido, exportado a Excel (deja el original y una copia de trabajo).',campos:['mes'],mes:mP},
+  {id:'sii',nombre:'SII · libros registro',desc:'Facturas emitidas y recibidas del periodo, de la Sede de la AEAT con el certificado de la empresa (solo consulta).',campos:['mes'],mes:mP},
+  {id:'intrastat',nombre:'Intrastat',desc:'Intrastat del mes, solo HER, ESP e HIS.',campos:['mes'],mes:mP,solo:TZ_INTRASTAT.includes(tzCif(e))}
+ ].filter(t=>t.solo===undefined||t.solo)}
+const TZ_CSS='<style>.tzg{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;margin:10px 0}.tzc{border:2px solid #1a73e8;background:#e3eaf6;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}.tzc.am{border-color:#f9ab00;background:#fef7d8}.tzc.vd{border-color:#188038;background:#e6f4ea}.tzc.rj{border-color:#d93025;background:#fce8e6}.tzc b{font-size:16px}.tzc label{display:flex;gap:8px;align-items:center}.tzc .mut{white-space:normal}.tzc input{border-radius:12px}</style>';
+const TZ_CARGA={libros:1,sii:1};
+const tzHora=ms=>new Date(ms).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+function vTareas(e){
+ if(!e)return'<div class="empty">Primero crea o selecciona una empresa en la pestaña Lista: las tareas se lanzan de una en una, para la empresa elegida.</div>';
+ const z=ui.tz??={vals:{},jobs:{}},val=(t,c)=>z.vals[t.id+'|'+c]??t[c];
+ const tarjeta=t=>{const k=e.id+'|'+t.id,j=z.jobs[k],c=z.cargas?.[k],corre=j&&(j.estado==='cola'||j.estado==='en marcha'),carga=c==='en curso',vivo=corre||carga;let cls='',est='',bt='▶ Ejecutar ahora';
+  // solo el color y una palabra de estado: amarillo mientras trabaja, verde si termina bien (y se carga bien), rojo si no
+  if(vivo){cls=' am';est='⏳ '+(carga?'Cargando…':'En marcha…');if(corre)bt='En marcha…'}
+  else if(c==='error'||j?.estado==='error'){cls=' rj';est='<b style="color:#d93025">✖ '+(c==='error'?'No se ha podido cargar':'No se ha podido')+'</b>'}
+  else if(j?.estado==='hecho'){cls=' vd';est='<b style="color:#188038">✓ '+(c==='ok'?'Cargado':'Descargado')+'</b>'}
+  const puedeCargar=!vivo&&j?.estado==='hecho'&&(j.ficheros||[]).length>0&&c!=='ok';
+  const campos=t.campos.map(c=>'<label>'+{mes:'Mes',desde:'Desde',hasta:'Hasta'}[c]+' <input '+(c==='mes'?'type="month"':'type="date"')+' data-tz="'+t.id+'|'+c+'" value="'+esc(val(t,c))+'"'+(vivo?' disabled':'')+'></label>').join('');
+  return'<div class="tzc'+cls+'"><b>'+esc(t.nombre)+'</b><div class="mut">'+esc(t.desc)+'</div>'+campos+'<div class="mut">'+(est||'&nbsp;')+'</div><div class="row"><button class="p" data-tzl="'+t.id+'"'+(vivo?' disabled':'')+'>'+bt+'</button>'+(TZ_CARGA[t.id]?'<button data-tzc="'+t.id+'"'+(puedeCargar?'':' disabled')+'>⬆ Cargar en la app</button>':'')+'</div></div>'};
+ return TZ_CSS+'<div class="mar"><div class="mtop"><b>EJECUTAR TAREAS</b><span>Tareas de D365 · '+esc(e.nombre)+'</span></div>'+
+  '<div class="tzg" style="margin:0 14px">'+tzTareas(e).map(tarjeta).join('')+'</div>'+
+  '<div class="mut" style="margin:6px 18px 14px">Cada botón abre D365 en el PC del trabajo, hace la tarea de esta empresa y deja los archivos en <b>G:\\Mi unidad\\LIBROS IVA D365</b> (las cuentas, en su subcarpeta <b>cuentas</b>; los pendientes de proveedores, en <b>pendientes</b>). Si hay otra descarga en marcha, espera su turno. <b>Cargar en la app</b> envía lo descargado a su sitio: los libros a Libros IVA y el SII a Libros agregados SII. Solo funciona desde el PC donde corre el servicio «Servidor D365 local».</div></div>'}
+async function tzPedir(ruta){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+ try{const r=await fetch(TZ_LOCAL+ruta,{signal:c.signal}),o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||('El servicio contestó '+r.status));return o}
+ catch(x){throw new Error(x.name==='AbortError'?'El servicio del PC no contestó a tiempo.':(x.message==='Failed to fetch'||x instanceof TypeError)?'No se pudo hablar con el servicio local del PC (127.0.0.1:47831).':x.message)}
+ finally{clearTimeout(t)}}
+async function tzBin(ruta){
+ const r=await fetch(TZ_LOCAL+ruta);if(!r.ok)throw new Error('El servicio contestó '+r.status);return r.arrayBuffer()}
+// envía a su sitio los archivos que dejó la tarea: libros de D365 (xlsx) a Libros IVA y CSV del SII a Libros agregados SII
+async function tzCargar(id){
+ const e=E();if(!e||!TZ_CARGA[id])return;const z=ui.tz,k=e.id+'|'+id,j=z&&z.jobs[k];if(!j||j.estado!=='hecho'||!(j.ficheros||[]).length)return;
+ (z.cargas??={})[k]='en curso';render();const sel0=db.sel;
+ try{for(const n of j.ficheros){const b=await tzBin('/descarga?id='+j.id+'&n='+encodeURIComponent(n)),d=empDe(n)||e;
+   if(id==='libros'){db.sel=d.id;loadRows('libro',importD365(await readXlsx(b),kindLibro(n,'R')))}
+   else{d.sii??={E:[],R:[]};let tx=new TextDecoder('utf-8').decode(b);if(tx.includes('\uFFFD'))tx=new TextDecoder('windows-1252').decode(b);
+    const cab=tx.split(/\r?\n/)[0]||'',tp=/emitid/i.test(n)?'E':/recibid/i.test(n)?'R':/Destinatario/.test(cab)?'E':/Emisor/.test(cab)?'R':'E',
+     rows=parseSII(tx,tp).filter(r=>r.fac),ps=new Set(rows.map(r=>r.per));
+    if(!rows.length)throw new Error('sin facturas');
+    d.sii[tp]=d.sii[tp].filter(r=>!ps.has(r.per)).concat(rows);unirSII(d,tp,rawSII(tx))}}
+  z.cargas[k]='ok'}
+ catch(x){z.cargas[k]='error'}
+ finally{db.sel=sel0}
+ save();render()}
+async function tzLanzar(id){
+ const e=E();if(!e)return;const t=tzTareas(e).find(x=>x.id===id);if(!t)return;
+ const z=ui.tz??={vals:{},jobs:{}},k=e.id+'|'+id,q=new URLSearchParams({tarea:id,cif:tzCif(e)});
+ t.campos.forEach(c=>q.set(c,z.vals[id+'|'+c]??t[c]));
+ z.jobs[k]={estado:'cola',salida:[],ficheros:[]};delete(z.cargas??={})[k];render();
+ try{const o=await tzPedir('/lanzar?'+q);z.jobs[k].id=o.id;tzVigilar()}
+ catch(x){z.jobs[k]={estado:'error',motivo:x.message,salida:[],ficheros:[]};render()}}
+let tzTimer=null;
+function tzVigilar(){
+ clearTimeout(tzTimer);const z=ui.tz;if(!z)return;
+ const vivos=Object.entries(z.jobs).filter(([,j])=>j.id&&(j.estado==='cola'||j.estado==='en marcha'));if(!vivos.length)return;
+ tzTimer=setTimeout(async()=>{let cambio=false;
+  for(const[k,j]of vivos){try{const o=await tzPedir('/trabajo?id='+j.id);if(o&&(o.estado!==j.estado||(o.salida||[]).length!==(j.salida||[]).length)){z.jobs[k]=o;cambio=true}}
+   catch(x){z.jobs[k]={...j,estado:'error',motivo:x.message};cambio=true}}
+  if(cambio)render();tzVigilar()},4000)}
+if(typeof document!=='undefined'&&document.addEventListener){
+ document.addEventListener('click',ev=>{const b=ev.target&&ev.target.closest&&ev.target.closest('[data-tzl]');if(b&&!b.disabled)tzLanzar(b.dataset.tzl);const c=ev.target&&ev.target.closest&&ev.target.closest('[data-tzc]');if(c&&!c.disabled)tzCargar(c.dataset.tzc)});
+ document.addEventListener('change',ev=>{const i=ev.target&&ev.target.closest&&ev.target.closest('[data-tz]');if(i){(ui.tz??={vals:{},jobs:{}}).vals[i.dataset.tz]=i.value}})}

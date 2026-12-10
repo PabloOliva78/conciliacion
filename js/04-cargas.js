@@ -1,0 +1,118 @@
+const AL={fecha:['fecha','date'],libro:['libro','tipo'],codigo:['codigo','código','impuesto'],base:['base'],cuota:['cuota','iva'],factura:['factura','documento','doc'],tercero:['tercero','proveedor','cliente','nif'],cuenta:['cuenta'],debe:['debe'],haber:['haber'],asiento:['asiento'],concepto:['concepto','descripcion','descripción']};
+function parseCSV(text,cols){
+ const ls=text.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());if(!ls.length)return[];
+ const d=[';','\t',','].reduce((b,c)=>ls[0].split(c).length>ls[0].split(b).length?c:b,';');
+ const rows=ls.map(l=>l.split(d).map(x=>x.trim().replace(/^"|"$/g,'')));
+ let idx={};const h=rows[0].map(x=>x.toLowerCase());
+ const hasH=h.some(x=>AL.fecha.includes(x));
+ if(hasH){cols.forEach(c=>{const i=h.findIndex(x=>AL[c].includes(x));if(i>=0)idx[c]=i});rows.shift()}
+ else cols.forEach((c,i)=>idx[c]=i);
+ return rows.map(r=>{const o={};cols.forEach(c=>o[c]=idx[c]!=null?r[idx[c]]??'':'');return o});
+}
+const SIGNO_R=new Set(['S.NC.ISP.A','R.ISP.NR','R.ISP.RD','R.UE.NR','R.UE.NR.SR','R.UE.RD.SR','R.UE.SR.SR','R.UE.RD','R.UE.SR','R.UE.NR.S','R.UE.RD.S','R.UE.SR.S']);
+const ACEPTA_R=new Set([...SIGNO_R,'R.UE.S','R.I.ALQ','R.I.INT']);
+const serF=n=>{const d=new Date(Math.round((n-25569)*86400000));return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear()};
+async function inflate(u8){const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function readXlsx(buf,all){
+ const u=new Uint8Array(buf),v=new DataView(buf),td=new TextDecoder();let p=u.length-22;while(p>0&&v.getUint32(p,true)!==0x06054b50)p--;
+ let n=v.getUint16(p+10,true),o=v.getUint32(p+16,true);const F={};
+ for(let i=0;i<n;i++){const m=v.getUint16(o+10,true),cs=v.getUint32(o+20,true),nl=v.getUint16(o+28,true),el=v.getUint16(o+30,true),cl=v.getUint16(o+32,true),lo=v.getUint32(o+42,true),name=td.decode(u.subarray(o+46,o+46+nl));
+  const ln=v.getUint16(lo+26,true),le=v.getUint16(lo+28,true),st=lo+30+ln+le;F[name.replace(/\\/g,'/').replace(/^\//,'')]=async()=>td.decode(m===0?u.subarray(st,st+cs):await inflate(u.subarray(st,st+cs)));o+=46+nl+el+cl}
+ const parse=t=>new DOMParser().parseFromString(t,'application/xml');
+ const ss=F['xl/sharedStrings.xml']?[...parse(await F['xl/sharedStrings.xml']()).getElementsByTagNameNS('*','si')].map(si=>[...si.getElementsByTagNameNS('*','t')].map(t=>t.textContent).join('')):[];
+ const shs=Object.keys(F).filter(k=>/^xl\/worksheets\/[^\/]+\.xml$/i.test(k)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})),sh=shs[0];if(!sh)throw new Error('el Excel no tiene hojas reconocibles (contiene: '+Object.keys(F).slice(0,12).join(', ')+')');
+ const one=async sh=>{const rows=[],X=parse(await F[sh]()),tg=(n,x)=>n.getElementsByTagNameNS('*',x);let rn=-1;
+  for(const rw of tg(X,'row')){const ra=rw.getAttribute('r');rn=ra?+ra-1:rn+1;let cn=-1;
+   for(const c of tg(rw,'c')){const r=c.getAttribute('r');if(r){cn=r.replace(/\d/g,'').split('').reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1}else cn++;
+    const t=c.getAttribute('t'),ve=tg(c,'v')[0];
+    const val=t==='inlineStr'?[...tg(c,'t')].map(x=>x.textContent).join(''):ve?(t==='s'?ss[+ve.textContent]:t==='str'||t==='b'||t==='e'?ve.textContent:+ve.textContent):'';(rows[rn]??=[])[cn]=val}} return Array.from(rows,r=>r||[])};
+ if(all){const o=[];for(const s of shs)o.push(await one(s));return o}
+ return one(sh);
+}
+const MESES_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],nrm=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]/g,'');
+// ---- Hoja de costes salariales con importes por centro de coste (formato del Excel del grupo; una hoja por empresa y mes) ----
+const NOM_MESES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+const nomNorm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const NOM_KEYS=['km','dietas','ind','td','dto','irpf','seg','ant','emb','liq','base','tss'];
+const NOM_ROW=[[/^kilom/,'km'],[/^dietas/,'dietas'],[/^indemn/,'ind'],[/^t devengado/,'td'],[/^dto/,'dto'],[/^i r p f/,'irpf'],[/^seg/,'seg'],[/^descuentos/,'seg'],[/^anticipos/,'ant'],[/^embargo/,'emb'],[/^liquido/,'liq'],[/^base irpf/,'base'],[/^total s/,'tss']];
+const r2n=x=>Math.round(x*100)/100+0;
+function leerHojaNom(rows){
+ const txt=v=>typeof v==='string'?v.trim():'',nn=v=>typeof v==='number'?v:null;
+ let titulo='';for(let r=0;r<3&&!titulo;r++)for(const v of rows[r]??[]){const t=txt(v);if(t&&!/resumen/i.test(t)){titulo=t;break}}
+ let mes=0,anio=0,dif=false;
+ for(const fila of rows.slice(0,8)){const f=fila??[];
+  for(let c=0;c<f.length&&!mes;c++){const u=txt(f[c]).replace(/\s/g,'').toUpperCase(),i=NOM_MESES.indexOf(u);
+   if(i>=0){mes=i+1;for(let k=c+1;k<f.length;k++){const n=nn(f[k])??parseInt(txt(f[k]),10);if(n>2000&&n<2100){anio=n;break}}}
+   else{const m=new RegExp('('+NOM_MESES.join('|')+')(20\\d\\d)$').exec(u);if(m){mes=NOM_MESES.indexOf(m[1])+1;anio=+m[2];dif=/DIFERENCIA/.test(u)}}}
+  if(mes)break}
+ const fil={};
+ rows.forEach((f,i)=>{const lab=(f??[]).slice(0,3).find(v=>typeof v==='string'&&v.trim());const k=lab?NOM_ROW.find(([rx])=>rx.test(nomNorm(lab)))?.[1]:null;if(k&&!(k in fil))fil[k]=i});
+ const h1=rows.findIndex(f=>(f??[]).some((v,c)=>c>=1&&/^centro\b/i.test(txt(v))));
+ if(h1<0||!('td' in fil))return{titulo,mes,anio,dif,centros:[]};
+ let tot=-1;for(let r=h1;r<=h1+3&&tot<0;r++)(rows[r]??[]).forEach((v,c)=>{if(tot<0&&c>=1&&nomNorm(v)==='totales')tot=c});
+ const val=(k,c)=>nn(rows[fil[k]]?.[c])??0,ancho=Math.max(...rows.map(f=>(f??[]).length));
+ const conDatos=c=>Object.keys(fil).some(k=>Math.abs(val(k,c))>0.004);
+ const cab=c=>txt(rows[h1+1]?.[c])||txt(rows[h1]?.[c]),fin=tot>=1?tot:ancho;
+ let cols=[];for(let c=1;c<fin;c++)if((cab(c)&&!/^totales$/i.test(cab(c)))||conDatos(c))cols.push(c);
+ if(!cols.length&&tot>=1&&conDatos(tot))cols=[tot];
+ const centros=cols.map(c=>{let nombre=txt(rows[h1+1]?.[c]);if(!nombre||/^totales$/i.test(nombre))nombre=txt(rows[h1]?.[c]);const d={};NOM_KEYS.forEach(k=>{d[k]=val(k,c)});return{nombre,...d}}).filter(c=>NOM_KEYS.some(k=>Math.abs(c[k])>0.004));
+ return{titulo,mes,anio,dif,centros}}
+/* Lector nuevo: devuelve los totales de siempre más el desglose por centro de coste (cen). Si la hoja no tiene ese formato, devuelve null y se usa el lector antiguo. */
+function parseNomina2(rows){
+ const L=leerHojaNom(rows);if(!L.centros.length||!L.mes||!L.anio||!L.titulo)return null;
+ const t={};NOM_KEYS.forEach(k=>{t[k]=r2n(L.centros.reduce((a,c)=>a+(c[k]||0),0))});
+ return{nombre:L.titulo,per:L.anio+'-'+String(L.mes).padStart(2,'0'),...t,dev:r2n(t.td-t.km-t.dietas-t.ind),ss:r2n(t.tss+t.dto),cen:L.centros,dif:L.dif}}
+/* Guarda el mes de una empresa; una hoja de «DIFERENCIAS» (atrasos de convenio…) se suma a la nómina del mismo mes. Conserva el nº de asiento ya escrito. */
+function guardaMesNom(e,r){
+ const nom=e.nom??={},p=nom[r.per],b={km:r.km,ind:r.ind,td:r.td,dto:r.dto,tss:r.tss,liq:r.liq,dev:r.dev,ss:r.ss};
+ if(r.cen){b.dietas=r.dietas;b.irpf=r.irpf;b.seg=r.seg;b.ant=r.ant;b.emb=r.emb;b.base=r.base;b.cen=r.cen}
+ if(r.dif&&p&&r.cen){NOM_KEYS.concat(['dev','ss']).forEach(k=>{p[k]=r2n((p[k]||0)+(b[k]||0))});b.cen.forEach(c=>{const q=(p.cen=p.cen||[]).find(z=>z.nombre===c.nombre);if(q)NOM_KEYS.forEach(k=>{q[k]=r2n((q[k]||0)+(c[k]||0))});else p.cen.push(c)});return}
+ if(p?.asiento)b.asiento=p.asiento;nom[r.per]=b}
+function parseNomina(rows){
+ const nombre=String(rows[0]?.[0]||'').trim(),cel=(i)=>rows[i]||[];
+ // mes y año: el mes en la fila 3 (puede haber celdas vacías antes del año); el año, en esa fila o en la siguiente
+ const mi=cel(2).map(c=>MESES_ES.indexOf(String(c||'').trim().toLowerCase())).find(x=>x>=0)??-1,
+  an=[...cel(2),...cel(3)].map(c=>num(c)).find(x=>x>=2000&&x<=2100)||0;
+ if(!nombre||mi<0||!an)return null;
+ // columna de importes: «TOTALES»; si la hoja solo tiene un centro no hay «TOTALES» y se usa la columna de ese único centro
+ let col=-1;for(let i=3;i<9&&col<0;i++)col=cel(i).findIndex(c=>nrm(c)==='TOTALES');
+ if(col<0){const cs=[];for(let i=3;i<9;i++)cel(i).forEach((c,k)=>{if(nrm(c).startsWith('CENTRO'))cs.push(k)});if(new Set(cs).size===1)col=cs[0]}
+ if(col<0)return null;
+ const g={};for(let i=6;i<rows.length;i++){const l=nrm(rows[i]?.[0]);if(l)g[l]=num(rows[i][col])}
+ const f=p=>{const k=Object.keys(g).find(x=>x.startsWith(p));return k?g[k]:0};
+ const km=f('KILOM'),ind=f('INDEMNIZ'),td=f('TDEVENGADO'),dto=f('DTOSS'),tss=f('TOTALSS'),liq=f('LIQUIDO');
+ return{nombre,per:an+'-'+String(mi+1).padStart(2,'0'),km,ind,td,dto,tss,liq,dev:td-km-ind,ss:tss+dto}}
+// Nombre de empresa sin forma jurídica, para casar «HEROGRA FERTILIZANTES, S.A.» con «Herogra Fertilizantes»
+const nomBase=s=>nrm(s).replace(/(SAU|SLU|SA|SL)$/,'');
+function importNominas(sheets){
+ const ok=[],sin=[];
+ for(const rows of sheets){const r=parseNomina2(rows)||parseNomina(rows);if(!r){const n=String(rows?.[0]?.[0]||'').trim();if(n)sin.push(n+' (no se reconoce el formato)');continue}
+  const e=db.emp.find(x=>nrm(x.cfg?.nomNom||x.nombre)===nrm(r.nombre))||db.emp.find(x=>nomBase(x.cfg?.nomNom||x.nombre)===nomBase(r.nombre));
+  if(!e){sin.push(r.nombre);continue}
+  guardaMesNom(e,r);ok.push(e.nombre+' '+r.per)}
+ save();return{ok,sin}}
+/* Carga única de nóminas: la usan el selector de ficheros y el arrastrar-soltar. Devuelve el aviso para el usuario. */
+async function cargarNominas(f){const r=importNominas(await readXlsx(await f.arrayBuffer(),true));return r.ok.length+' hojas cargadas.'+(r.sin.length?'\nSin empresa asignada ('+r.sin.length+'): '+r.sin.join(', ')+'.\nPon ese nombre en Configuración → «Nombre en el fichero de nóminas».':'')}
+function avisarCarga(p){return p.then(m=>{alert(m);render()}).catch(x=>alert('No se pudo leer el Excel: '+x.message))}
+const tablaNom=m=>`<table><tr><th class="l">Mes</th><th>T. devengado</th><th>− Kilomet.</th><th>− Indemn.</th><th>Total devengado</th><th>Total S.S.</th><th>+ Dto. S.S.</th><th>Total Seg. Social</th><th>Líquido</th></tr>${m.map(([p,x])=>`<tr><td class="l">${perName(p)}</td><td>${fmt(x.td)}</td><td>${fmt(x.km)}</td><td>${fmt(x.ind)}</td><td>${fmt(x.dev)}</td><td>${fmt(x.tss)}</td><td>${fmt(x.dto)}</td><td>${fmt(x.ss)}</td><td>${x.liq==null?'—':fmt(x.liq)}</td></tr>`).join('')}</table>`;
+function vNom(e){
+ const m=Object.entries(e.nom||{}).sort();
+ return`<div class="card"><div class="row"><input type="file" id="nomFile" accept=".xlsx"></div>
+ <div class="mut">Excel de costes salariales con una hoja por empresa. Total devengado = T.DEVENGADO − KILOMET.EXENT − INDEMNIZAC. Total Seguridad Social = TOTAL S.S. + DTO. S.S. Cada hoja se asigna a la empresa cuyo nombre coincide con el de la cabecera (o con «Nombre en el fichero de nóminas» de su Configuración). Se guardan los importes por centro de coste, sin datos de personas.</div></div>
+ ${m.length?`${m.some(([,x])=>x.cen?.length)?'':tablaNom(m)}${nomDetalle(e)}`:'<div class="empty">Esta empresa no tiene nóminas cargadas.</div>'}`}
+function importD365(rows,kind){
+ const hi=rows.findIndex(r=>r.some(c=>String(c).toLowerCase()==='código de impuestos'));if(hi<0)throw new Error('No encuentro la columna «Código de impuestos»');
+ const h=rows[hi].map(x=>String(x).trim().toLowerCase()),ix=n=>h.indexOf(n),g=(r,n)=>r[ix(n)]??'';
+ const dt=x=>typeof x==='number'?serF(x):String(x);
+ return rows.slice(hi+1).filter(r=>g(r,'código de impuestos')!=='').map(r=>{
+  const cod=String(g(r,'código de impuestos')).trim(),tl=String(g(r,'tipo de libro')).toLowerCase(),sop=tl.includes('soportad');
+  const mov=kind==='R'&&sop&&!ACEPTA_R.has(cod);
+  const b=num(g(r,'origen')),q=num(g(r,'importe de impuestos')),qf=SIGNO_R.has(cod)?Math.abs(q)*(b<0?-1:1):q;
+  return{fecha:dt(g(r,'fecha')),ffac:dt(g(r,'fecha de la factura')),libro:kind==='R'&&!mov?'R':'S',codigo:cod,base:String(b),cuota:String(qf),factura:String(g(r,'documento')),tercero:String(g(r,'nombre')),asiento:String(g(r,'asiento')),nif:String(g(r,'nif')),src:kind,mov,orig:tl?(sop?'S':'R'):kind}});
+}
+const LCOLS=['fecha','libro','codigo','base','cuota','factura','tercero'],MCOLS=['fecha','cuenta','debe','haber','asiento','concepto'];
+function loadRows(kind,rows){
+ const e=E();const clean=kind==='libro'?rows.map(r=>({fecha:fes(r.fecha),libro:(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',codigo:r.codigo,base:num(r.base),cuota:num(r.cuota),factura:r.factura,tercero:r.tercero,asiento:r.asiento||'',ffac:fes(r.ffac||''),nif:r.nif||'',src:r.src||(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',mov:!!r.mov,orig:r.orig||''})):
+  rows.map(r=>({fecha:fes(r.fecha),cuenta:r.cuenta,debe:num(r.debe),haber:num(r.haber),asiento:r.asiento,concepto:r.concepto}));
+ const ms=new Set(clean.map(r=>mes(r.fecha))),srcs=new Set(clean.map(r=>r.src));e[kind]=(e[kind]||[]).filter(r=>kind==='mayor'?!ms.has(mes(r.fecha)):!(ms.has(mes(r.fecha))&&srcs.has(r.src))).concat(clean);save();return[clean.length,ms.size];
+}

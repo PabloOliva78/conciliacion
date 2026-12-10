@@ -1,0 +1,134 @@
+const DEFCTAS=[['465.01','Remuneraciones pendientes de pago'],['470.01','H.P. deudora por diversos conceptos'],['4709.01','H.P. deudora por devolución de impuestos'],['4720.0','H.P. IVA soportado','ivaSN'],['4722.00','H.P. IVA soportado intracomunitario','ivaSI'],['4722.01','H.P. IVA soportado DUA (importaciones)','ivaSD'],['473.01','H.P. retenciones y pagos a cuenta'],['473.02','H.P. retenciones y pagos a cuenta'],['473.03','H.P. retenciones y pagos a cuenta'],['473.04','H.P. retenciones y pagos a cuenta'],['473.05','H.P. retenciones y pagos a cuenta'],['4745.01',''],['4750.01','H.P. acreedora por IVA'],['4750.10','H.P. acreedora por IVA'],['4751.01','H.P. acreedora por retenciones'],['4751.02','H.P. acreedora por retenciones'],['4751.04','H.P. acreedora por retenciones'],['476.01','Organismos de la Seguridad Social, acreedores'],['477.0','H.P. IVA repercutido','ivaR'],['640.1','Sueldos y salarios'],['642.1','Seguridad Social a cargo de la empresa'],['631.0','Otros tributos']];
+const defCtas=()=>DEFCTAS.map(([n,nom,c])=>({n,nom,contra:c||'man',sel:false}));
+const acctMatch=(cu,n)=>{cu=String(cu).trim();if(n.endsWith('*'))return cu.startsWith(n.slice(0,-1));if(!n.includes('.'))return cu.startsWith(n);if(cu===n)return true;
+ const[g,s]=n.split('.'),d=cu.replace(/\./g,'');if(!d.startsWith(g))return false;const r=d.slice(g.length);return /^\d+$/.test(r)&&/^\d+$/.test(s)&&+r===+s};
+const nrmH=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function importMayorXlsx(rows){
+ const hi=rows.findIndex(r=>{const a=Array.from(r,nrmH);return a.includes('fecha')&&a.some(c=>c.startsWith('cuenta'))});if(hi<0)throw new Error('No encuentro la cabecera (Fecha y Cuenta contable)');
+ const H=Array.from(rows[hi],nrmH),S=Array.from(rows[hi+1]||[],nrmH),one=f=>H.findIndex(f),
+ iF=one(h=>h==='fecha'),iA=one(h=>h.startsWith('asiento')),iC=one(h=>h==='cuenta contable')>=0?one(h=>h==='cuenta contable'):one(h=>h.startsWith('cuenta')),
+ iD=one(h=>h.startsWith('descripcion')||h==='texto');
+ let iDeb=-1,iCre=-1,ini=hi+1;
+ const ic=H.findIndex(h=>h.includes('contabilidad'));
+ if(ic>=0&&S[ic]&&S[ic].startsWith('debito')){iDeb=ic;iCre=S.findIndex((s,i)=>i>ic&&s.startsWith('credito'));ini=hi+2}
+ else{const f=w=>{const a=H.map((h,i)=>[h,i]).filter(([h])=>h.startsWith(w));return(a.find(([h])=>h.includes('contabilidad'))||a[0]||[0,-1])[1]};iDeb=f('debito');iCre=f('credito')}
+ if(iC<0||iDeb<0||iCre<0)throw new Error('Faltan columnas: cuenta contable, débito o crédito (divisa de contabilidad)');
+ const dt=x=>typeof x==='number'?serF(x):/^\d{5}$/.test(String(x).trim())?serF(+x):String(x??'').trim();
+ return rows.slice(ini).filter(r=>r[iC]!==undefined&&r[iC]!==''&&dt(r[iF])).map(r=>({fecha:dt(r[iF]),cuenta:String(r[iC]).split('-')[0].trim(),debe:num(r[iDeb]),haber:num(r[iCre]),asiento:String(r[iA]??'').trim(),concepto:String(r[iD]??'').trim()})).filter(r=>r.debe||r.haber)}
+// IVA soportado por grupo: nacional (incluye ISP e inversión) = todo salvo intracomunitario y DUA; intracomunitario; DUA (IVA diferido)
+const SOPG={ivaSN:g=>g!=='Adquisiciones intracomunitarias'&&g!=='IVA diferido (DUA)',ivaSI:g=>g==='Adquisiciones intracomunitarias',ivaSD:g=>g==='IVA diferido (DUA)'};
+const sopGrupo=(L,f)=>sum(L.filter(r=>r.libro==='S'&&!isRet(r.codigo)&&!(CODES[r.codigo]?.t<0)&&f(CODES[r.codigo]?.g)),r=>r.cuota);
+const cfgOf=e=>{(e.cfg?.ctas||[]).forEach(a=>{if(a.contra==='ret')a.contra='m111';
+  // cuentas 472 creadas antes: 4720.0 con todo el soportado → nacional; 4722.00 y 4722.01 sin importes escritos a mano → intracomunitario y DUA
+  if(a.n==='4720.0'&&a.contra==='ivaS')a.contra='ivaSN';
+  if(a.n==='640.2'){a.n='642.1';if(a.nom==='Sueldos y salarios')a.nom='Seguridad Social a cargo de la empresa'} // la 640.2 se sustituyó por la 642.1
+  const sinMan=!Object.values(a.man||{}).some(v=>v!=null);
+  if(a.n==='4722.00'&&a.contra==='man'&&sinMan){a.contra='ivaSI';if(!a.nom)a.nom='H.P. IVA soportado intracomunitario'}
+  if(a.n==='4722.01'&&a.contra==='man'&&sinMan){a.contra='ivaSD';if(!a.nom)a.nom='H.P. IVA soportado DUA (importaciones)'}});return cfgNew(e)};
+const cfgNew=e=>e.cfg??={tipo:'pyme',nif:'',ejercicio:'2026',dom:'',act:'',per:'M',sii:false,prorrata:100,notas:'',ctas:defCtas()};
+const CONTRA={ivaR:'Libro de IVA repercutido',ivaS:'Libro de IVA soportado',ivaSN:'Libro de IVA soportado (nacional)',ivaSI:'Libro de IVA soportado (intracomunitario)',ivaSD:'Libro de IVA soportado (DUA)',m111:'Modelo 111',m115:'Modelo 115',m123:'Modelo 123',m303:'Modelo 303',m200:'Modelo 200',m202:'Modelo 202',m592:'Modelo 592',m583:'Modelo 583',nom:'Total Devengado (Nóminas)',liq:'Líquido (Nóminas)',ss:'Total Seguridad Social (empresa + trabajador)',man:'Manual',no:'No concilia'};
+const NOMK={nom:'dev',ss:'ss',liq:'liq'};const MANUAL=new Set(['man','nom','liq','ss','m200','m202','m592','m583']);const RETM={m111:'Retenciones modelo 111',m115:'Retenciones modelo 115',m123:'Retenciones modelo 123'};
+const ACRE=['40','41','465','475','476','477','51','52','17','10','11','12','13','14','15','16','19'],natAcre=n=>ACRE.some(p=>String(n).startsWith(p));
+const val=id=>document.getElementById(id)?.value;
+function readCfg(e){const c=cfgOf(e);if(document.getElementById('cfgNom')){e.nombre=val('cfgNom').trim()||e.nombre;c.nif=val('cfgNif');c.sigla=val('cfgSig').trim();c.nomNom=val('cfgNN').trim();c.ejercicio=val('cfgEj');c.dom=val('cfgDom');c.act=val('cfgAct');c.prorrata=num(val('cfgPro'));c.notas=val('cfgNot')}}
+const PRES_OP=[['obl','Obligatorio'],['dat','Si hay datos'],['no','No presenta']];
+// Impuestos que presenta la empresa: cada modelo, Obligatorio / Si hay datos / No presenta (por defecto, Si hay datos; el SII sigue la casilla SII Sí/No)
+function presCard(c){const ej=+c.ejercicio||new Date().getFullYear(),v=k=>c.pres?.[k]??(k==='SII'&&c.sii?'obl':'dat');
+ const sel=k=>`<select data-cpres="${k}">${PRES_OP.map(([o,t])=>`<option value="${o}" ${v(k)===o?'selected':''}>${t}</option>`).join('')}</select>`;
+ const fila=([k,t,s])=>`<tr><td class="l">${t}${s?`<div class="mut">${s}</div>`:''}</td><td>${sel(k)}</td></tr>`;
+ const A=[['111','111 Retenciones trabajo'],['115','115 Alquileres'],['123','123 Capital mobiliario'],['303','303 IVA'],['SII','SII','Libros registro emitidas y recibidas, cada mes'],['349','349 Intracomunitarias'],['INT','Intrastat'],['583T',`583 · 3T/${ej}`,'Enero a septiembre, se presenta en noviembre'],['592','592 Envases de plástico','Modelo propio, separado del 583']];
+ const B=[['180','180 Alquileres'],['190','190 Retenciones'],['193','193 Capital mobiliario'],['200','200 Sociedades'],['202','202 Pagos fraccionados'],['232','232 Vinculadas'],['583A',`583 · 0A/${ej-1}`,'Enero a diciembre, se presenta en noviembre'],['A22','A22 Plásticos']];
+ return`<div class="card"><b>Impuestos que presenta esta empresa</b><div class="mut">Obligatorio: si falta, sale pendiente. Si hay datos: solo se espera si hay importes. No presenta: no se muestra.</div><div class="row" style="align-items:flex-start"><table><tr><th class="l" colspan="2">Mensuales o trimestrales</th></tr>${A.map(fila).join('')}</table><table><tr><th class="l" colspan="2">Anuales</th></tr>${B.map(fila).join('')}</table></div></div>`}
+function vCfg(e){
+ if(!e)return'<div class="empty">Crea o selecciona una empresa en la pestaña Lista.</div>';const c=cfgOf(e),sw=(a,on,t,l)=>`<span class="ch ${on?'on':''}" data-${a}="${t}">${l}</span>`;
+ return`<div class="card"><b>Tipo de empresa</b>${sw('ctipo',c.tipo==='pyme','pyme','Pyme')} ${sw('ctipo',c.tipo==='gran','gran','Gran empresa')}${c.tipo==='gran'?'<div class="note">Gran empresa: IVA mensual y SII obligatorios. Se han fijado solos y puedes cambiarlos.</div>':''}</div>
+ <div class="card"><b class="ttl am">Identificación e IVA</b><div class="row"><div>Razón social<br><input id="cfgNom" value="${esc(e.nombre)}" style="width:260px"></div><div>NIF<br><input id="cfgNif" value="${esc(c.nif)}" style="width:130px"></div><div>Sigla (en el nombre de los ficheros)<br><input id="cfgSig" value="${esc(c.sigla||'')}" style="width:90px"></div><div>Nombre en el fichero de nóminas<br><input id="cfgNN" value="${esc(c.nomNom||'')}" placeholder="${esc(e.nombre)}" style="width:240px"></div><div>Ejercicio<br><input id="cfgEj" value="${esc(c.ejercicio)}" style="width:90px"></div></div>
+ <div class="row"><div>Domicilio fiscal<br><input id="cfgDom" value="${esc(c.dom)}" style="width:300px"></div><div>Actividad<br><input id="cfgAct" value="${esc(c.act)}" style="width:220px"></div><div>Prorrata (%)<br><input id="cfgPro" value="${c.prorrata}" style="width:80px"></div></div>
+ <div class="row">Periodicidad del IVA ${sw('cper',c.per==='M','M','Mensual')} ${sw('cper',c.per==='T','T','Trimestral')} &nbsp; SII ${sw('csii',c.sii,'1','Sí')} ${sw('csii',!c.sii,'0','No')}</div></div>
+ <div class="cfg2"><div class="cfgc"><div class="card"><b>Cuentas contables a conciliar</b>
+ <div class="mut">Marca las cuentas que quieres conciliar en esta empresa y escribe su número y su nombre. Con punto (477.0) se busca la cuenta exacta; sin punto (477) o con asterisco (477.*), como prefijo.</div>
+ <table style="margin-top:8px"><tr><th class="l">Conciliar</th><th class="l">Cuenta</th><th class="l">Nombre</th><th class="l">Concilia contra</th><th class="l">Naturaleza</th><th></th></tr>
+ ${c.ctas.map((a,i)=>`<tr><td class="l"><input type="checkbox" data-csel="${i}" ${a.sel!==false?'checked':''}></td><td class="l"><input data-cn="${i}" value="${esc(a.n)}" placeholder="Número" style="width:90px"></td><td class="l"><input data-cnom="${i}" value="${esc(a.nom)}" placeholder="Nombre de la cuenta" style="width:150px"></td><td class="l"><select data-cidx="${i}">${Object.entries(CONTRA).map(([k,v])=>`<option value="${k}" ${a.contra===k?'selected':''}>${v}</option>`).join('')}</select></td><td class="l"><select data-cnat="${i}"><option value="">Auto</option><option value="D" ${a.nat==='D'?'selected':''}>Deudora</option><option value="A" ${a.nat==='A'?'selected':''}>Acreedora</option><option value="G" ${a.nat==='G'?'selected':''}>Gasto</option><option value="I" ${a.nat==='I'?'selected':''}>Ingreso</option></select></td><td><button class="d" data-cdel="${i}">Quitar</button></td></tr>`).join('')||'<tr><td colspan="6" class="mut">Sin cuentas. Añade una fila o carga tu catálogo.</td></tr>'}</table>
+ <div class="row"><button id="ctaAdd">Añadir fila</button><button id="ctaCat">Añadir mi catálogo (${DEFCTAS.length} cuentas)</button></div></div>
+ ${centrosCard(e,c)}</div><div class="cfgc">${presCard(c)}</div></div>
+ <div class="card"><b>Notas</b><textarea id="cfgNot" rows="3" style="width:100%">${esc(c.notas)}</textarea></div><button class="p" id="cfgGo">Guardar</button>`;
+}
+function ctaCalc(e,c){
+ const C=cuenta(e,c),M=C.all.filter(inP),sc=C.saldo(M),L=e.libro.filter(inP);let of;
+ if(c.contra==='no')return{M,sc,of:null,dif:null}; // «No concilia»: solo se ve el saldo contable
+ if(c.contra==='ivaR')of=calc(e,L,[]).rep;else if(c.contra==='ivaS')of=calc(e,L,[]).sop;
+ else if(SOPG[c.contra])of=sopGrupo(L,SOPG[c.contra]);
+ else if(MODEL_KEYS.includes(c.contra)){const ps=ui.per?[ui.per]:meses(e).filter(p=>p!=='sin fecha'),X=ps.map(p=>modelAmount(e,c.contra,p).oficial).filter(v=>v!=null);of=X.length?sum(X,v=>v):((c.man||{})[ui.per||'todo']??null)}
+ else{const v=(c.man||{})[ui.per||'todo'];of=v==null?null:v}
+ if(NOMK[c.contra]&&e.nom){const k=NOMK[c.contra],X=Object.entries(e.nom).filter(([p])=>!ui.per||perK(p)===ui.per);if(X.length)of=sum(X,([,x])=>x[k]||0)}
+ return{M,sc,of,dif:of==null?null:sc-of}}
+function vCta(e){
+ const c=cfgOf(e);if(!c.ctas.some(a=>a.sel!==false&&a.n))return'<div class="empty">Elige las cuentas a conciliar en Empresas: doble clic en la empresa.</div>';
+ return`<div class="mut">${c.tipo==='gran'?'Gran empresa':'Pyme'} · IVA ${c.per==='M'?'mensual':'trimestral'}${c.sii?' · SII':''}. Saldo contable = movimientos del periodo en su naturaleza. Diferencia = contabilidad − oficial.</div>
+ <table style="margin-top:8px"><tr><th class="l">Cuenta</th><th class="l">Concilia contra</th><th>Saldo contable</th><th>Importe oficial</th><th>Diferencia</th><th class="l">Estado</th></tr>
+ ${c.ctas.map((a,i)=>{if(a.sel===false||!a.n)return'';const r=ctaCalc(e,a),id='k'+a.n;return`<tr class="rw" data-x="${id}"><td class="l">${esc(a.n)} ${esc(a.nom)}</td><td class="l">${CONTRA[a.contra]}</td><td>${fmt(r.sc)}</td><td>${MANUAL.has(a.contra)&&!(NOMK[a.contra]&&e.nom&&Object.keys(e.nom).some(p=>!ui.per||perK(p)===ui.per))?`<input data-cman="${i}" value="${r.of==null?'':r.of}" style="width:110px;text-align:right">`:(a.contra==='no'?'—':fmt(r.of))}</td>${r.dif==null?'<td>—</td>':dc(r.dif)}<td class="l">${a.contra==='no'?'<span class="bd">No concilia</span>':r.dif==null?'<span class="bd y">Pendiente</span>':Math.abs(r.dif)>db.aj.tol?'<span class="bd r">Diferencia</span>':'<span class="bd g">Cuadra</span>'}</td></tr>
+ ${ui.open[id]?`<tr class="x"><td colspan="6"><div class="ibox"><table><tr><th>Fecha</th><th>Cuenta</th><th>Debe</th><th>Haber</th><th class="l">Concepto</th></tr>${r.M.slice(0,40).map(m=>`<tr><td>${esc(m.fecha)}</td><td>${esc(m.cuenta)}</td><td>${fmt(m.debe)}</td><td>${fmt(m.haber)}</td><td class="l">${esc(m.concepto)}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">Sin asientos de esta cuenta en el periodo</td></tr>'}</table></div></td></tr>`:''}`}).join('')}</table>`;
+}
+const MODS={Empresas:{t:['Lista','Ejecutar tareas']},Datos:{t:['Mayor','Códigos D365','Nóminas']},'Nóminas':{t:['Cargar','Resumen anual']},'Libros IVA':{t:['Repercutido','Soportado']},'Libros agregados SII':{t:['Emitidas y recibidas']},'Conciliación':{t:['IVA','Por mes','Retenciones','Cuadro anual','SII frente a libros']},'Cuentas contables':{t:['Cuentas']},Autoliquidaciones:{t:['111','115','123','200','202','303','349','583','592']},Presentados:{t:['Importes']},Informativas:{t:['180','190','193','232','A22','Intrastat']},'Auditoría':{t:['Materialidad','Pruebas y muestra','Conclusión']},Ajustes:{t:['General']}};
+const selCtas=e=>cfgOf(e).ctas.filter(a=>a.sel!==false&&a.n);
+const tabsOf=e=>ui.mod==='Cuentas contables'?['Resumen',...(e?selCtas(e).map(a=>a.n):[])]:MODS[ui.mod].t;
+const RTIPOS=['','Debe','Haber','Suma','Resta','Saldo cuenta','Saldo del mes','Acumulado','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 200','Modelo 202','Modelo 583','Modelo 592','Fórmula del mes'],RNOM={dev:'Total devengado',liq:'Líquido',ss:'Total Seguridad Social'};
+const FORM_OK=/^[+-]?C\d+([+-]C\d+)*$/;
+const evalF=(f,v)=>{f=String(f||'').toUpperCase().replace(/\s+/g,'');if(!FORM_OK.test(f))return null;let t=0;for(const m of f.matchAll(/([+-]?)C(\d+)/g))t+=(m[1]==='-'?-1:1)*(v[+m[2]-1]||0);return Math.round(t*100)/100};
+const mesSig=p=>{let q=p.match(/^(\d{4})-T(\d)$/);if(q){let y=+q[1],n=+q[2]+1;if(n>4){n=1;y++}return y+'-T'+n}let[y,m]=p.split('-').map(Number);m++;if(m>12){m=1;y++}return y+'-'+String(m).padStart(2,'0')};
+function ctaRes(e,a){
+ const cols=a.cols||[],C=cuenta(e,a),all=C.all;
+ const ps=meses(e).filter(p=>p!=='sin fecha'),pref=r=>String(r.asiento||'').toUpperCase(),acc={},sal={};
+ const net=C.net;
+ const smI=cols.findIndex(x=>x.tipo==='Saldo del mes'),smJ=smI>=0?smI:cols.findIndex(x=>/(saldo.*(mes|mensual))|(mensual)/i.test(x.nom||'')&&x.tipo!=='Saldo cuenta'),smK=smJ>=0?smJ:(()=>{const sc=cols.findIndex(x=>x.tipo==='Saldo cuenta');return sc>0&&['Fórmula del mes','Saldo del mes'].includes(cols[sc-1].tipo)?sc-1:-1})();
+ const rows=ps.map(p=>{const vals=cols.map((c,i)=>{
+   const sg=String(c.sig||'').toUpperCase().split(/[\s,;]+/).filter(Boolean),pm=c.mov==='sig'?mesSig(p):p,
+   pool=all.filter(r=>enPeriodo(r,pm)&&(!sg.length||sg.some(s=>pref(r).startsWith(s)))),d=sum(pool,r=>r.debe),h=sum(pool,r=>r.haber),t=c.tipo;
+   if(t==='Debe')return d;if(t==='Haber')return h;if(t==='Suma')return d+h;if(t==='Resta')return-(d+h);
+   if(t==='Saldo del mes')return sum(pool,net);
+   if(t==='Saldo cuenta'&&smK>=0)return null;
+   if(t==='Saldo cuenta'){sal[i]=(sal[i]??sum(all.filter(r=>perK(mes(r.fecha))<ps[0]),net))+sum(pool,net);return sal[i]}
+   if(t==='Acumulado')return null;
+   if(t==='Acumulado_old'){acc[i]=(acc[i]||0)+sum(pool,net);return acc[i]}
+   if(t==='Importe de nómina'){const x=nomP(e,pm);return x&&c.nomi?x[c.nomi]:null}
+   if(MODOP[t])return modelAmount(e,MODOP[t],pm).oficial;
+   return null});
+  cols.forEach((c,i)=>{if(c.tipo==='Fórmula del mes'){const v=evalF(c.form,vals);vals[i]=v}});
+  cols.forEach((c,i)=>{if(c.tipo==='Acumulado'){let s=cols.findIndex((x,j)=>j!==i&&/^dif/i.test(x.nom||''));if(s<0)s=i-1;acc[i]=(acc[i]||0)+(s>=0?(vals[s]||0):0);vals[i]=acc[i]}});
+  if(smK>=0)cols.forEach((c,i)=>{if(c.tipo==='Saldo cuenta'){sal[i]=(sal[i]||0)+(vals[smK]||0);vals[i]=sal[i]}});
+  return{p,vals}});
+ return{cols,rows}}
+function vResCfg(e,a,ci){
+ const cols=a.cols||[];
+ const fld=(i,k,h)=>`<input data-rc="${ci}|${i}|${k}" value="${esc(cols[i][k]||'')}" placeholder="${h}" style="width:100%">`;
+ return`<details class="card" data-rcd="1" ${ui.rcOpen?'open':''}><summary><b>Columnas del resumen</b> <span class="mut">· ${cols.length} columna${cols.length===1?'':'s'}</span></summary>
+ <div style="overflow-x:auto;margin-top:6px"><table style="min-width:640px"><tr><th class="l">Col.</th><th class="l">Nombre</th><th class="l">Siglas de los asientos</th><th class="l">Operación</th><th class="l">Mes de los movimientos</th><th class="l">Nómina / fórmula</th></tr>
+ ${cols.map((c,i)=>`<tr><td class="l">C${i+1}</td><td class="l">${fld(i,'nom','Nombre')}</td><td class="l">${fld(i,'sig','Todas')}</td><td class="l"><select data-rc="${ci}|${i}|tipo">${RTIPOS.map(t=>`<option ${c.tipo===t?'selected':''}>${t}</option>`).join('')}</select></td><td class="l"><select data-rc="${ci}|${i}|mov"><option value="">el mismo mes</option><option value="sig" ${c.mov==='sig'?'selected':''}>el mes siguiente</option></select></td><td class="l">${c.tipo==='Importe de nómina'?`<select data-rc="${ci}|${i}|nomi"><option value=""></option>${Object.entries(RNOM).map(([k,v])=>`<option value="${k}" ${c.nomi===k?'selected':''}>${v}</option>`).join('')}</select>`:c.tipo==='Fórmula del mes'?fld(i,'form','C1+C2-C3'):'<span class="mut">—</span>'}</td></tr>`).join('')}</table>
+ </div><div class="row"><button data-rcadd="${ci}">+ columna</button><button class="d" data-rcdel="${ci}" ${cols.length?'':'disabled'}>− columna</button></div>
+ <div class="mut">Siglas: prefijo del número de asiento (vacío = todos). Suma = debe + haber; Resta = −(debe + haber). Saldo cuenta y Acumulado van sumando mes a mes según la naturaleza de la cuenta. Saldo del mes = movimiento neto del mes con el mismo signo que Saldo cuenta (acreedora: haber − debe; deudora: debe − haber). Fórmula: C1+C2-C3 con las columnas del mismo mes.</div></details>`}
+function vResTabla(e,a){
+ const R=ctaRes(e,a);if(!R.cols.length)return'<div class="empty">Añade columnas con «+ columna» en «Columnas del resumen».</div>';
+ const tot=R.cols.map((c,i)=>['Debe','Haber','Suma','Resta','Saldo del mes','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 200','Modelo 202','Modelo 583','Modelo 592','Fórmula del mes'].includes(c.tipo)?sum(R.rows,r=>r.vals[i]||0):null);
+ return`<table class="res"><tr><th class="l">Periodo</th>${R.cols.map((c,i)=>`<th>${esc(c.nom||'Col. '+(i+1))}</th>`).join('')}</tr>
+ ${R.rows.map(r=>`<tr class="rw" ${ui.per===r.p?'style="outline:2px solid #1a73e8"':''}><td class="l">${perName(r.p)}</td>${r.vals.map((v,i)=>{const k=MODOP[R.cols[i].tipo],pm=R.cols[i].mov==='sig'?mesSig(r.p):r.p;return k?`<td contenteditable="true" spellcheck="false" data-mod="${k}|${pm}">${v==null?'—':fmt(v)}</td>`:`<td>${v==null?'—':fmt(v)}</td>`}).join('')}</tr>`).join('')||'<tr><td colspan="9" class="mut">Sin periodos cargados</td></tr>'}
+ <tr><td class="l"><b>Total</b></td>${tot.map(v=>`<td><b>${v==null?'—':fmt(v)}</b></td>`).join('')}</tr></table>`}
+const fkey=f=>{const m=String(f).match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0'):'0'};
+function extracto(e,a,R){
+ const C=cuenta(e,a),net=C.net;
+ let s=ui.per?sum(C.all.filter(r=>mes(r.fecha)!=='sin fecha'&&perK(mes(r.fecha))<ui.per),net):0;
+ const M=R.M.map((m,i)=>[m,i]).sort((x,y)=>fkey(x[0].fecha).localeCompare(fkey(y[0].fecha))||x[1]-y[1]).map(x=>x[0]),ini=s;
+ const ix=new Map(e.mayor.map((r,i)=>[r,i])),ed=(m,k,v,c)=>`<td${c?' class="'+c+'"':''} contenteditable="true" spellcheck="false" data-ed="${ix.get(m)}|${k}">${v}</td>`;
+ const filas=M.map(m=>{s+=net(m);return`<tr>${ed(m,'fecha',esc(fes(m.fecha)))}${ed(m,'asiento',esc(m.asiento))}${ed(m,'concepto',esc(m.concepto),'l')}${ed(m,'debe',fmt(m.debe))}${ed(m,'haber',fmt(m.haber))}<td>${fmt(s)}</td></tr>`});
+ return`<table class="ext"><tr><th>Fecha</th><th>Asiento</th><th class="l">Concepto</th><th>Debe</th><th>Haber</th><th>Saldo</th></tr>${ui.per?`<tr><td colspan="5" class="l mut">Saldo inicial (periodos anteriores)</td><td>${fmt(ini)}</td></tr>`:''}${filas.slice(0,200).join('')||'<tr><td colspan="6" class="mut">Sin asientos en el periodo</td></tr>'}</table>`}
+function vCtaOne(e,a){
+ const r=ctaCalc(e,a),ps=meses(e),sp=ui.per,man=MANUAL.has(a.contra),
+ rows=ps.map(p=>{ui.per=p;const x=ctaCalc(e,a);return`<tr><td class="l">${perName(p)}</td><td>${fmt(x.sc)}</td><td>${x.of==null?'—':fmt(x.of)}</td>${x.dif==null?'<td>—</td>':dc(x.dif)}<td class="l">${a.contra==='no'?'<span class="bd">No concilia</span>':x.dif==null?'<span class="bd y">Pendiente</span>':Math.abs(x.dif)>db.aj.tol?'<span class="bd r">Diferencia</span>':'<span class="bd g">Cuadra</span>'}</td></tr>`}).join('');
+ ui.per=sp;const R=ctaCalc(e,a);
+ return`<div class="mar"><div class="mtop"><b>${esc(a.n)} · ${esc(a.nom)}</b><span>Concilia contra: ${CONTRA[a.contra]}</span><span class="mtag">${sp?perName(sp):'Todo el periodo'}</span></div>
+ ${man&&R.of==null?'<div class="mut" style="margin:6px 4px">Importe oficial manual: se introduce en la pestaña Resumen con el mes elegido.</div>':''}
+ <div class="mk"><div><small>SALDO CONTABLE</small><b>${fmt(R.sc)}</b></div><div><small>IMPORTE OFICIAL</small><b>${R.of==null?'—':fmt(R.of)}</b></div><div class="${R.dif!=null&&Math.abs(R.dif)>db.aj.tol?'bad':''}"><small>DIFERENCIA</small><b>${R.dif==null?'—':fmt(R.dif)}</b></div></div>
+ ${vResCfg(e,a,cfgOf(e).ctas.indexOf(a))}
+ <div class="dos"><div class="mc fixh"><h4>Extracto (${R.M.length})</h4>${extracto(e,a,R)}${R.M.length>200?'<div class="mut" style="padding:6px 12px">Se muestran los 200 primeros.</div>':''}</div>
+ <div class="mc fixh"><h4>Resumen por periodo</h4>${vResTabla(e,a)}</div></div>
+</div>
+`}
