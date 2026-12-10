@@ -45,6 +45,7 @@ async function tzCargar(id){
  const e=E();if(!e||!TZ_CARGA[id])return;const z=ui.tz,k=e.id+'|'+id,j=z&&z.jobs[k];if(!j||j.estado!=='hecho'||!(j.ficheros||[]).length)return;
  (z.cargas??={})[k]='en curso';render();const sel0=db.sel;
  try{for(const n of j.ficheros){const b=await tzBin('/descarga?id='+j.id+'&n='+encodeURIComponent(n)),d=empDe(n)||e;
+   await Copia.archivo('descargas/'+((d.cfg&&d.cfg.sigla)||'empresa')+'/'+id+'/'+n,b);
    if(id==='libros'){db.sel=d.id;loadRows('libro',importD365(await readXlsx(b),kindLibro(n,'R')))}
    else if(id==='cuentas'){db.sel=d.id;loadRows('mayor',importMayorXlsx(await readXlsx(b)))}
    else{d.sii??={E:[],R:[]};let tx=new TextDecoder('utf-8').decode(b);if(tx.includes('\uFFFD'))tx=new TextDecoder('windows-1252').decode(b);
@@ -72,7 +73,7 @@ function tzVigilar(){
    catch(x){z.jobs[k]={...j,estado:'error',motivo:x.message};cambio=true}}
   if(cambio)render();tzVigilar()},4000)}
 if(typeof document!=='undefined'&&document.addEventListener){
- document.addEventListener('click',ev=>{const b=ev.target&&ev.target.closest&&ev.target.closest('[data-tzl]');if(b&&!b.disabled)tzLanzar(b.dataset.tzl);const c=ev.target&&ev.target.closest&&ev.target.closest('[data-tzc]');if(c&&!c.disabled)tzCargar(c.dataset.tzc);const g=ev.target&&ev.target.closest&&ev.target.closest('[data-tzm]');if(g&&!g.disabled)tzCambiarModo(g.dataset.tzm)});
+ document.addEventListener('click',ev=>{const b=ev.target&&ev.target.closest&&ev.target.closest('[data-tzl]');if(b&&!b.disabled)tzLanzar(b.dataset.tzl);const c=ev.target&&ev.target.closest&&ev.target.closest('[data-tzc]');if(c&&!c.disabled)tzCargar(c.dataset.tzc);const g=ev.target&&ev.target.closest&&ev.target.closest('[data-tzm]');if(g&&!g.disabled)tzCambiarModo(g.dataset.tzm);const dc=ev.target&&ev.target.closest&&ev.target.closest('[data-tzd]');if(dc&&!dc.disabled)Copia.cambiar(dc.dataset.tzd).then(()=>render())});
  document.addEventListener('change',ev=>{const i=ev.target&&ev.target.closest&&ev.target.closest('[data-tz]');if(i){(ui.tz??={vals:{},jobs:{}}).vals[i.dataset.tz]=i.value}})}
 
 /* Empresas › Configurar: dónde se usa la app. En local (la sirve el servicio del PC, http://127.0.0.1:47831/app/) o en la página web pública (repositorio de GitHub).
@@ -80,11 +81,16 @@ if(typeof document!=='undefined'&&document.addEventListener){
 const TZ_URL={local:'http://127.0.0.1:47831/app/index.html',web:'https://pablooliva78.github.io/conciliacion/'};
 const tzModo=()=>typeof location==='undefined'||location.protocol==='file:'?'archivo':/^(127\.0\.0\.1|localhost)$/.test(location.hostname)?'local':'web';
 function vModo(){
+ const dd=Copia.destino(),ed=Copia.estado(),opD=(k,tit,desc)=>'<div class="tzc'+(dd===k?(k==='servidor'&&ed==='error'?' rj':' vd'):'')+'"><b>'+tit+'</b><div class="mut">'+desc+'</div><div class="mut">'+(dd===k?(k==='servidor'&&ed==='error'?'<b style="color:#d93025">✖ El servidor no responde</b>':'<b style="color:#188038">✓ Destino actual</b>'):'&nbsp;')+'</div><div class="row"><button class="p" data-tzd="'+k+'"'+(dd===k?' disabled':'')+'>'+(dd===k?'En uso':'Guardar aquí')+'</button></div></div>';
  const m=tzModo(),mal=ui.tzm==='error',op=(k,tit,desc)=>'<div class="tzc'+(m===k?' vd':(mal&&k==='local'?' rj':''))+'"><b>'+tit+'</b><div class="mut">'+desc+'</div><div class="mut">'+(m===k?'<b style="color:#188038">✓ En uso ahora</b>':(mal&&k==='local'?'<b style="color:#d93025">✖ El servicio local no responde</b>':'&nbsp;'))+'</div><div class="row"><button class="p" data-tzm="'+k+'"'+(m===k?' disabled':'')+'>'+(m===k?'En uso':'Usar '+(k==='local'?'en local':'en la web'))+'</button></div></div>';
  return TZ_CSS+'<div class="mar"><div class="mtop"><b>CONFIGURAR</b><span>Dónde se usa la app</span></div><div class="tzg" style="margin:0 14px">'+
   op('local','En local','La sirve el servicio del PC en http://127.0.0.1:47831/app/. Necesita la tarea de Windows «Servidor D365 local» en marcha.')+
   op('web','En la página web (repositorio)','Se abre desde https://pablooliva78.github.io/conciliacion/. Las tareas de D365 también funcionan, porque hablan con el servicio del PC.')+'</div>'+
   (m==='archivo'?'<div class="mut" style="margin:0 18px 6px">Ahora está abierta como archivo (Abrir-Conciliacion.cmd): no puede lanzar tareas.</div>':'')+
+  '<div class="mtop" style="margin-top:14px"><b>COPIA DE SEGURIDAD</b><span>Todo se guarda dentro de ella: los datos y los archivos de las tareas</span></div><div class="tzg" style="margin:0 14px">'+
+  opD('carpeta','En local: una carpeta del PC','Elige usted la carpeta (puede estar dentro de Google Drive u OneDrive y se sincroniza sola). Necesita Edge o Chrome.')+
+  opD('servidor','En el servidor (servicio del PC)','El servicio local la guarda en su carpeta de copias. La ven igual la app local y la web. Necesita el servicio en marcha.')+'</div>'+
+  '<div style="margin:0 18px 6px">'+Copia.html()+'</div>'+
   '<div class="mut" style="margin:6px 18px 14px">Cada dirección guarda sus propios datos. Al cambiar, activa «Copia en carpeta» con la misma carpeta y recupera la copia.</div></div>'}
 async function tzCambiarModo(k){
  if(!TZ_URL[k])return;try{localStorage.setItem('conc_modo',k)}catch(x){}

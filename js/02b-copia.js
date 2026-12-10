@@ -1,30 +1,57 @@
-/* Copia automática en una carpeta del equipo (Edge/Chrome, File System Access). Los datos no salen del equipo.
-   Escribe «conciliacion-actual.json» (la última) y «copia-AAAA-MM-DD.json» (una por día, se conservan 30).
-   Nunca escribe si la app está vacía, para no pisar una copia buena. Si la app está vacía y la carpeta tiene copia, ofrece recuperarla. */
+/* Copia de seguridad: TODO se guarda dentro de ella (los datos y los archivos que bajan las tareas de D365). Los datos no salen del equipo.
+   Dos destinos a elegir en Empresas › Configurar:
+   · «carpeta»: una carpeta del PC que elige el usuario (Edge/Chrome, File System Access). Puede estar dentro de Google Drive u OneDrive.
+   · «servidor»: el servicio local del PC (127.0.0.1:47831) la guarda en su carpeta de copias; así la ven igual la app local y la web.
+   Escribe «conciliacion-actual.json» (la última) y «copia-AAAA-MM-DD.json» (una por día, se conservan 30), y los archivos en «descargas/…».
+   Nunca escribe si la app está vacía, para no pisar una copia buena. Si la app está vacía y la copia tiene datos, ofrece recuperarla. */
 const Copia=(()=>{
+ const SRV='http://127.0.0.1:47831',dest=()=>{try{return localStorage.getItem('conc_dest')==='servidor'?'servidor':'carpeta'}catch(e){return'carpeta'}};
  const ok=typeof indexedDB!=='undefined'&&typeof showDirectoryPicker==='function';
- let h=null,est=ok?'sin':'nosoporta',t=null,ult='';
+ let h=null,est=ok?'sin':'nosoporta',t=null,ult='',errS='';
  const kv=(modo,fn)=>new Promise((res,rej)=>{const q=indexedDB.open('conc-copia',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{const tx=q.result.transaction('kv',modo),r=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)};q.onerror=()=>rej(q.error)});
  const perm=async pedir=>{if(!h)return false;const o={mode:'readwrite'};let p=await h.queryPermission(o);if(p!=='granted'&&pedir)p=await h.requestPermission(o);return p==='granted'};
- const html=()=>{if(!ok)return'<div class="copia" id="copiaBox">Copia en carpeta: abre la app en Edge o Chrome</div>';
+ const hora=()=>new Date().toTimeString().slice(0,5);
+ const html=()=>{
+  if(dest()==='servidor')return'<div class="copia" id="copiaBox">'+(errS?'<span>✖ El servidor no responde</span><button id="copiaReint">Reintentar</button>':'<span>✔ Copia en el servidor'+(ult?' · '+ult:'')+'</span>')+'</div>';
+  if(!ok)return'<div class="copia" id="copiaBox">Copia en carpeta: abre la app en Edge o Chrome</div>';
   const m={sin:'<button id="copiaBtn">Activar copia en carpeta</button>',permiso:'<button id="copiaBtn">Reactivar copia en carpeta</button>',activa:'<span>✔ Copia en carpeta activa'+(ult?' · '+ult:'')+'</span><button id="copiaCambia">Cambiar carpeta</button>'};
   return'<div class="copia" id="copiaBox">'+m[est]+'</div>'};
  const pintar=()=>{if(typeof document==='undefined')return;const b=document.getElementById('copiaBox');if(b)b.outerHTML=html()};
+ async function recuperar(o){
+  if(o&&Array.isArray(o.emp)&&o.emp.length&&confirm('La copia tiene '+o.emp.length+' empresas y la app está vacía. ¿Recuperarla?')){db=o;if(!db.emp.some(e=>e.id===db.sel))db.sel=db.emp[0].id;save();render()}}
  async function restaurarSiVacio(){if(db.emp.length)return;
-  try{const f=await(await h.getFileHandle('conciliacion-actual.json')).getFile(),o=JSON.parse(await f.text());
-   if(o&&Array.isArray(o.emp)&&o.emp.length&&confirm('La carpeta tiene una copia con '+o.emp.length+' empresas y la app está vacía. ¿Recuperarla?')){db=o;if(!db.emp.some(e=>e.id===db.sel))db.sel=db.emp[0].id;save();render()}}catch(e){}}
+  try{if(dest()==='servidor'){const r=await fetch(SRV+'/copia/leer?n=conciliacion-actual.json');if(r.ok)await recuperar(await r.json());return}
+   const f=await(await h.getFileHandle('conciliacion-actual.json')).getFile();await recuperar(JSON.parse(await f.text()))}catch(e){}}
+ const nombres=()=>['conciliacion-actual.json','copia-'+new Date().toISOString().slice(0,10)+'.json'];
+ async function escribirS(){if(!db.emp.length)return;const txt=JSON.stringify(db);
+  for(const n of nombres()){const r=await fetch(SRV+'/copia/escribir?n='+n,{method:'POST',body:txt});if(!r.ok)throw new Error('servicio '+r.status)}
+  errS='';ult=hora();pintar()}
  async function escribir(){if(est!=='activa'||!h||!db.emp.length)return;
   const txt=JSON.stringify(db),hoy=new Date().toISOString().slice(0,10);
   for(const n of['conciliacion-actual.json','copia-'+hoy+'.json']){const w=await(await h.getFileHandle(n,{create:true})).createWritable();await w.write(txt);await w.close()}
-  ult=new Date().toTimeString().slice(0,5);
+  ult=hora();
   try{const lim=Date.now()-30*864e5;for await(const[n]of h.entries()){const m=/^copia-(\d{4}-\d{2}-\d{2})\.json$/.exec(n);if(m&&new Date(m[1]).getTime()<lim)await h.removeEntry(n)}}catch(e){}
   pintar()}
- function programar(){if(est!=='activa')return;clearTimeout(t);t=setTimeout(()=>escribir().catch(x=>{est='permiso';pintar()}),4000)}
+ function programar(){
+  if(dest()==='servidor'){clearTimeout(t);t=setTimeout(()=>escribirS().catch(x=>{errS='1';pintar()}),4000);return}
+  if(est!=='activa')return;clearTimeout(t);t=setTimeout(()=>escribir().catch(x=>{est='permiso';pintar()}),4000)}
  async function activar(cambiar){const prev=h;
   try{if(!h||cambiar){h=await showDirectoryPicker({id:'conc-copias',mode:'readwrite',startIn:'documents'});await kv('readwrite',s=>s.put(h,'dir'))}
    if(!await perm(true)){est='permiso';pintar();return}
    est='activa';await restaurarSiVacio();await escribir();pintar()}
   catch(e){h=prev;if(e.name!=='AbortError')alert('No se pudo activar la copia: '+e.message);pintar()}}
- async function arrancar(){if(!ok)return;try{h=await kv('readonly',s=>s.get('dir'))||null;est=h?(await perm(false)?'activa':'permiso'):'sin';if(est==='activa')await restaurarSiVacio()}catch(e){est='sin'}pintar()}
- if(typeof document!=='undefined')document.addEventListener('click',ev=>{if(ev.target.id==='copiaBtn')activar(false);else if(ev.target.id==='copiaCambia')activar(true)});
- return{html,programar,arrancar}})();
+ async function arrancar(){
+  if(dest()==='servidor'){try{await restaurarSiVacio();errS='';const r=await fetch(SRV+'/copia/leer?n=conciliacion-actual.json').catch(()=>null);if(!r)throw new Error('sin servicio')}catch(e){errS='1'}pintar();return}
+  if(!ok)return;try{h=await kv('readonly',s=>s.get('dir'))||null;est=h?(await perm(false)?'activa':'permiso'):'sin';if(est==='activa')await restaurarSiVacio()}catch(e){est='sin'}pintar()}
+ // elige el destino y escribe ya la copia allí
+ async function cambiar(k){try{localStorage.setItem('conc_dest',k==='servidor'?'servidor':'carpeta')}catch(e){}errS='';ult='';await arrancar();if(k==='servidor'){try{await escribirS()}catch(e){errS='1';pintar()}}else if(est==='activa')await escribir().catch(()=>{});pintar()}
+ // guarda DENTRO de la copia un archivo bajado por una tarea: rel = «descargas/SIGLA/tarea/nombre». Devuelve 'sin' si no hay copia activa; falla si la copia está activa y no se pudo escribir.
+ const seg=s=>String(s).replace(/[^A-Za-z0-9._ -]/g,'_').replace(/^\.+/,'_').slice(0,120)||'_';
+ async function archivo(rel,buf){
+  const partes=rel.split('/').map(seg);
+  if(dest()==='servidor'){const r=await fetch(SRV+'/copia/archivo?r='+encodeURIComponent(partes.join('/')),{method:'POST',body:buf});if(!r.ok)throw new Error('servicio '+r.status);return'ok'}
+  if(est!=='activa'||!h)return'sin';
+  let d=h;for(const p of partes.slice(0,-1))d=await d.getDirectoryHandle(p,{create:true});
+  const w=await(await d.getFileHandle(partes[partes.length-1],{create:true})).createWritable();await w.write(buf);await w.close();return'ok'}
+ if(typeof document!=='undefined')document.addEventListener('click',ev=>{if(ev.target.id==='copiaBtn')activar(false);else if(ev.target.id==='copiaCambia')activar(true);else if(ev.target.id==='copiaReint')arrancar()});
+ return{html,programar,arrancar,cambiar,archivo,destino:dest,estado:()=>dest()==='servidor'?(errS?'error':'activa'):est}})();
