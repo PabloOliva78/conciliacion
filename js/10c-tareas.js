@@ -1,6 +1,6 @@
 /* Empresas › Ejecutar tareas: una tarjeta por tarea de D365 (libros de IVA, cuentas contables, sumas y saldos, pendientes de proveedores, SII e Intrastat) para la empresa elegida.
    Igual que en ContaGestión, cada botón pide al servicio local del PC (servidor-d365.js, 127.0.0.1) que abra D365 y deje los archivos en la carpeta de descargas de siempre.
-   Dos botones por tarjeta: «Ejecutar ahora» descarga de D365 y «Cargar en la app» envía los archivos descargados a su sitio (libros de IVA y SII; el resto, de momento, solo se descarga).
+   Dos botones por tarjeta: «Ejecutar ahora» descarga de D365 y «Cargar en la app» envía los archivos descargados a su sitio (libros de IVA, cuentas contables y SII; el resto, de momento, solo se descarga).
    La app solo puede hablar con 127.0.0.1:47831 (CSP connect-src). Funciona abierta desde la web pública (GitHub Pages) o desde http://127.0.0.1:47831/app/. */
 const TZ_LOCAL='http://127.0.0.1:47831',TZ_INTRASTAT=['A18341404','B18361329','B91428995'];
 const tzP2=n=>String(n).padStart(2,'0'),tzIso=d=>d.getFullYear()+'-'+tzP2(d.getMonth()+1)+'-'+tzP2(d.getDate());
@@ -10,14 +10,14 @@ function tzTareas(e){
  const lu=new Date(h);lu.setDate(h.getDate()-((h.getDay()+6)%7)-7);const dom=new Date(lu);dom.setDate(lu.getDate()+6); // la semana terminada, como la tarea semanal
  return[
   {id:'libros',nombre:'Libros de IVA',desc:'Repercutido y soportado del mes, desde D365 (crea el libro, lo descarga y lo borra; no toca los meses ya liquidados).',campos:['mes'],mes:mA},
-  {id:'cuentas',nombre:'Cuentas contables',desc:'Mayor de las cuentas 465, 470, 472, 475, 476, 477, 631, 640 y 642 en PDF, entre dos fechas.',campos:['desde','hasta'],desde:tzIso(lu),hasta:tzIso(dom)},
+  {id:'cuentas',nombre:'Cuentas contables',desc:'Mayor de las cuentas 465, 470, 472, 475, 476, 477, 631, 640 y 642 en Excel, entre dos fechas.',campos:['desde','hasta'],desde:tzIso(lu),hasta:tzIso(dom)},
   {id:'sumas',nombre:'Sumas y saldos',desc:'Saldo de comprobación de D365 desde el 1 de enero hasta el último día del mes elegido.',campos:['mes'],mes:mP},
   {id:'pendientes',nombre:'Transacciones pendientes de liquidar · proveedores',desc:'Informe de transacciones de proveedor abiertas de D365, con vencimiento hasta el último día del mes elegido, exportado a Excel (deja el original y una copia de trabajo).',campos:['mes'],mes:mP},
   {id:'sii',nombre:'SII · libros registro',desc:'Facturas emitidas y recibidas del periodo, de la Sede de la AEAT con el certificado de la empresa (solo consulta).',campos:['mes'],mes:mP},
   {id:'intrastat',nombre:'Intrastat',desc:'Intrastat del mes, solo HER, ESP e HIS.',campos:['mes'],mes:mP,solo:TZ_INTRASTAT.includes(tzCif(e))}
  ].filter(t=>t.solo===undefined||t.solo)}
 const TZ_CSS='<style>.tzg{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;margin:10px 0}.tzc{border:2px solid #1a73e8;background:#e3eaf6;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}.tzc.am{border-color:#f9ab00;background:#fef7d8}.tzc.vd{border-color:#188038;background:#e6f4ea}.tzc.rj{border-color:#d93025;background:#fce8e6}.tzc b{font-size:16px}.tzc label{display:flex;gap:8px;align-items:center}.tzc .mut{white-space:normal}.tzc input{border-radius:12px}</style>';
-const TZ_CARGA={libros:1,sii:1};
+const TZ_CARGA={libros:1,cuentas:1,sii:1};
 const tzHora=ms=>new Date(ms).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 function vTareas(e){
  if(!e)return'<div class="empty">Primero crea o selecciona una empresa en la pestaña Lista: las tareas se lanzan de una en una, para la empresa elegida.</div>';
@@ -32,7 +32,7 @@ function vTareas(e){
   return'<div class="tzc'+cls+'"><b>'+esc(t.nombre)+'</b><div class="mut">'+esc(t.desc)+'</div>'+campos+'<div class="mut">'+(est||'&nbsp;')+'</div><div class="row"><button class="p" data-tzl="'+t.id+'"'+(vivo?' disabled':'')+'>'+bt+'</button>'+(TZ_CARGA[t.id]?'<button data-tzc="'+t.id+'"'+(puedeCargar?'':' disabled')+'>⬆ Cargar en la app</button>':'')+'</div></div>'};
  return TZ_CSS+'<div class="mar"><div class="mtop"><b>EJECUTAR TAREAS</b><span>Tareas de D365 · '+esc(e.nombre)+'</span></div>'+
   '<div class="tzg" style="margin:0 14px">'+tzTareas(e).map(tarjeta).join('')+'</div>'+
-  '<div class="mut" style="margin:6px 18px 14px">Cada botón abre D365 en el PC del trabajo, hace la tarea de esta empresa y deja los archivos en <b>G:\\Mi unidad\\LIBROS IVA D365</b> (las cuentas, en su subcarpeta <b>cuentas</b>; los pendientes de proveedores, en <b>pendientes</b>). Si hay otra descarga en marcha, espera su turno. <b>Cargar en la app</b> envía lo descargado a su sitio: los libros a Libros IVA y el SII a Libros agregados SII. Solo funciona desde el PC donde corre el servicio «Servidor D365 local».</div></div>'}
+  '<div class="mut" style="margin:6px 18px 14px">Cada botón abre D365 en el PC del trabajo, hace la tarea de esta empresa y deja los archivos en <b>G:\\Mi unidad\\LIBROS IVA D365</b> (las cuentas, en Excel y en su subcarpeta <b>cuentas</b>; los pendientes de proveedores, en <b>pendientes</b>). Si hay otra descarga en marcha, espera su turno. <b>Cargar en la app</b> envía lo descargado a su sitio: los libros a Libros IVA, las cuentas contables al mayor y el SII a Libros agregados SII. Solo funciona desde el PC donde corre el servicio «Servidor D365 local».</div></div>'}
 async function tzPedir(ruta){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
  try{const r=await fetch(TZ_LOCAL+ruta,{signal:c.signal}),o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||('El servicio contestó '+r.status));return o}
@@ -46,6 +46,7 @@ async function tzCargar(id){
  (z.cargas??={})[k]='en curso';render();const sel0=db.sel;
  try{for(const n of j.ficheros){const b=await tzBin('/descarga?id='+j.id+'&n='+encodeURIComponent(n)),d=empDe(n)||e;
    if(id==='libros'){db.sel=d.id;loadRows('libro',importD365(await readXlsx(b),kindLibro(n,'R')))}
+   else if(id==='cuentas'){db.sel=d.id;loadRows('mayor',importMayorXlsx(await readXlsx(b)))}
    else{d.sii??={E:[],R:[]};let tx=new TextDecoder('utf-8').decode(b);if(tx.includes('\uFFFD'))tx=new TextDecoder('windows-1252').decode(b);
     const cab=tx.split(/\r?\n/)[0]||'',tp=/emitid/i.test(n)?'E':/recibid/i.test(n)?'R':/Destinatario/.test(cab)?'E':/Emisor/.test(cab)?'R':'E',
      rows=parseSII(tx,tp).filter(r=>r.fac),ps=new Set(rows.map(r=>r.per));
