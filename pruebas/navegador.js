@@ -60,7 +60,7 @@ await p.evaluate(()=>{ui.tab=MODS.Autoliquidaciones.t.indexOf('115');ui.per='';r
 prueba('115: base de alquileres desde los libros',await p.evaluate(()=>(document.querySelector('td[data-cas="m115|2026-03|r_i"]')||{}).innerText.replace(/\s/g,'')),'1.000,00');
 // 9 · Empresas: la configuración se abre con doble clic en la empresa (ya no hay pestaña Configuración)
 await p.evaluate(()=>{ui.mod='Empresas';ui.tab=0;ui.cfgEmp=null;render()});
-prueba('empresas: pestañas Lista y Ejecutar tareas (la configuración va en el doble clic)',await p.evaluate(()=>[...document.querySelectorAll('.tb2 span')].map(x=>x.textContent)),['Lista','Ejecutar tareas']);
+prueba('empresas: pestañas Lista, Ejecutar tareas y Configurar (la configuración de cada empresa va en el doble clic)',await p.evaluate(()=>[...document.querySelectorAll('.tb2 span')].map(x=>x.textContent)),['Lista','Ejecutar tareas','Configurar']);
 await p.dblclick('[data-emp] b');await p.waitForTimeout(250);
 prueba('empresas: doble clic abre su configuración con botón Volver',await p.evaluate(()=>[!!document.getElementById('cfgVolver'),!!document.getElementById('cfgGo')]),[true,true]);
 await p.click('#cfgVolver');await p.waitForTimeout(200);

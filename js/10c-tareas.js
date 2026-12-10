@@ -72,5 +72,23 @@ function tzVigilar(){
    catch(x){z.jobs[k]={...j,estado:'error',motivo:x.message};cambio=true}}
   if(cambio)render();tzVigilar()},4000)}
 if(typeof document!=='undefined'&&document.addEventListener){
- document.addEventListener('click',ev=>{const b=ev.target&&ev.target.closest&&ev.target.closest('[data-tzl]');if(b&&!b.disabled)tzLanzar(b.dataset.tzl);const c=ev.target&&ev.target.closest&&ev.target.closest('[data-tzc]');if(c&&!c.disabled)tzCargar(c.dataset.tzc)});
+ document.addEventListener('click',ev=>{const b=ev.target&&ev.target.closest&&ev.target.closest('[data-tzl]');if(b&&!b.disabled)tzLanzar(b.dataset.tzl);const c=ev.target&&ev.target.closest&&ev.target.closest('[data-tzc]');if(c&&!c.disabled)tzCargar(c.dataset.tzc);const g=ev.target&&ev.target.closest&&ev.target.closest('[data-tzm]');if(g&&!g.disabled)tzCambiarModo(g.dataset.tzm)});
  document.addEventListener('change',ev=>{const i=ev.target&&ev.target.closest&&ev.target.closest('[data-tz]');if(i){(ui.tz??={vals:{},jobs:{}}).vals[i.dataset.tz]=i.value}})}
+
+/* Empresas › Configurar: dónde se usa la app. En local (la sirve el servicio del PC, http://127.0.0.1:47831/app/) o en la página web pública (repositorio de GitHub).
+   Cada dirección guarda sus propios datos: al cambiar, activa «Copia en carpeta» y recupera la copia. */
+const TZ_URL={local:'http://127.0.0.1:47831/app/index.html',web:'https://pablooliva78.github.io/conciliacion/'};
+const tzModo=()=>typeof location==='undefined'||location.protocol==='file:'?'archivo':/^(127\.0\.0\.1|localhost)$/.test(location.hostname)?'local':'web';
+function vModo(){
+ const m=tzModo(),mal=ui.tzm==='error',op=(k,tit,desc)=>'<div class="tzc'+(m===k?' vd':(mal&&k==='local'?' rj':''))+'"><b>'+tit+'</b><div class="mut">'+desc+'</div><div class="mut">'+(m===k?'<b style="color:#188038">✓ En uso ahora</b>':(mal&&k==='local'?'<b style="color:#d93025">✖ El servicio local no responde</b>':'&nbsp;'))+'</div><div class="row"><button class="p" data-tzm="'+k+'"'+(m===k?' disabled':'')+'>'+(m===k?'En uso':'Usar '+(k==='local'?'en local':'en la web'))+'</button></div></div>';
+ return TZ_CSS+'<div class="mar"><div class="mtop"><b>CONFIGURAR</b><span>Dónde se usa la app</span></div><div class="tzg" style="margin:0 14px">'+
+  op('local','En local','La sirve el servicio del PC en http://127.0.0.1:47831/app/. Necesita la tarea de Windows «Servidor D365 local» en marcha.')+
+  op('web','En la página web (repositorio)','Se abre desde https://pablooliva78.github.io/conciliacion/. Las tareas de D365 también funcionan, porque hablan con el servicio del PC.')+'</div>'+
+  (m==='archivo'?'<div class="mut" style="margin:0 18px 6px">Ahora está abierta como archivo (Abrir-Conciliacion.cmd): no puede lanzar tareas.</div>':'')+
+  '<div class="mut" style="margin:6px 18px 14px">Cada dirección guarda sus propios datos. Al cambiar, activa «Copia en carpeta» con la misma carpeta y recupera la copia.</div></div>'}
+async function tzCambiarModo(k){
+ if(!TZ_URL[k])return;try{localStorage.setItem('conc_modo',k)}catch(x){}
+ if(k==='local'){const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);
+  try{const r=await fetch(TZ_URL.local,{signal:c.signal});if(!r.ok)throw new Error('sin app');ui.tzm='';location.href=TZ_URL.local}
+  catch(x){ui.tzm='error';render()}finally{clearTimeout(t)}return}
+ ui.tzm='';location.href=TZ_URL.web}

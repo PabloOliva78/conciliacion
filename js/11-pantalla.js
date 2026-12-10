@@ -1,6 +1,7 @@
 function body(e){
  const m=ui.mod,t=ui.tab;
  if(m==='Empresas'&&ui.tab===1)return vTareas(e);
+ if(m==='Empresas'&&ui.tab===2)return vModo();
  if(m==='Empresas')return ui.cfgEmp&&e?`<div class="card row"><button id="cfgVolver">← Volver a la lista</button><b>${esc(e.nombre)}</b></div>`+vCfg(e):vEmp();if(m==='Ajustes')return vAj();
  if(!e)return'<div class="empty">Primero crea o selecciona una empresa en «Empresas».</div>';
  if(m==='Datos'||m==='Libros IVA')return vDatos(e);
