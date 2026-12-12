@@ -11,7 +11,9 @@ const Copia=(()=>{
  const kv=(modo,fn)=>new Promise((res,rej)=>{const q=indexedDB.open('conc-copia',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{const tx=q.result.transaction('kv',modo),r=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)};q.onerror=()=>rej(q.error)});
  const perm=async pedir=>{if(!h)return false;const o={mode:'readwrite'};let p=await h.queryPermission(o);if(p!=='granted'&&pedir)p=await h.requestPermission(o);return p==='granted'};
  const hora=()=>new Date().toTimeString().slice(0,5);
- const html=()=>{
+ const BKX='<button id="bkE">Exportar copia</button><label class="bkl">Restaurar copia<input type="file" id="bkI" accept=".json" hidden></label>';
+ const html=()=>html0().replace(/<\/div>$/,BKX+'</div>');
+ const html0=()=>{
   if(dest()==='servidor')return'<div class="copia" id="copiaBox">'+(errS?'<span>✖ El servidor no responde</span><button id="copiaReint">Reintentar</button>':'<span>✔ Copia en el servidor'+(ult?' · '+ult:'')+'</span>')+'</div>';
   if(!ok)return'<div class="copia" id="copiaBox">Copia en carpeta: abre la app en Edge o Chrome</div>';
   const m={sin:'<button id="copiaBtn">Activar copia en carpeta</button>',permiso:'<button id="copiaBtn">Reactivar copia en carpeta</button>',activa:'<span>✔ Copia en carpeta activa'+(ult?' · '+ult:'')+'</span><button id="copiaCambia">Cambiar carpeta</button>'};
