@@ -75,6 +75,7 @@ function vInicio(e){const y=presYear(e),ps=perList(e,y),p=iniPer(e,y),per=perNam
    try{const D=it349Datos(e,y,p);if(D&&D.hay){const mal=[];if(D.dE>D.tol)mal.push('expediciones: Intrastat supera al 349 en '+iniG(D.dE));if(D.dI>D.tol)mal.push('introducciones: Intrastat supera al 349 en '+iniG(D.dI));st=mal.length?iniKo():iniOk();col=mal.length?'r':'v';det=mal.map(x=>iniS(esc(x))).join('')}}catch(x){}
    const ti=(typeof NUEVOS!=='undefined'&&NUEVOS['Conciliaciones fiscales']?NUEVOS['Conciliaciones fiscales'].t.indexOf('349'):-1);
    conc.push(iniCard('Conciliaciones fiscales|'+(ti>=0?ti:3),'Conciliación 349',iniS(st)+det,col))}
+ {const ORD=['111','115','123','303','349','SII','laboral','202'],ix=h=>{const m=/title="Abrir Conciliación ([^"]+)"/.exec(h),k=m?ORD.indexOf(m[1]):-1;return k<0?99:k};conc.sort((a,b)=>ix(a)-ix(b))}
  const nMal=conc.filter(c=>c.indexOf('#d93025;font-weight')>=0).length;
  /* 4) liquidaciones pendientes de presentar */
  const sii=[];if(cfg.sii&&presModo(e,'SII')!=='no')[['E','SII emitidas'],['R','SII recibidas']].forEach(([t,n])=>{const c=((e.sii&&e.sii[t])||[]).filter(x=>perK(x.per)===p).length;if(c)sii.push({tit:n,ok:1,n:c});else if(presModo(e,'SII')==='obl'){sii.push({tit:n,ok:0});pend.push({m:n,tit:n,imp:null})}});
