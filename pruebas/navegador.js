@@ -138,7 +138,7 @@ prueba('centros de coste: se puede quitar',await nC(),cc0);
  await q.evaluate(()=>{ui.mod='Usuarios';ui.tab=1;render()});
  for(const[n,c,r]of[['Luis','Lector-clave-333','lector'],['Marta','Editora-clave-444','editor']]){await q.fill('#sgN',n);await q.fill('#sgP',c);await q.selectOption('#sgR',r);await q.click('[data-sg=alta]');await q.waitForTimeout(900)}
  prueba('usuarios: el administrador ve a los tres',await q.evaluate(()=>[...document.querySelectorAll('#mn table tbody tr')].map(t=>t.children[0].textContent.replace(' (tú)','').trim())),['Ana','Luis','Marta']);
- prueba('usuarios: el chip muestra usuario y rol',await q.evaluate(()=>document.getElementById('segChip').textContent.replace(/\s+/g,' ').trim()),'AnaAdministradorSalir');
+ prueba('usuarios: el chip muestra usuario y rol',await q.evaluate(()=>document.getElementById('segChip').textContent.replace(/\s+/g,' ').replace(/Guardado.*$/,'').trim()),'AnaAdministradorSalir');
  // lector
  await q.click('#segSalir');await q.waitForSelector('#seg-ov');await acceso(q,'Luis','Lector-clave-333');
  prueba('lector: el chip lo marca como solo lectura',await q.evaluate(()=>document.getElementById('segChip').textContent.includes('solo lectura')),true);

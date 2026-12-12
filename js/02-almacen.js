@@ -42,8 +42,8 @@ const Almacen=(()=>{
    cola=cola.then(()=>guardarIDB(d)).catch(x=>{alert('No se pudo guardar en el almacén local: '+(x&&x.message||x)+'. Exporte una copia de seguridad.')});return cola}}})();
 let db=Almacen.inicial();
 let ui={mod:'Conciliación',tab:0,per:'',open:{}};
-let tGuardar=null;
+let tGuardar=null,ULT_GUARDADO=0;const marcaGuardado=()=>{ULT_GUARDADO=Date.now();if(typeof document!=='undefined'&&document.getElementById){const h=document.getElementById('segHora');if(h)h.textContent=horaGuardado()}};const horaGuardado=()=>ULT_GUARDADO?'Guardado a las '+new Date(ULT_GUARDADO).toLocaleTimeString('es-ES'):'Guardado automático'
 let VER_DATOS=0;
-const save=()=>{if(typeof Seg!=='undefined'&&Seg.soloLectura()){Seg.avisoLectura();return}VER_DATOS++;if(!Almacen.asincrono)return void Almacen.guardar(db);clearTimeout(tGuardar);tGuardar=setTimeout(()=>{tGuardar=null;Almacen.guardar(db);if(typeof Copia!=='undefined')Copia.programar()},300)};
-const guardarYa=()=>{if(tGuardar){clearTimeout(tGuardar);tGuardar=null;Almacen.guardar(db)}};
+const save=()=>{if(typeof Seg!=='undefined'&&Seg.soloLectura()){Seg.avisoLectura();return}VER_DATOS++;if(!Almacen.asincrono){Almacen.guardar(db);marcaGuardado();return}clearTimeout(tGuardar);tGuardar=setTimeout(()=>{tGuardar=null;Almacen.guardar(db);marcaGuardado();if(typeof Copia!=='undefined')Copia.programar()},300)};
+const guardarYa=()=>{if(tGuardar){clearTimeout(tGuardar);tGuardar=null;Almacen.guardar(db);marcaGuardado()}};
 if(typeof addEventListener==='function'){addEventListener('pagehide',guardarYa);addEventListener('beforeunload',guardarYa)}

@@ -17,7 +17,7 @@
   mn.querySelectorAll('button,input[type=file],textarea,td input,td select,[contenteditable]').forEach(x=>{
    if((x.matches&&x.matches(BLANCOS))||(x.closest&&x.closest('th.fl')))return;
    x.disabled=true;if(x.getAttribute&&x.getAttribute('contenteditable')!==null)x.setAttribute('contenteditable','false')})}
- const chip=()=>{const {yo}=E_();return yo?'<div class="segchip r-'+yo.rol+'" id="segChip"><b>'+esc(yo.nombre)+'</b><span>'+ROLES[yo.rol]+(yo.rol==='lector'?' · solo lectura':'')+'</span><button id="segSalir">Salir</button></div>':''};
+ const chip=()=>{const {yo}=E_();return yo?'<div class="segchip r-'+yo.rol+'" id="segChip"><b>'+esc(yo.nombre)+'</b><span>'+ROLES[yo.rol]+(yo.rol==='lector'?' · solo lectura':'')+'</span><button id="segSalir">Salir</button><span id="segHora" style="font-size:12px;color:#5b6f8f">'+(typeof horaGuardado==='function'?horaGuardado():'')+'</span></div>':''};
  /* ---- pantalla de acceso (antes de cargar ningún dato) ---- */
  function overlay(h){let o=document.getElementById('seg-ov');if(!o||!o.style){o=document.createElement('div');o.id='seg-ov';document.body.appendChild(o)}o.innerHTML=h;return o}
  /* Collage de logos: posiciones repartidas sin simetría, calculadas con una semilla fija (siempre sale igual para el mismo tamaño de ventana). */
