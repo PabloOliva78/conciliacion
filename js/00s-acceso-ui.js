@@ -49,8 +49,8 @@
     quitar();if(r.aviso)setTimeout(()=>alert(r.aviso),100);res(r.datos)}})}
  async function abrirCopia(obj){try{return await Seg.abrirObj(obj)}catch(x){
    if(!x.otraClave)throw x;
-   if(typeof db!=='undefined'&&db.emp&&db.emp.length)throw new Error('La copia está cifrada con otra clave y esta instalación ya tiene datos: restáurala en una instalación vacía o en la app donde se hizo');
-   const d=await pedirAdopcion(x.o);if(!d)throw new Error('Restauración cancelada');return d}}
+   if(typeof db!=='undefined'&&db.emp&&db.emp.length&&!confirm('Esta copia viene de otra instalación y esta ya tiene datos ('+db.emp.length+' empresa/s). Al restaurarla se PIERDEN los datos de esta instalación y los usuarios pasan a ser los de la copia. ¿Continuar?'))throw new Error('Restauración cancelada');
+   const d=await pedirAdopcion(x.o);if(!d)throw new Error('Restauración cancelada');Object.defineProperty(d,'__adoptada',{value:true,enumerable:false});return d}}
  function pintarLogin(res){
   const nuevo=!E_().usuarios.length;
   overlay('<div class="seg-col">'+(typeof LOGOS_COLAGE!=='undefined'?'<div class="seg-collage">'+[].concat(LOGOS_COLAGE,LOGOS_COLAGE,LOGOS_COLAGE).map(s=>'<img alt="" src="'+s+'">').join('')+'</div>':'')+'<form class="seg-card" id="seg-f">'+(typeof LOGO_ACCESO!=='undefined'?'<img class="seg-wm" alt="" src="'+LOGO_ACCESO+'">':'')+'<h2>'+(nuevo?'Crear el administrador':'Acceso')+'</h2><p>'+(nuevo?'Elige el usuario y la contraseña del administrador. Los datos que ya hay en este equipo se cifrarán con ella.':'Entra con tu usuario y contraseña.')+'</p>'
