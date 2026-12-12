@@ -1,11 +1,19 @@
-const perK=m=>{if(!m||m==='sin fecha'||!/^\d{4}-\d{2}$/.test(m))return m;const e=typeof E==='function'?E():null;return e&&e.cfg&&e.cfg.tipo==='gran'?m:m.slice(0,4)+'-T'+Math.ceil(+m.slice(5)/3)};
+const PK_C={g:new Map(),t:new Map()};
+const perK=m=>{if(!m||m==='sin fecha')return m;if(typeof m!=='string'){if(!/^\d{4}-\d{2}$/.test(m))return m;const e=typeof E==='function'?E():null;return e&&e.cfg&&e.cfg.tipo==='gran'?m:String(m).slice(0,4)+'-T'+Math.ceil(+String(m).slice(5)/3)}
+ const e=typeof E==='function'?E():null,C=e&&e.cfg&&e.cfg.tipo==='gran'?PK_C.g:PK_C.t,c=C.get(m);if(c!==undefined)return c;
+ let r=m;if(/^\d{4}-\d{2}$/.test(m))r=C===PK_C.g?m:m.slice(0,4)+'-T'+Math.ceil(+m.slice(5)/3);if(C.size>5000)C.clear();C.set(m,r);return r};
 const ORD=['','1.er','2.º','3.er','4.º'];
 const perName=k=>{k=String(k||'');let m=k.match(/^(\d{4})-(\d{2})$/);if(m){const n=MESES_ES[+m[2]-1]||m[2];return n.charAt(0).toUpperCase()+n.slice(1)+' '+m[1]}m=k.match(/^(\d{4})-T(\d)$/);return m?ORD[+m[2]]+' trimestre '+m[1]:k};
 const fes=f=>{f=String(f??'').trim();let m=f.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];m=f.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3]:f};
 const nomP=(e,k)=>{const X=Object.entries(e.nom||{}).filter(([p])=>perK(p)===k);return X.length?{dev:sum(X,([,x])=>x.dev),ss:sum(X,([,x])=>x.ss),liq:sum(X,([,x])=>x.liq||0)}:null};
 const enPeriodo=(r,p)=>perK(mes(r.fecha))===p;
 const inP=r=>!ui.per||enPeriodo(r,ui.per);
-function meses(e){return[...new Set((e.libro||[]).concat(e.mayor||[]).map(r=>mes(r.fecha)).concat(Object.keys(e.nom||{})).concat((e.sii?.E||[]).concat(e.sii?.R||[]).map(r=>r.per)).map(perK))].sort()}
+// Líneas del libro de un periodo (mes o trimestre) sin recorrer todo el libro cada vez: se agrupan una vez por cambio de datos (save() sube VER_DATOS). Mismo resultado y mismo orden que e.libro.filter(r=>enPeriodo(r,p)).
+const LP_C=new WeakMap();
+function libroPer(e,p){const sig=VER_DATOS+'|'+(e.libro||[]).length+'|'+(e.cfg&&e.cfg.tipo);let c=LP_C.get(e);if(!c||c.sig!==sig){const m=new Map();for(const r of e.libro||[]){const k=perK(mes(r.fecha));let a=m.get(k);if(!a)m.set(k,a=[]);a.push(r)}c={sig,m};LP_C.set(e,c)}return c.m.get(p)||[]}
+const MESES_C=new WeakMap();
+function meses(e){const sig=(e.libro||[]).length+'|'+(e.mayor||[]).length+'|'+Object.keys(e.nom||{}).length+'|'+((e.sii&&e.sii.E)||[]).length+'|'+((e.sii&&e.sii.R)||[]).length+'|'+(e.cfg&&e.cfg.tipo)+'|'+(typeof VER_DATOS==='number'?VER_DATOS:0),c=MESES_C.get(e);if(c&&c.sig===sig)return c.v.slice();
+ const v=[...new Set((e.libro||[]).concat(e.mayor||[]).map(r=>mes(r.fecha)).concat(Object.keys(e.nom||{})).concat((e.sii?.E||[]).concat(e.sii?.R||[]).map(r=>r.per)).map(perK))].sort();MESES_C.set(e,{sig,v});return v.slice()}
 
 function calc(e,L,M){
  const iva=L.filter(r=>!isRet(r.codigo)&&!(CODES[r.codigo]?.t<0));

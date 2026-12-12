@@ -1,5 +1,17 @@
+/* pantallas con la pieza de color por zona (ver CSS «PIEZA DE COLOR POR ZONA») */
+/* menú lateral por grupos de color: cada grupo lleva borde y relleno tenue de su color */
+const MENU_G=[['Datos','az',['Inicio','Empresas','Nóminas','Libros IVA','Libros agregados SII','Cuentas contables','Estados financieros']],['Impuestos','am',['Autoliquidaciones','Presentados','Informativas','Retenciones']],['Conciliaciones','ve',['Conciliaciones fiscales','Conciliaciones contables','Conciliación laboral','Análisis']],['Externos','ro',['Terceros']],['Acceso','az',['Usuarios']]];
+MODS.Usuarios={t:['Mi cuenta','Usuarios']}; // pantalla de usuarios y roles (00-seguridad.js)
+function menuAgrupado(vis){const usados=new Set(MENU_G.flatMap(g=>g[2])),resto=vis.filter(k=>!usados.has(k));
+ return MENU_G.map(([tit,c,ks],i)=>[tit,c,i===0?ks.concat(resto):ks]).map(([tit,c,ks])=>{const l=ks.filter(k=>vis.includes(k));return l.length?`<div class="nvh nvh-${c}">${tit}</div>`+l.map(k=>`<div class="nv nv-${c} ${k===ui.mod?'on':''}" data-m="${k}">${k}</div>`).join(''):''}).join('')}
+const ZONAS=['Presentados','Autoliquidaciones','Informativas','Conciliación'].concat(typeof NUEVOS!=='undefined'?Object.keys(NUEVOS):[]);
 function body(e){
+ if(typeof aplicarCodigos==='function')aplicarCodigos();
  const m=ui.mod,t=ui.tab;
+  if(m==='Usuarios')return Seg.vista(t);
+ if(typeof NUEVOS!=='undefined'&&NUEVOS[m])return e?NUEVOS[m].v(e,t):'<div class="empty">Primero crea o selecciona una empresa en «Empresas».</div>';
+ if(m==='Empresas'&&ui.tab===4)return vCodigos(e);
+ if(m==='Empresas'&&ui.tab===3)return vCensal(e);
  if(m==='Empresas'&&ui.tab===1)return vTareas(e);
  if(m==='Empresas'&&ui.tab===2)return vModo();
  if(m==='Empresas')return ui.cfgEmp&&e?`<div class="card row"><button id="cfgVolver">← Volver a la lista</button><b>${esc(e.nombre)}</b></div>`+vCfg(e):vEmp();if(m==='Ajustes')return vAj();
@@ -8,18 +20,16 @@ function body(e){
  if(m==='Libros agregados SII')return vSII(e);
  if(m==='Nóminas')return t===1?vNomAnual(e):vNominas(e);
  if(m==='Conciliación')return[vIVA,e=>vMes(e,false),vRet,e=>vMes(e,true),vSII][t](e);
- if(m==='Cuentas contables'){const s=selCtas(e);return t>0&&s[t-1]?vCtaOne(e,s[t-1]):vCta(e)}
- if(m==='Autoliquidaciones')return vModelos(e);
- if(m==='Presentados')return vPres(e);
- if(m==='Informativas'){const x=MODS.Informativas.t[t];return marVacio(x==='Intrastat'?'INTRASTAT':'MODELO '+x,MODDESC[x])}
+ if(m==='Cuentas contables'){const s=selCtas(e);return s[t]?vCtaOne(e,s[t]):s[0]?vCtaOne(e,s[0]):vCta(e)}
+ if(m==='Autoliquidaciones'){const x=MODS.Autoliquidaciones.t[t];if(typeof AUT_V!=='undefined'&&AUT_V[x])return e?AUT_V[x](e):'<div class="empty">Primero crea o selecciona una empresa en «Empresas».</div>';return vModelos(e)}
+ if(m==='Presentados')return t===1?vPresPdf(e):vPres(e);
+ if(m==='Informativas'){const x=MODS.Informativas.t[t];if(typeof INFO_V!=='undefined'&&INFO_V[x])return e?INFO_V[x](e):'<div class="empty">Primero crea o selecciona una empresa en «Empresas».</div>';return marVacio(x==='Intrastat'?'INTRASTAT':'MODELO '+x,MODDESC[x])}
  return vAud(e);
 }
 document.addEventListener('toggle',ev=>{if(ev.target.dataset?.rcd)ui.rcOpen=ev.target.open},true);
-function render(){const ls0=document.querySelector('.libscroll'),lp=ls0?[ls0.scrollTop,ls0.scrollLeft]:null;
- const mn0=document.getElementById('mn'),els0=[mn0,mn0&&mn0.parentElement,document.scrollingElement,...(mn0?[...mn0.querySelectorAll('.dos .card')]:[])].filter(Boolean),sc0=els0.map(x=>x.scrollTop),dp0=mn0&&mn0.querySelector('.dos .card')?[...mn0.querySelectorAll('.dos .card')].map(x=>x.scrollTop):[];
- try{render0();colorear()}finally{const m=document.getElementById('mn');[m,m&&m.parentElement,document.scrollingElement].forEach((x,i)=>{if(x&&sc0[i]!=null)x.scrollTop=sc0[i]});if(m)m.querySelectorAll('.dos .card').forEach((x,i)=>{if(dp0[i])x.scrollTop=dp0[i]});
-  const ls=document.querySelector('.libscroll');if(ls&&lp){ls.scrollTop=lp[0];ls.scrollLeft=lp[1]}
-  if(ui.focoLb){const x=document.querySelector(ui.focoLb);ui.focoLb=null;if(x){x.focus({preventScroll:true});x.scrollIntoView({block:'nearest',inline:'nearest'});const g=document.createRange();g.selectNodeContents(x);const s=getSelection();s.removeAllRanges();s.addRange(g)}}}}
+function render(){const volver=Pos.capturar();try{render0();colorear();sinCeros()}finally{volver();if(typeof Nav!=='undefined')Nav.barra()}}
+// Todo importe que sea exactamente 0,00 se pinta como «-» (solo se ve así: el dato sigue siendo 0; los campos de escribir no se tocan)
+function sinCeros(){const root=document.getElementById('mn');if(!root||!document.createTreeWalker)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),a=[];for(let n=w.nextNode();n;n=w.nextNode()){if(n.nodeValue.length<12&&n.nodeValue.trim()==='0,00'){const t=n.parentNode&&n.parentNode.tagName;if(t!=='TEXTAREA'&&t!=='OPTION'&&t!=='SCRIPT'&&t!=='STYLE')a.push(n)}}a.forEach(n=>{n.nodeValue=n.nodeValue.replace('0,00','-')})}
 function colorear(){
  const root=document.getElementById('mn');if(!root)return;
  root.querySelectorAll('table').forEach(tb=>{if(tb.classList.contains('lib'))return;
@@ -35,13 +45,20 @@ function colorear(){
   })})
  if(!root.querySelector('.lgc')&&root.querySelector('table')){const l=document.createElement('div');l.className='lgc';l.innerHTML='<span><i style="background:#e3eaf6"></i>Datos</span><span><i style="background:#fff1e0"></i>Se puede teclear</span><span><i style="background:#e6f4ea"></i>Calculado por la app</span>';const tb2=root.querySelector('.tb2');(tb2||root.firstChild).insertAdjacentElement('afterend',l)}
 }function render0(){
- const e=E();document.getElementById('sd').innerHTML='<h1>Conciliación</h1>'+Object.keys(MODS).map(k=>`<div class="nv ${k===ui.mod?'on':''}" data-m="${k}">${k}</div>`).join('')+Copia.html();
+ const OCULTOS=['Datos','Conciliación','Auditoría','Ajustes'];if(OCULTOS.includes(ui.mod)){ui.mod='Empresas';ui.tab=0}const e=E();document.getElementById('sd').innerHTML=logoCab(e)+menuAgrupado(Object.keys(MODS).filter(k=>!OCULTOS.includes(k)))+Copia.html()+Seg.chip();
  const pers=e?meses(e):[];
- document.getElementById('mn').innerHTML=`<div class="top"><h2>${ui.mod}</h2>${db.emp.length?`<select id="selE">${db.emp.map(x=>`<option value="${x.id}" ${x.id===db.sel?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>`:''}${ui.mod==='Presentados'&&e?`<select id="selY">${[...new Set([presYear(e)-1,presYear(e),presYear(e)+1,...pers.map(p=>+String(p).slice(0,4))])].sort().map(a=>`<option ${a===presYear(e)?'selected':''}>${a}</option>`).join('')}</select>`:''}${['Conciliación','Cuentas contables','Autoliquidaciones','Libros agregados SII'].includes(ui.mod)&&pers.length?`<select id="selP"><option value="">Todo el periodo</option>${pers.map(p=>`<option value="${p}" ${p===ui.per?'selected':''}>${perName(p)}</option>`).join('')}</select>`:''}<button id="exp" style="margin-left:auto">Exportar CSV</button></div>
+ {const m0=document.getElementById('mn');if(m0.dataset){m0.dataset.mod=ui.mod;if(ZONAS.includes(ui.mod))m0.dataset.zonas='1';else delete m0.dataset.zonas;if(ui.mod==='Autoliquidaciones'&&ui.tab<=2)m0.dataset.mitad='1';else delete m0.dataset.mitad}}document.getElementById('mn').innerHTML=`<div class="top"><h2>${ui.mod}</h2>${db.emp.length?`<select id="selE">${db.emp.map(x=>`<option value="${x.id}" ${x.id===db.sel?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>`:''}${(ui.mod==='Presentados'||(typeof NUEVOS!=='undefined'&&NUEVOS[ui.mod]))&&e?`<select id="selY">${[...new Set([presYear(e)-1,presYear(e),presYear(e)+1,...pers.map(p=>+String(p).slice(0,4))])].sort().map(a=>`<option ${a===presYear(e)?'selected':''}>${a}</option>`).join('')}</select>`:''}${['Conciliación','Cuentas contables','Autoliquidaciones','Libros agregados SII'].includes(ui.mod)&&pers.length?`<select id="selP"><option value="">Todo el periodo</option>${pers.map(p=>`<option value="${p}" ${p===ui.per?'selected':''}>${perName(p)}</option>`).join('')}</select>`:''}<button id="exp" style="margin-left:auto">Exportar CSV</button></div>
  <div class="tb2">${tabsOf(e).map((x,i)=>`<span data-t="${i}" class="${i===ui.tab?'on':''}">${x}</span>`).join('')}</div>${body(e)}`;
+ Seg.aplicarRol();
 }
 document.addEventListener('click',ev=>{const t=ev.target;
  if(t.dataset.ccadd!==undefined||t.dataset.ccdel!==undefined){const e=E();readCfg(e);const c=cfgOf(e),L=cenOf(e,c);if(t.dataset.ccadd!==undefined)L.push({n:'',c:''});else L.splice(+t.dataset.ccdel,1);save();return render()}
+ if(t.dataset.rcins!==undefined||t.dataset.rcrm!==undefined){const s=(t.dataset.rcins??t.dataset.rcrm).split('|'),a=cfgOf(E()).ctas[+s[0]],i=+s[1];a.cols??=[];
+  // las fórmulas llevan números de columna (C1+C2-C3): al meter o quitar una columna en medio se renumeran para que sigan apuntando a las mismas columnas
+  if(t.dataset.rcins!==undefined){const pos=i+(+s[2]);a.cols.forEach(c=>{if(c.form)c.form=c.form.replace(/C(\d+)/g,(m,n)=>+n>=pos+1?'C'+(+n+1):m)});a.cols.splice(pos,0,{nom:'',sig:'',tipo:'',mov:'',nomi:'',form:''})}
+  else{const k=i+1,usa=a.cols.some((c,j)=>j!==i&&c.form&&new RegExp('C'+k+'(?!\\d)').test(c.form));if(!confirm('¿Quitar la columna C'+k+' «'+(a.cols[i].nom||'sin nombre')+'»?'+(usa?'\n\nHay fórmulas que la usan: se quitará esa parte de la fórmula.':'')+'\nLas demás columnas se renumeran y sus fórmulas se ajustan.'))return;
+   a.cols.splice(i,1);a.cols.forEach(c=>{if(c.form)c.form=c.form.replace(new RegExp('[+-]?C'+k+'(?!\\d)','g'),'').replace(/C(\d+)/g,(m,n)=>+n>k?'C'+(+n-1):m).replace(/^\+/,'')})}
+  save();return render()}
  if(t.dataset.rcadd!==undefined||t.dataset.rcdel!==undefined){const a=cfgOf(E()).ctas[+(t.dataset.rcadd??t.dataset.rcdel)];a.cols??=[];if(t.dataset.rcadd!==undefined)a.cols.push({nom:'',sig:'',tipo:'',mov:'',nomi:'',form:''});else a.cols.pop();save();return render()}
  {const e=E();if(e&&(t.dataset.ctipo||t.dataset.cper||t.dataset.csii!==undefined||t.dataset.cdel!==undefined||t.id==='cfgGo'||t.id==='ctaAdd'||t.id==='ctaCat')){readCfg(e);const c=cfgOf(e);
   if(t.id==='ctaCat')defCtas().forEach(d=>{if(!c.ctas.some(a=>a.n===d.n))c.ctas.push(d)});
@@ -69,7 +86,7 @@ document.addEventListener('click',ev=>{const t=ev.target;
    ks.forEach(f=>c[f]=v[f]);save();render();return}
   if(t.id==='nifFix'){const e=E(),L=e.libro,cambios=L.map(r=>[r,nifCorr(r,L)]).filter(x=>x[1]);if(confirm('Se corregirán las siglas de '+cambios.length+' NIF de la UE (por ejemplo '+cambios.slice(0,3).map(([r,n])=>String(r.nif)+' → '+n).join(', ')+'). El NIF anterior se guarda en cada línea. ¿Continuar?')){cambios.forEach(([r,n])=>{r.nif0??=r.nif;r.nif=n});save();render()}return}
   if(t.id==='fltX'){ui.flt={};ui.per='';return render()}
-  if(t.id==='bkE'){const h=new Date().toISOString().slice(0,10);dl('copia-conciliacion-'+h+'.json',JSON.stringify(db),'application/json');localStorage.setItem('conc_bk',h);render()}
+  if(t.id==='bkE'){const h=new Date().toISOString().slice(0,10);Seg.sellarTexto(JSON.stringify(db)).then(tx=>{dl('copia-conciliacion-'+h+'.json',tx,'application/json');localStorage.setItem('conc_bk',h);render()})}
  if(t.id==='exp')exportar();
 });
 document.addEventListener('dblclick',ev=>{const em=ev.target.closest('[data-emp]');if(em&&!ev.target.closest('button')){db.sel=em.dataset.emp;ui.cfgEmp=em.dataset.emp;save();render();return}
@@ -88,21 +105,21 @@ document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cpres!==u
  if(t.dataset.cidx!==undefined){cfgOf(E()).ctas[+t.dataset.cidx].contra=t.value;save();return render()}
  if(t.dataset.cman!==undefined){const a=cfgOf(E()).ctas[+t.dataset.cman];(a.man??={})[ui.per||'todo']=t.value===''?null:num(t.value);save();return render()}
  if(t.id==='siiFile'){const fs=[...t.files];if(!fs.length)return;
-  (async()=>{const res=[],e0=E();
-   for(const f of fs){try{const e=empDe(f.name)||e0;e.sii??={E:[],R:[]};const b=await f.arrayBuffer();let tx=new TextDecoder('utf-8').decode(b);if(tx.includes('�'))tx=new TextDecoder('windows-1252').decode(b);
+  (async()=>{const msg=await Progreso.con('Cargando SII',async p=>{const res=[],e0=E();let ip=0;
+   for(const f of fs){await p(100*ip++/fs.length,f.name+' ('+ip+'/'+fs.length+')');try{const e=empDe(f.name)||e0;e.sii??={E:[],R:[]};const b=await f.arrayBuffer();let tx=new TextDecoder('utf-8').decode(b);if(tx.includes('�'))tx=new TextDecoder('windows-1252').decode(b);
     const cab=tx.split(/\r?\n/)[0]||'',tp=/emitid/i.test(f.name)?'E':/recibid/i.test(f.name)?'R':/Destinatario/.test(cab)?'E':/Emisor/.test(cab)?'R':(ui.siiT||'E');
     const rows=parseSII(tx,tp).filter(r=>r.fac),ps=new Set(rows.map(r=>r.per));e.sii[tp]=e.sii[tp].filter(r=>!ps.has(r.per)).concat(rows);unirSII(e,tp,rawSII(tx));
     res.push(f.name+' → '+(tp==='E'?'emitidas':'recibidas')+(e!==e0?' de '+e.nombre:'')+': '+rows.length+' facturas ('+[...ps].join(', ')+')')}catch(x){res.push(f.name+' → no se pudo leer: '+x.message)}}
-   save();alert(res.join('\n'));render()})();t.value='';return} if(t.id==='nomFile'){const f=t.files[0];if(!f)return;avisarCarga(cargarNominas(f));return}
- if(t.id==='selE'){db.sel=t.value;ui.per='';save();render()}
+   save();return res.join('\n')});alert(msg);render()})();t.value='';return} if(t.id==='nomFile'){const f=t.files[0];if(!f)return;avisarCarga(cargarNominas(f));return}
+ if(t.id==='selE'){db.sel=t.value;ui.per='';ui.mod='Inicio';ui.tab=0;save();render()}
  if(t.dataset&&t.dataset.fk){((ui.flt??={})[ui.tab===0?'R':'S']??={})[t.dataset.fk]=t.value;return render()}
  if(t.id==='selP'||t.id==='selP3'){ui.per=t.value;render()}
  if(t.id==='selY'){ui.eje=t.value;render()}
- if(t.id==='file'&&t.dataset.k==='mayor'&&/\.xlsx$/i.test(t.files[0]?.name||'')){t.files[0].arrayBuffer().then(readXlsx).then(rows=>{const L=importMayorXlsx(rows),[n,m]=loadRows('mayor',L);alert(n+' movimientos cargados ('+m+' mes/es).');render()}).catch(x=>alert('No se pudo leer el Excel: '+x.message));return}
+ if(t.id==='file'&&t.dataset.k==='mayor'&&/\.xlsx$/i.test(t.files[0]?.name||'')){const f0=t.files[0];Progreso.con('Cargando mayor · '+f0.name,async p=>{const b=await Progreso.leer(f0,p,0,40);await p(45,'Leyendo el Excel…');const rows=await readXlsx(b);await p(80,'Guardando movimientos…');const L=importMayorXlsx(rows),[n,m]=loadRows('mayor',L);return n+' movimientos cargados ('+m+' mes/es).'}).then(msg=>{alert(msg);render()}).catch(x=>alert('No se pudo leer el Excel: '+x.message));t.value='';return}
  if(t.id==='file'&&t.files.length&&[...t.files].every(f=>/\.xlsx$/i.test(f.name))){cargarLibros([...t.files],document.getElementById('fk')?.value||'R');t.value='';return}
- if(t.id==='file'||t.id==='bkI'){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{
-  if(t.id==='bkI'){try{const o=JSON.parse(r.result);if(!o||!Array.isArray(o.emp)||!o.aj)throw 0;if(!confirm('Se sustituirán TODOS los datos actuales por la copia ('+o.emp.length+' empresas). ¿Continuar?'))return;db=o;if(!db.emp.some(e=>e.id===db.sel))db.sel=db.emp[0]?.id??null;save();render()}catch(x){alert('Copia no válida')}finally{t.value=''}return}
-  const k=t.dataset.k,rows=parseCSV(r.result,k==='libro'?LCOLS:MCOLS),[n,m]=loadRows(k,rows);alert(n+' líneas cargadas ('+m+' meses)');render()};r.readAsText(f,'utf-8')}});
+ if(t.id==='file'||t.id==='bkI'){const f=t.files[0];if(!f)return;const r=new FileReader(),pg=Progreso.inicio('Cargando '+f.name);r.onprogress=ev=>{if(ev.lengthComputable)pg.paso(95*ev.loaded/ev.total)};r.onerror=()=>pg.fin(true);r.onload=()=>{pg.paso(100);setTimeout(()=>{pg.fin(true);
+  if(t.id==='bkI'){(async()=>{try{const o=await Seg.abrirObj(JSON.parse(r.result));if(!o||!Array.isArray(o.emp)||!o.aj)throw 0;if(!confirm('Se sustituirán TODOS los datos actuales por la copia ('+o.emp.length+' empresas). ¿Continuar?'))return;db=o;if(!db.emp.some(e=>e.id===db.sel))db.sel=db.emp[0]?.id??null;save();render()}catch(x){alert(x&&/cifrada/i.test(x.message||'')?x.message:'Copia no válida')}finally{t.value=''}})();return}
+  const k=t.dataset.k,rows=parseCSV(r.result,k==='libro'?LCOLS:MCOLS),[n,m]=loadRows(k,rows);alert(n+' líneas cargadas ('+m+' meses)');render()},50)};r.readAsText(f,'utf-8')}});
 function dl(n,c,ty='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+c],{type:ty}));a.download=n;a.click()}
 function exportar(){const tb=document.querySelector('.mn table');if(!tb)return alert('No hay tabla para exportar');
  dl('conciliacion.csv',[...tb.rows].map(r=>[...r.cells].map(c=>'"'+c.innerText.replace(/"/g,'""').replace(/\n/g,' ')+'"').join(';')).join('\n'))}

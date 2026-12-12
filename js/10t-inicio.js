@@ -1,0 +1,88 @@
+/* ===== Inicio (copiado de ContaGestión): resumen del periodo de la empresa con los impuestos calculados frente a lo presentado, las conciliaciones, los saldos de las cuentas
+   contables frente al impuesto y las liquidaciones pendientes de presentar. Sin el cuadro «Libros de IVA». Es la pantalla por defecto de la app y al elegir empresa. ===== */
+const INI_Z={r:'rojo',a:'amarillo',z:'azul',v:'verde'};
+const iniOk=t=>'<span style="color:#188038;font-weight:600">✓ '+esc(t||'Cuadra')+'</span>',iniKo=t=>'<span style="color:#d93025;font-weight:600">✖ '+esc(t||'Descuadre')+'</span>',iniNd=t=>'<span style="color:#5f6b7a">• '+esc(t||'Sin datos')+'</span>';
+const iniG=v=>v==null||Number.isNaN(v)?'—':fmt(v);
+const iniV=v=>'<div style="font-size:1.35em;font-weight:700;color:#16355f">'+v+'</div>',iniS=t=>'<div style="font-size:.85em;color:#44546a">'+t+'</div>';
+function iniCard(ir,tit,cuerpo,color){return'<div data-ini="'+esc(ir||'')+'" data-zona="'+INI_Z[color||'z']+'" title="Abrir '+esc(tit)+'" style="cursor:pointer;min-width:200px;flex:1 1 200px;max-width:320px;padding:8px 12px"><div style="font-weight:700;color:#16355f">'+esc(tit)+'</div>'+cuerpo+'</div>'}
+const iniGrid=h=>'<div style="display:flex;flex-wrap:wrap;gap:10px;margin:4px 0">'+h+'</div>';
+/* a qué pestaña lleva cada recuadro: [módulo, pestaña] */
+const INI_IR={'111':['Autoliquidaciones',0],'115':['Autoliquidaciones',1],'123':['Autoliquidaciones',2],'303':['Autoliquidaciones',5],'349':['Autoliquidaciones',6],'583':['Autoliquidaciones',7],'592':['Autoliquidaciones',8],'INT':['Informativas',4],'A22':['Informativas',5]};
+function iniPer(e,y){const ps=perList(e,y);return ps.includes(ui.iniPer)?ui.iniPer:ngPerElegido(e,y)}
+const iniFlag=(e,m,p)=>Object.values((e.pres&&e.pres[m]&&e.pres[m][p])||{}).some(v=>v!=null&&v!=='');
+function iniPres(e,m,p){const g=k=>presV(e,m,p,k),h=v=>v!=null&&v!=='';
+ if(m==='111')return h(g('retN'))||h(g('retP'))?ngR((+g('retN')||0)+(+g('retP')||0)):null;
+ if(m==='115'||m==='123')return h(g('ret'))?+g('ret'):null;
+ if(m==='303')return h(g('liq'))?+g('liq'):null;
+ if(m==='349')return h(g('imp'))?ngR(+g('imp')-(+g('rect')||0)):null;
+ if(m==='592'||m==='583')return h(g('res'))?+g('res'):null;
+ if(m==='INT'){const a=g('exp'),b=g('int');return h(a)||h(b)?ngR((+a||0)+(+b||0)):null}
+ return null}
+/* lo que salen los libros / nóminas para el periodo; null si no se puede calcular */
+function iniCalc(e,m,p){try{
+ if(m==='111'){const N=ngNomP(e,p),L=deLibros(e,'m111',p);return ngR(N.reduce((s,x)=>s+(x.irpf||0),0)+(L.a_r||0))}
+ if(m==='115')return ngR(deLibros(e,'m115',p).r_r||0);
+ if(m==='123'){const L=deLibros(e,'m123',p);return ngR((L.r_r||0)+(L.d_r||0))}
+ if(m==='303'){const c=ctxCas(e,'m303',p).c;return ngR(cas303(c)['71'])}
+ if(m==='349')return calc349(e,p).total}catch(x){}return null}
+/* modelos de la empresa para el periodo: los habituales (si no se marcan «No presenta») y los demás solo si son obligatorios o tienen algo presentado */
+/* «Si hay datos»: un impuesto sin importe en los libros ni nada presentado no sale ni como pendiente */
+const iniTiene=()=>false; /* «Si hay datos» (no obligatorio): solo sale si ya está presentado, nunca como pendiente */
+function iniModelos(e,p){const base=['111','115','123','303','349'].filter(m=>presModo(e,m)!=='no'&&(presModo(e,m)==='obl'||iniFlag(e,m,p)||iniTiene(e,m,p))),otros=['INT','583','592','A22'].filter(m=>presModo(e,m)!=='no'&&(presModo(e,m)==='obl'||iniFlag(e,m,p)));return base.concat(otros)}
+function vInicio(e){const y=presYear(e),ps=perList(e,y),p=iniPer(e,y),per=perName(p),cfg=cfgOf(e);
+ const selP='<select id="iniP" style="border:1.5px solid #cfd8e3;border-radius:8px;padding:2px 8px;font:inherit">'+ps.map(q=>'<option value="'+q+'"'+(q===p?' selected':'')+'>'+esc(perName(q))+'</option>').join('')+'</select>';
+ const ms=iniModelos(e,p),pend=[];
+ /* 1) impuestos del periodo */
+ const imps=ms.map(m=>{const c=iniCalc(e,m,p),pr=iniPres(e,m,p),flag=iniFlag(e,m,p),tit=m==='INT'?'Intrastat':'Modelo '+m;
+  const est=c==null?'':m==='349'?'Informativa':c>.005?'A ingresar':c<-.005?'A compensar':'Cero';
+  let cu,col;if(!flag){cu=iniNd('Sin presentar');col='r';pend.push({m,tit,imp:c==null?pr:c})}else if(pr!=null&&c!=null&&Math.abs(pr-c)>1){cu=iniKo('Presentado '+iniG(pr));col='a'}else{cu=iniOk('Presentado');col='v'}
+  return iniCard((INI_IR[m]||['Autoliquidaciones',0]).join('|'),tit,iniV(iniG(c!=null?c:pr))+(est?iniS(est):'')+iniS(cu),col)}).join('');
+ /* 2) conciliaciones */
+ const conc=[];
+ ['111','115','123'].forEach(m=>{if(!ms.includes(m))return;let st=iniNd(),col='z',dif='';
+  try{const f=cfRetDatos(e,m,y).filas.find(x=>x.p===p);if(f&&f.hayP){const ds=f.c.map((c,j)=>ngR(c-f.k[j])),mal=ds.some(d=>cfTol(d));st=mal?iniKo():iniOk();col=mal?'r':'v';if(mal)dif=iniS('Diferencia mayor: '+iniG(ds.reduce((a,d)=>Math.abs(d)>Math.abs(a)?d:a,0))+' €')}}catch(x){}
+  conc.push(iniCard('Conciliaciones fiscales|'+['111','115','123'].indexOf(m),'Conciliación '+m,iniS(st)+dif,col))});
+ {let st=iniNd(),col='z',det='';
+  try{const D=cf303(e,y);let mal=[],hay=false;['E','R'].forEach(t=>{const f=D[t].find(x=>x.p===p);if(!f)return;if(f.s[0]||f.s[1]||f.k[0]||f.k[1])hay=true;const d=[ngR(f.s[0]-f.k[0]),ngR(f.s[1]-f.k[1])];if(d.some(v=>cfTol(v)))mal.push((t==='E'?'emitidas':'recibidas')+' SII−libro '+iniG(d[1]))});
+   if(hay){st=mal.length?iniKo():iniOk();col=mal.length?'r':'v';det=mal.map(x=>iniS(esc(x))).join('')}}catch(x){}
+  conc.push(iniCard('Conciliaciones fiscales|3','Conciliación 303',iniS(st)+det,col))}
+  /* conciliación SII: facturas emitidas y recibidas cruzadas una a una con el libro (pestañas «SII emitidas» y «SII recibidas») */
+  {let st=iniNd(),col='z',det='';
+   try{let hay=false;const mal=[];[['E','emitidas'],['R','recibidas']].forEach(([t,n])=>{const D=cfSiiDatos(e,t,y,p);if(D.nL||D.nS)hay=true;const dB=ngR(D.LT[0]-D.ST[0]),dQ=ngR(D.LT[1]-D.ST[1]),k=[];if(cfTol(dB)||cfTol(dQ))k.push('cuota SII−libro '+iniG(ngR(D.ST[1]-D.LT[1])));if(D.A.length)k.push(D.A.length+' solo en libro');if(D.B.length)k.push(D.B.length+' solo en SII');if(D.C.length)k.push(D.C.length+' con importe distinto');if(k.length)mal.push(n+': '+k.join(' · '))});
+    if(hay){st=mal.length?iniKo():iniOk();col=mal.length?'r':'v';det=mal.map(x=>iniS(esc(x))).join('')}}catch(x){}
+   conc.push(iniCard('Conciliaciones fiscales|4','Conciliación SII',iniS(st)+det,col))}
+ /* 3) saldos de las cuentas contables frente al impuesto, a fin del periodo */
+ const old=ui.per;let ctas='';
+ try{ui.per=p;const L=(cfg.ctas||[]).filter(a=>a.sel!==false&&a.n&&!iniOculta(a.n));
+  ctas=L.length?iniGrid(L.map(a=>{let d;try{d=ctaCalc(e,a)}catch(x){return''}const es=estadoConc(d.dif,a.contra==='no'),col=es[0]==='ok'?'v':es[0]==='dif'?'r':es[0]==='no'?'z':'a';
+   return iniCard('Cuentas contables|0',a.n+' · '+(a.nom||''),iniV(iniG(d.sc))+iniS(d.of==null?'Impuesto: –':'Impuesto '+iniG(d.of))+iniS(es[0]==='ok'?iniOk():es[0]==='dif'?iniKo('Dif. '+iniG(d.dif)):es[0]==='no'?iniNd('No concilia'):iniNd('Pendiente')),col)}).join('')):'<div class="mut">Elige las cuentas a conciliar en Empresas → Configurar.</div>'}
+ finally{ui.per=old}
+ /* conciliación de la Seguridad Social (cuenta 4760) con lo que dice Cuentas contables */
+ {const a=(cfg.ctas||[]).find(x=>x.sel!==false&&/^4760/.test(String(x.n||'')));let st=iniNd('Sin cuenta 4760 configurada'),col='z',det='';
+  if(a){try{ui.per=p;const d=ctaCalc(e,a),es=estadoConc(d.dif,a.contra==='no');st=es[0]==='ok'?iniOk():es[0]==='dif'?iniKo():iniNd();col=es[0]==='ok'?'v':es[0]==='dif'?'r':'z';if(es[0]==='dif')det=iniS('Diferencia: '+iniG(d.dif)+' €')}catch(x){}finally{ui.per=old}}
+  conc.push(iniCard('Cuentas contables|0','Conciliación Seguridad Social',iniS(st)+det,col))}
+  /* conciliación 349 frente a Intrastat del periodo */
+  {let st=iniNd(),col='z',det='';
+   try{const D=it349Datos(e,y,p);if(D&&D.hay){const mal=[];if(D.dE>D.tol)mal.push('expediciones: Intrastat supera al 349 en '+iniG(D.dE));if(D.dI>D.tol)mal.push('introducciones: Intrastat supera al 349 en '+iniG(D.dI));st=mal.length?iniKo():iniOk();col=mal.length?'r':'v';det=mal.map(x=>iniS(esc(x))).join('')}}catch(x){}
+   const ti=(typeof NUEVOS!=='undefined'&&NUEVOS['Conciliaciones fiscales']?NUEVOS['Conciliaciones fiscales'].t.indexOf('349 frente a Intrastat'):-1);
+   conc.push(iniCard('Conciliaciones fiscales|'+(ti>=0?ti:3),'Conciliación 349',iniS(st)+det,col))}
+ const nMal=conc.filter(c=>c.indexOf('#d93025;font-weight')>=0).length;
+ /* 4) liquidaciones pendientes de presentar */
+ const sii=[];if(cfg.sii&&presModo(e,'SII')!=='no')[['E','SII emitidas'],['R','SII recibidas']].forEach(([t,n])=>{const c=((e.sii&&e.sii[t])||[]).filter(x=>perK(x.per)===p).length;if(c)sii.push(iniOk(n+': presentado ('+c+' registros)'));else if(presModo(e,'SII')==='obl')pend.push({m:n,tit:n,imp:null})});
+ const liq=(sii.length?'<div style="margin:2px 0">'+sii.join(' &nbsp; ')+'</div>':'')+(pend.length?iniGrid(pend.map(f=>iniCard('Presentados|0',f.tit,iniV(iniG(f.imp))+iniS(esc(per))+iniS(iniNd('Sin presentar')),'r')).join(''))+iniNota(pend.length+' liquidación(es) sin marcar como presentadas.'):iniGrid(iniCard('Presentados|0','Liquidaciones del periodo',iniV('✓')+iniS(iniOk('Todas presentadas')),'v')));
+ return ngTop(e,'INICIO','Resumen del periodo')
+  +'<div style="margin:0 18px 8px">Periodo '+selP+'</div>'
+  +ngCaja('Impuestos del periodo · '+esc(per),ms.length?iniGrid(imps):'<div class="mut">Sin impuestos que presentar.</div>')
+  +ngCaja('Conciliaciones','<div style="margin-bottom:6px;font-weight:600;color:'+(nMal?'#d93025':'#188038')+'">'+(nMal?'✖ '+nMal+' conciliación'+(nMal>1?'es':'')+' con descuadre':'✓ Todas las conciliaciones cuadran')+'</div>'+iniGrid(conc.join('')))
+  +ngCaja('Saldos de las cuentas contables',ctas)
+  +ngCaja('Liquidaciones a presentar pendientes',liq)
+  +ngNota('Pincha en cualquier recuadro para ir a su pestaña.')+'</div>'}
+/* cuentas que no salen en «Saldos de las cuentas contables» de Inicio (siguen en Cuentas contables): 473.1 a 473.4, 640.1, 642.1 y 631.0 */
+const INI_OCULTAS={'473':[1,2,3,4],'640':[1],'642':[1],'631':[0]};
+const iniOculta=n=>{const a=String(n).trim().split('.'),s=a[1]===undefined?0:parseInt(a[1],10);return(INI_OCULTAS[a[0]]||[]).includes(s)};
+const iniNota=t=>'<div class="mut" style="margin:4px 0">'+esc(t)+'</div>';
+nuevoMod('Inicio',['Resumen del periodo'],(e,t)=>vInicio(e));
+Acc.on('change',ev=>{const t=ev.target;if(t&&t.id==='iniP'){ui.iniPer=t.value;render()}});
+Acc.on('click',ev=>{const c=ev.target.closest&&ev.target.closest('[data-ini]');if(!c||!c.dataset.ini)return;const a=c.dataset.ini.split('|');ui.mod=a[0];ui.tab=+a[1]||0;ui.per='';render()});
+/* pantalla por defecto de la app */
+ui.mod='Inicio';ui.tab=0;

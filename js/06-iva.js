@@ -7,7 +7,7 @@ function vIVA(e){
 }
 function vMes(e,cuadro){
  const ms=meses(e).filter(m=>cuadro||!ui.per||m===ui.per);let T={rep:0,sop:0,mr:0,ms:0};
- const rows=ms.map(m=>{const L=e.libro.filter(r=>enPeriodo(r,m)),M=e.mayor.filter(r=>enPeriodo(r,m)),t=calc(e,L,M);T.rep+=t.rep;T.sop+=t.sop;T.mr+=t.mr;T.ms+=t.ms;
+ const rows=ms.map(m=>{const L=libroPer(e,m),M=e.mayor.filter(r=>enPeriodo(r,m)),t=calc(e,L,M);T.rep+=t.rep;T.sop+=t.sop;T.mr+=t.mr;T.ms+=t.ms;
   const id='m'+m;let det='';if(ui.open[id]){const mm=M.filter(r=>String(r.cuenta).startsWith(db.aj.rep)||String(r.cuenta).startsWith(db.aj.sop));det=`<tr class="x"><td colspan="7"><b>Asientos del mayor (${db.aj.rep} y ${db.aj.sop})</b><div class="ibox"><table><tr><th>Fecha</th><th>Cuenta</th><th>Debe</th><th>Haber</th><th class="l">Concepto</th></tr>${mm.slice(0,40).map(r=>`<tr><td>${esc(r.fecha)}</td><td>${esc(r.cuenta)}</td><td>${fmt(r.debe)}</td><td>${fmt(r.haber)}</td><td class="l">${esc(r.concepto)}</td></tr>`).join('')}</table></div></td></tr>`}
   return`<tr class="rw" data-x="${id}"><td>${perName(m)}</td><td>${fmt(t.rep)}</td><td>${fmt(t.mr)}</td>${dc(t.mr-t.rep)}<td>${fmt(t.sop)}</td><td>${fmt(t.ms)}</td>${dc(t.ms-t.sop)}</tr>${det}`}).join('');
  return`<table><tr><th>Periodo</th><th>Repercutido libro</th><th>Repercutido mayor</th><th>Dif.</th><th>Soportado libro</th><th>Soportado mayor</th><th>Dif.</th></tr>${rows||'<tr><td colspan="7" class="empty">Sin datos</td></tr>'}

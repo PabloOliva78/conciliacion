@@ -1,1 +1,1 @@
-if(Almacen.asincrono)Almacen.cargar().then(d=>{db=d;render();Copia.arrancar()}).catch(x=>{alert('No se pudo abrir el almacén local: '+x.message);render()});else render();
+if(Almacen.asincrono)Seg.arrancar().then(()=>Almacen.cargar()).then(d=>{db=d;if(!db.emp.length){ui.mod='Empresas';ui.tab=0}render();Copia.arrancar()}).catch(x=>{alert('No se pudo abrir el almacén local: '+x.message);render()});else render();

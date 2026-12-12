@@ -6,11 +6,13 @@ const path=require('path');
 const pw=require(process.env.PLAYWRIGHT_CORE||'C:/Users/PabloOliva/libros-iva-d365/node_modules/playwright-core');
 const edge=process.env.EDGE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const url='file:///'+path.join(__dirname,'..','index.html').replace(/\\/g,'/').replace(/ /g,'%20');
+// pantalla de acceso: la primera vez crea el administrador y después entra con su usuario
+const acceso=async(q,u='Admin',c='Clave-de-pruebas-1')=>{await q.waitForSelector('#seg-ov');await q.fill('#seg-u',u);await q.fill('#seg-p',c);if(await q.$('#seg-p2'))await q.fill('#seg-p2',c);await q.click('#seg-go');await q.waitForSelector('#seg-ov',{state:'detached',timeout:60000});await q.waitForTimeout(700)};
 let ok=0;const mal=[];const prueba=(n,real,esperado)=>{if(JSON.stringify(real)===JSON.stringify(esperado))ok++;else mal.push(n+'\n   esperado: '+JSON.stringify(esperado)+'\n   obtenido: '+JSON.stringify(real))};
 (async()=>{
 const b=await pw.chromium.launch({executablePath:edge,headless:true}),p=await(await b.newContext({viewport:{width:1700,height:900}})).newPage();
 const errores=[];p.on('pageerror',e=>errores.push(e.message));p.on('dialog',d=>d.accept());
-await p.goto(url);await p.waitForTimeout(1200);
+await p.goto(url);await p.waitForTimeout(1200);await acceso(p);
 // Datos inventados: 60 líneas repercutidas, 3 soportadas (una I.ALQ), un proveedor portugués sin siglas
 await p.evaluate(()=>{const L=[];for(let i=0;i<60;i++)L.push({fecha:'15/03/2026',ffac:'10/03/2026',libro:'R',orig:'R',src:'R',codigo:i%3?'R.NC.NR':'R.NC.RD',base:1000+i,cuota:i%3?(1000+i)*.21:(1000+i)*.1,factura:'F'+i,tercero:'CLIENTE '+(i%7),asiento:'A'+i,nif:'B1234567'+(i%7)});
  L.push({fecha:'16/03/2026',ffac:'',libro:'R',orig:'R',src:'R',codigo:'R.UE',base:500,cuota:0,factura:'UE1',tercero:'FORNECEDOR LDA',asiento:'A90',nif:'517637260'});
@@ -19,9 +21,11 @@ await p.evaluate(()=>{const L=[];for(let i=0;i<60;i++)L.push({fecha:'15/03/2026'
  L.push({fecha:'18/03/2026',ffac:'',libro:'S',orig:'S',src:'S',codigo:'I.ALQ',base:1000,cuota:-190,factura:'S2',tercero:'ARRENDADOR',asiento:'A93',nif:'B1111111'});
  db.emp=[{id:'t',nombre:'Prueba',libro:L,mayor:[],cfg:{tipo:'gran',ctas:[]},pres:{'303':{'2026-03':{comp:500}}}}];db.sel='t';ui.mod='Libros IVA';ui.tab=0;ui.flt={};ui.per='';render()});
 // 1 · filtros en cadena
-const opts=k=>p.evaluate(k=>[...document.querySelectorAll('th.fl select[data-fk="'+k+'"] option')].map(o=>o.value).filter(Boolean),k);
+const abre=k=>p.dispatchEvent('th.fl select[data-fk="'+k+'"]','mousedown'); // las listas se calculan al abrir el desplegable
+const opts=async k=>{await abre(k);return p.evaluate(k=>[...document.querySelectorAll('th.fl select[data-fk="'+k+'"] option')].map(o=>o.value).filter(Boolean),k)};
+prueba('filtros: antes de abrir el desplegable solo trae «Todos»',await p.evaluate(()=>document.querySelector('th.fl select[data-fk="tercero"]').options.length),1);
 const antes=(await opts('tercero')).length;
-await p.selectOption('th.fl select[data-fk="codigo"]','R.NC.RD');await p.waitForTimeout(200);
+await abre('codigo');await p.selectOption('th.fl select[data-fk="codigo"]','R.NC.RD');await p.waitForTimeout(200);
 const despues=(await opts('tercero')).length;
 prueba('filtros: al filtrar por código se reducen las opciones de los demás',antes>despues&&despues>0,true);
 await p.click('#fltX');await p.waitForTimeout(200);
@@ -60,7 +64,7 @@ await p.evaluate(()=>{ui.tab=MODS.Autoliquidaciones.t.indexOf('115');ui.per='';r
 prueba('115: base de alquileres desde los libros',await p.evaluate(()=>(document.querySelector('td[data-cas="m115|2026-03|r_i"]')||{}).innerText.replace(/\s/g,'')),'1.000,00');
 // 9 · Empresas: la configuración se abre con doble clic en la empresa (ya no hay pestaña Configuración)
 await p.evaluate(()=>{ui.mod='Empresas';ui.tab=0;ui.cfgEmp=null;render()});
-prueba('empresas: pestañas Lista, Ejecutar tareas y Configurar (la configuración de cada empresa va en el doble clic)',await p.evaluate(()=>[...document.querySelectorAll('.tb2 span')].map(x=>x.textContent)),['Lista','Ejecutar tareas','Configurar']);
+prueba('empresas: pestañas Lista, Ejecutar tareas y Configurar (la configuración de cada empresa va en el doble clic)',await p.evaluate(()=>[...document.querySelectorAll('.tb2 span')].map(x=>x.textContent)),['Lista','Ejecutar tareas','Configurar','Datos censales','Códigos D365']);
 await p.dblclick('[data-emp] b');await p.waitForTimeout(250);
 prueba('empresas: doble clic abre su configuración con botón Volver',await p.evaluate(()=>[!!document.getElementById('cfgVolver'),!!document.getElementById('cfgGo')]),[true,true]);
 await p.click('#cfgVolver');await p.waitForTimeout(200);
@@ -80,6 +84,94 @@ await p.fill('input[data-ccc="'+cc0+'"]','es999');await p.press('input[data-ccc=
 prueba('centros de coste: se guarda el nombre y el código en mayúsculas',await p.evaluate(i=>{const x=cfgOf(db.emp.find(x=>x.id===db.sel)).centros[i];return[x.n,x.c]},cc0),['Centro de prueba','ES999']);
 await p.click('button[data-ccdel="'+cc0+'"]');await p.waitForTimeout(200);
 prueba('centros de coste: se puede quitar',await nC(),cc0);
+// FUNDAE: el Excel antiguo (.xls) que baja la sede (datos inventados, creado aquí mismo con la librería local)
+{const X=require(process.env.XLSX_CORE||'C:/Users/PabloOliva/libros-iva-d365/node_modules/xlsx');const mk=aoa=>{const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(aoa),'rpt');return X.write(wb,{bookType:'biff8',type:'buffer'})};
+ const costes=mk([['Expediente:',null,'B000'],['NIF:',null,'A18341404'],['Tipo','Código',null,'Denominación','Coste comunicado a efectos de bonificación(€)'],['GRUPO','7/1',null,'CURSO UNO',100.5],['GRUPO','8/2',null,'CURSO DOS',49.5]]);
+ const grupos=mk([['Expediente:','B000'],['NIF:','A18341404'],['ID Grupo','AAFF','Grupo','Denominación AAFF',null,null,'Inicio','Fin','Estado'],[111,'7   ','1','CURSO UNO',null,null,'01/03/2026','05/03/2026','Finalizado'],[222,'8   ','2','CURSO DOS',null,null,'10/05/2026','11/05/2026','Finalizado']]);
+ await p.evaluate(()=>{db.emp=[{id:'t',nombre:'Prueba',libro:[],mayor:[],nom:{},cfg:{tipo:'gran',nif:'A18341404',ctas:[]}}];db.sel='t';ui.mod='Conciliación laboral';ui.tab=0;render()});await p.waitForTimeout(300);
+ await p.setInputFiles('#labFundae',[{name:'A_ListadoCostes.xls',mimeType:'application/vnd.ms-excel',buffer:Buffer.from(costes)},{name:'A_ListadoGrupos.xls',mimeType:'application/vnd.ms-excel',buffer:Buffer.from(grupos)}]);await p.waitForTimeout(2500);
+ prueba('fundae: lee los dos Excel antiguos (.xls) y los une',await p.evaluate(()=>{const e=db.emp[0],D=labDatos(e,2026);return[Object.keys(e.fundae.costes).length,Object.keys(e.fundae.grupos).length,D.fu.M['2026-03']&&D.fu.M['2026-03'][0].coste,D.fu.M['2026-05']&&D.fu.M['2026-05'][0].coste]}),[2,2,100.5,49.5]);
+ prueba('RLC y FUNDAE: las dos zonas de carga están una al lado de la otra',await p.evaluate(()=>{const a=document.getElementById('labDrop').getBoundingClientRect(),b=document.getElementById('labRlcDrop').getBoundingClientRect();return Math.abs(a.top-b.top)<40&&b.left>a.left}),true);}
+// columnas del resumen de una cuenta: meter y quitar una en medio renumera las fórmulas
+{await p.evaluate(()=>{db.emp=[{id:'t',nombre:'P',libro:[],mayor:[],nom:{},cfg:{tipo:'gran',ctas:[{n:'470.01',nom:'HP',contra:'no',sel:true,cols:[{nom:'A',tipo:'Debe'},{nom:'B',tipo:'Haber'},{nom:'F',tipo:'Fórmula del mes',form:'C1-C2'}]}]}}];db.sel='t';ui.mod='Cuentas contables';ui.tab=1;ui.rcOpen=true;render()});await p.waitForTimeout(300);
+ const st=()=>p.evaluate(()=>{const c=db.emp[0].cfg.ctas[0].cols;return[c.length,c.map(x=>x.nom).join(','),c[c.length-1].form]});
+ await p.click('button[data-rcins="0|0|1"]');await p.waitForTimeout(250);prueba('columnas: insertar una debajo de C1 renumera la fórmula',await st(),[4,'A,,B,F','C1-C3']);
+ await p.click('button[data-rcrm="0|1"]');await p.waitForTimeout(250);prueba('columnas: quitar la nueva deja la fórmula como estaba',await st(),[3,'A,B,F','C1-C2']);
+ await p.click('button[data-rcins="0|0|0"]');await p.waitForTimeout(250);prueba('columnas: insertar encima de C1 desplaza las referencias',await st(),[4,',A,B,F','C2-C3']);}
+// quitar un asiento del extracto
+{await p.evaluate(()=>{db.emp=[{id:'t',nombre:'P',libro:[],mayor:[{fecha:'15/01/2026',cuenta:'470.01',debe:3,haber:0,asiento:'A1',concepto:'uno'},{fecha:'16/01/2026',cuenta:'470.01',debe:0,haber:5,asiento:'A2',concepto:'dos'}],nom:{},cfg:{tipo:'gran',ctas:[{n:'470.01',nom:'HP',contra:'no',sel:true}]}}];db.sel='t';ui.mod='Cuentas contables';ui.tab=1;ui.per='';render()});await p.waitForTimeout(300);
+ await p.click('#mn table.ext button[data-mrx="0"]');await p.waitForTimeout(300);
+ prueba('extracto: se puede quitar un asiento',await p.evaluate(()=>db.emp[0].mayor.map(r=>r.asiento)),['A2']);}
+// pasar de una celda editada a otra con el ratón: la segunda no se pierde
+{await p.evaluate(()=>{db.emp=[{id:'t',nombre:'P',libro:[],mayor:[{fecha:'15/01/2026',cuenta:'470.01',debe:3,haber:0,asiento:'A1',concepto:'uno'},{fecha:'16/01/2026',cuenta:'470.01',debe:0,haber:5,asiento:'A2',concepto:'dos'}],nom:{},cfg:{tipo:'gran',ctas:[{n:'470.01',nom:'HP',contra:'no',sel:true}]}}];db.sel='t';ui.mod='Cuentas contables';ui.tab=1;ui.per='';render()});await p.waitForTimeout(300);
+ let c=await p.$$('#mn table.ext td[data-ed$="|concepto"]');await c[0].click();await p.keyboard.press('Control+A');await p.keyboard.type('PRIMERO');
+ c=await p.$$('#mn table.ext td[data-ed$="|concepto"]');await c[1].click();await p.waitForTimeout(300);await p.keyboard.press('Control+A');await p.keyboard.type('SEGUNDO');await p.keyboard.press('Tab');await p.waitForTimeout(300);
+ prueba('celdas: editar una y pinchar en otra sin perder la escritura',await p.evaluate(()=>db.emp[0].mayor.map(r=>r.concepto)),['PRIMERO','SEGUNDO']);}
+// los importes a cero se ven como «-»
+{await p.evaluate(()=>{db.emp=[{id:'t',nombre:'P',libro:[],mayor:[{fecha:'15/01/2026',cuenta:'470.01',debe:0,haber:5,asiento:'A1',concepto:'x'}],nom:{},cfg:{tipo:'gran',ctas:[{n:'470.01',nom:'HP',contra:'no',sel:true}]}}];db.sel='t';ui.mod='Cuentas contables';ui.tab=1;ui.per='';render()});await p.waitForTimeout(300);
+ prueba('importes a cero: se ven como «-» y el dato sigue siendo 0',await p.evaluate(()=>{const c=[...document.querySelectorAll('#mn table.ext td')].map(x=>x.textContent.trim());return[c.includes('0,00'),c.includes('-'),db.emp[0].mayor[0].debe]}),[false,true,0]);}
+
+// ===== acceso, cifrado y roles (contexto nuevo: almacén vacío) =====
+{const q=await(await b.newContext({viewport:{width:1500,height:900}})).newPage();q.on('pageerror',e=>errores.push('acceso: '+e.message));q.on('dialog',d=>d.accept());
+ await q.goto(url);await q.waitForSelector('#seg-ov');await q.waitForTimeout(500);
+ const crudo=k=>q.evaluate(k=>new Promise(res=>{const r=indexedDB.open('conc');r.onsuccess=()=>{const g=r.result.transaction('kv').objectStore('kv').get(k);g.onsuccess=()=>{const v=g.result;res(v?{enc:!!v.__enc,texto:JSON.stringify(v).includes('EmpresaSecreta')}:null)}}}),k);
+ // datos de antes (sin cifrar) en el almacén: la migración los cifra al crear el administrador
+ await q.evaluate(()=>new Promise(res=>{const r=indexedDB.open('conc');r.onsuccess=()=>{const t=r.result.transaction('kv','readwrite'),s=t.objectStore('kv');
+  s.put({sel:'t',aj:{rep:'477',sop:'472',tol:0.01,mat:500},ids:['t']},'meta');s.put({id:'t',nombre:'EmpresaSecreta SL',libro:[],mayor:[],cfg:{tipo:'gran',ctas:[]}},'emp:t');s.put(new Uint8Array([1,2,3,9]).buffer,'pdf:x');t.oncomplete=res}}));
+ prueba('acceso: antes de crear el administrador los datos están sin cifrar',await crudo('emp:t'),{enc:false,texto:true});
+ prueba('acceso: la primera vez pide crear el administrador',await q.evaluate(()=>document.querySelector('#seg-f h2').textContent),'Crear el administrador');
+ await q.fill('#seg-u','Ana');await q.fill('#seg-p','Clave-de-pruebas-1');await q.fill('#seg-p2','otra-distinta-123');await q.click('#seg-go');await q.waitForTimeout(300);
+ prueba('acceso: contraseñas distintas no dejan crear',await q.evaluate(()=>[document.getElementById('seg-e').style.display,!!document.getElementById('seg-ov')]),['block',true]);
+ await acceso(q,'Ana');
+ prueba('acceso: tras crear el administrador carga los datos que ya había',await q.evaluate(()=>db.emp.map(e=>e.nombre)),['EmpresaSecreta SL']);
+ prueba('cifrado: la ficha, la lista y el PDF quedan cifrados y sin el texto',[await crudo('emp:t'),(await crudo('meta')).enc,(await crudo('pdf:x')).enc],[{enc:true,texto:false},true,true]);
+ prueba('cifrado: el PDF cifrado se abre igual',await q.evaluate(async()=>Array.from(new Uint8Array(await Almacen.leerArchivo('x')))),[1,2,3,9]);
+ await q.evaluate(()=>{db.emp[0].nombre='EmpresaSecreta SL (editada)';save()});await q.waitForTimeout(1200);
+ prueba('cifrado: lo que se guarda después también va cifrado',await crudo('emp:t'),{enc:true,texto:false});
+ await q.reload();await q.waitForSelector('#seg-ov');
+ prueba('acceso: al recargar vuelve a pedir usuario y contraseña',await q.evaluate(()=>document.querySelector('#seg-f h2').textContent),'Acceso');
+ await q.fill('#seg-u','Ana');await q.fill('#seg-p','mala-contrasena-1');await q.click('#seg-go');await q.waitForTimeout(800);
+ prueba('acceso: contraseña mala no entra y avisa',await q.evaluate(()=>[document.getElementById('seg-e').textContent,!!document.getElementById('seg-ov')]),['Usuario o contraseña incorrectos',true]);
+ await q.waitForTimeout(100);await q.fill('#seg-p','Clave-de-pruebas-1');await q.click('#seg-go');await q.waitForSelector('#seg-ov',{state:'detached',timeout:60000});await q.waitForTimeout(700);
+ prueba('acceso: con la contraseña buena los datos siguen ahí',await q.evaluate(()=>db.emp.map(e=>e.nombre)),['EmpresaSecreta SL (editada)']);
+ // usuarios: el administrador crea un lector y un editor
+ await q.evaluate(()=>{ui.mod='Usuarios';ui.tab=1;render()});
+ for(const[n,c,r]of[['Luis','Lector-clave-333','lector'],['Marta','Editora-clave-444','editor']]){await q.fill('#sgN',n);await q.fill('#sgP',c);await q.selectOption('#sgR',r);await q.click('[data-sg=alta]');await q.waitForTimeout(900)}
+ prueba('usuarios: el administrador ve a los tres',await q.evaluate(()=>[...document.querySelectorAll('#mn table tbody tr')].map(t=>t.children[0].textContent.replace(' (tú)','').trim())),['Ana','Luis','Marta']);
+ prueba('usuarios: el chip muestra usuario y rol',await q.evaluate(()=>document.getElementById('segChip').textContent.replace(/\s+/g,' ').trim()),'AnaAdministradorSalir');
+ // lector
+ await q.click('#segSalir');await q.waitForSelector('#seg-ov');await acceso(q,'Luis','Lector-clave-333');
+ prueba('lector: el chip lo marca como solo lectura',await q.evaluate(()=>document.getElementById('segChip').textContent.includes('solo lectura')),true);
+ await q.evaluate(()=>{ui.mod='Empresas';ui.tab=0;render()});
+ prueba('lector: los botones de editar están desactivados',await q.evaluate(()=>[document.getElementById('alta').disabled,document.querySelectorAll('#mn button[disabled]').length>0]),[true,true]);
+ await q.evaluate(()=>{db.emp[0].nombre='CAMBIADO POR EL LECTOR';save()});await q.waitForTimeout(1500);
+ prueba('lector: lo que cambie se descarta y no se guarda',await q.evaluate(()=>db.emp[0].nombre),'EmpresaSecreta SL (editada)');
+ prueba('lector: el almacén sigue igual',await crudo('emp:t'),{enc:true,texto:false});
+ await q.evaluate(()=>{ui.mod='Usuarios';ui.tab=1;render()});
+ prueba('lector: no ve la gestión de usuarios',await q.evaluate(()=>document.querySelector('#mn .note').textContent),'Solo los administradores gestionan usuarios.');
+ // editor
+ await q.click('#segSalir');await q.waitForSelector('#seg-ov');await acceso(q,'Marta','Editora-clave-444');
+ await q.evaluate(()=>{ui.mod='Empresas';ui.tab=0;render()});
+ await q.fill('#nom','Nueva SL');await q.evaluate(()=>document.getElementById('alta').click());await q.waitForTimeout(500);
+ prueba('editor: no puede crear empresas (solo el administrador)',await q.evaluate(()=>[db.emp.length,document.getElementById('seg-toast').textContent]),[1,'Solo un administrador puede hacer esto.']);
+ await q.evaluate(()=>{db.emp[0].nombre='Editada por Marta';save()});await q.waitForTimeout(1200);
+ await q.click('#segSalir');await q.waitForSelector('#seg-ov');await acceso(q,'Ana');
+ prueba('editor: lo que edita sí se guarda',await q.evaluate(()=>db.emp[0].nombre),'Editada por Marta');
+ // copia cifrada y restaurada
+ prueba('copia: se exporta cifrada y se vuelve a abrir',await q.evaluate(async()=>{const tx=await Seg.sellarTexto(JSON.stringify(db));const o=JSON.parse(tx);const r=await Seg.abrirObj(o);return[!!o.conc_enc,tx.includes('Editada por Marta'),r.emp[0].nombre]}),[true,false,'Editada por Marta']);
+  // conciliación SII: del importe al libro de IVA o al libro del SII y de vuelta
+  await q.evaluate(()=>{const e=E(),L=n=>({libro:'R',fecha:'15/01/2026',factura:n,tercero:'CLIENTE '+n,nif:'B12345678',base:100,cuota:21,codigo:'R.NC.NR',asiento:'HER-'+n}),ix=n=>({fac:n,per:'2026-01',bk:{'T:21':[100,21]},clave:'01',cuadre:'Contrastada',fecha:'15/01/2026'});
+   e.libro=[L('A/001'),L('A/002'),L('A/004')];e.sii={E:[ix('A/001'),Object.assign(ix('A/002'),{bk:{'T:21':[90,18.9]}}),ix('B/009')],R:[]};
+   e.siiL={E:{h:['Nº Serie Factura Emisor','Base Imponible'],r:['A/001','A/002','B/009'].map(n=>({p:'2026-01',v:[n,'100']}))}};ui.mod='Conciliaciones fiscales';ui.tab=4;render()});
+  prueba('conc. SII: cada lista dice qué pasa y qué hacer',await q.evaluate(()=>{const x=[...document.querySelectorAll('.cf-sc td.l')].map(c=>c.textContent).join('|');return[/No está en el SII descargado/.test(x),/No está en el libro de emitidas/.test(x),/Importes distintos \(base 100,00 en el libro y 90,00 en el SII/.test(x)]}),[true,true,true]);
+  await q.click('[data-nav="libro"][data-fac="A/004"]');await q.waitForTimeout(250);
+  prueba('conc. SII: el importe lleva al libro de IVA con la factura filtrada y sale el aviso de volver',await q.evaluate(()=>[ui.mod,[...document.querySelectorAll('td[data-lb]')].filter(x=>/\|factura$/.test(x.dataset.lb)).map(x=>x.textContent).join(','),(document.getElementById('nav-vuelta')||{}).textContent||'']),['Libros IVA','A/004','← Volver a Conciliación SII emitidas✕']);
+  await q.click('#navVolver');await q.waitForTimeout(250);
+  prueba('conc. SII: volver deja la conciliación como estaba, sin filtros en el libro y sin aviso',await q.evaluate(()=>[ui.mod,ui.tab,!!ui.flt,!!document.getElementById('nav-vuelta')]),['Conciliaciones fiscales',4,false,false]);
+  await q.click('[data-nav="sii"][data-fac="B/009"]');await q.waitForTimeout(250);
+  prueba('conc. SII: la factura solo del SII lleva al libro del SII filtrado',await q.evaluate(()=>[ui.mod,[...document.querySelectorAll('td[data-sl]')].map(x=>x.textContent).join(',')]),['Libros agregados SII','B/009,100,00']);
+  await q.click('#navVolver');await q.waitForTimeout(250);
+ await q.close()}
 prueba('sin errores de JavaScript en la página',errores,[]);
 await b.close();
 console.log(mal.length?'FALLAN '+mal.length+' prueba(s) de navegador:\n'+mal.join('\n'):'Todas las pruebas de navegador pasan ('+ok+').');process.exit(mal.length?1:0)})().catch(e=>{console.error('Error:',e.message);process.exit(2)});

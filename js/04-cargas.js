@@ -9,7 +9,7 @@ function parseCSV(text,cols){
  else cols.forEach((c,i)=>idx[c]=i);
  return rows.map(r=>{const o={};cols.forEach(c=>o[c]=idx[c]!=null?r[idx[c]]??'':'');return o});
 }
-const SIGNO_R=new Set(['S.NC.ISP.A','R.ISP.NR','R.ISP.RD','R.UE.NR','R.UE.NR.SR','R.UE.RD.SR','R.UE.SR.SR','R.UE.RD','R.UE.SR','R.UE.NR.S','R.UE.RD.S','R.UE.SR.S']);
+const SIGNO_R=new Set(CodigoImp.lista('autorrepR'));
 const ACEPTA_R=new Set([...SIGNO_R,'R.UE.S','R.I.ALQ','R.I.INT']);
 const serF=n=>{const d=new Date(Math.round((n-25569)*86400000));return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear()};
 async function inflate(u8){const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
@@ -26,7 +26,11 @@ async function readXlsx(buf,all){
    for(const c of tg(rw,'c')){const r=c.getAttribute('r');if(r){cn=r.replace(/\d/g,'').split('').reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1}else cn++;
     const t=c.getAttribute('t'),ve=tg(c,'v')[0];
     const val=t==='inlineStr'?[...tg(c,'t')].map(x=>x.textContent).join(''):ve?(t==='s'?ss[+ve.textContent]:t==='str'||t==='b'||t==='e'?ve.textContent:+ve.textContent):'';(rows[rn]??=[])[cn]=val}} return Array.from(rows,r=>r||[])};
- if(all){const o=[];for(const s of shs)o.push(await one(s));return o}
+ if(all){const o=[];for(const s of shs)o.push(await one(s));
+  try{const wb=parse(await F['xl/workbook.xml']()),rl=F['xl/_rels/workbook.xml.rels']?parse(await F['xl/_rels/workbook.xml.rels']()):null,tg=(n,x)=>n.getElementsByTagNameNS('*',x),tgt={};
+   if(rl)for(const r of tg(rl,'Relationship'))tgt[r.getAttribute('Id')]='xl/'+r.getAttribute('Target').replace(/^\/?(xl\/)?/,'');
+   o.nombres=shs.map(s=>{const x=[...tg(wb,'sheet')].find(h=>tgt[h.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')]===s);return x?x.getAttribute('name'):''})}catch(_){o.nombres=[]}
+  return o}
  return one(sh);
 }
 const MESES_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],nrm=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]/g,'');
@@ -92,7 +96,7 @@ function importNominas(sheets){
   guardaMesNom(e,r);ok.push(e.nombre+' '+r.per)}
  save();return{ok,sin}}
 /* Carga única de nóminas: la usan el selector de ficheros y el arrastrar-soltar. Devuelve el aviso para el usuario. */
-async function cargarNominas(f){const r=importNominas(await readXlsx(await f.arrayBuffer(),true));return r.ok.length+' hojas cargadas.'+(r.sin.length?'\nSin empresa asignada ('+r.sin.length+'): '+r.sin.join(', ')+'.\nPon ese nombre en Configuración → «Nombre en el fichero de nóminas».':'')}
+async function cargarNominas(f){return Progreso.con('Cargando nóminas · '+f.name,async p=>{const b=await Progreso.leer(f,p,0,40);await p(45,'Leyendo el Excel…');const rows=await readXlsx(b,true);await p(80,'Guardando nóminas…');const r=importNominas(rows);return r.ok.length+' hojas cargadas.'+(r.sin.length?'\nSin empresa asignada ('+r.sin.length+'): '+r.sin.join(', ')+'.\nPon ese nombre en Configuración → «Nombre en el fichero de nóminas».':'')})}
 function avisarCarga(p){return p.then(m=>{alert(m);render()}).catch(x=>alert('No se pudo leer el Excel: '+x.message))}
 const tablaNom=m=>`<table><tr><th class="l">Mes</th><th>T. devengado</th><th>− Kilomet.</th><th>− Indemn.</th><th>Total devengado</th><th>Total S.S.</th><th>+ Dto. S.S.</th><th>Total Seg. Social</th><th>Líquido</th></tr>${m.map(([p,x])=>`<tr><td class="l">${perName(p)}</td><td>${fmt(x.td)}</td><td>${fmt(x.km)}</td><td>${fmt(x.ind)}</td><td>${fmt(x.dev)}</td><td>${fmt(x.tss)}</td><td>${fmt(x.dto)}</td><td>${fmt(x.ss)}</td><td>${x.liq==null?'—':fmt(x.liq)}</td></tr>`).join('')}</table>`;
 function vNom(e){
@@ -110,9 +114,16 @@ function importD365(rows,kind){
   const b=num(g(r,'origen')),q=num(g(r,'importe de impuestos')),qf=SIGNO_R.has(cod)?Math.abs(q)*(b<0?-1:1):q;
   return{fecha:dt(g(r,'fecha')),ffac:dt(g(r,'fecha de la factura')),libro:kind==='R'&&!mov?'R':'S',codigo:cod,base:String(b),cuota:String(qf),factura:String(g(r,'documento')),tercero:String(g(r,'nombre')),asiento:String(g(r,'asiento')),nif:String(g(r,'nif')),src:kind,mov,orig:tl?(sop?'S':'R'):kind}});
 }
+// SUMAR SIN DUPLICAR (tareas de D365 repetidas del mismo mes): mira lo que ya hay y solo añade lo que falta; no borra ni cambia nada de lo existente (respeta lo editado a mano).
+// Una línea «ya está» si hay otra del mismo asiento (con su fecha y su factura / cuenta); sin número de asiento se compara por todos sus importes.
+const claveFila=(kind,r)=>kind==='libro'?(r.asiento?[r.fecha,r.src,r.asiento,r.factura]:[r.fecha,r.src,r.codigo,r.base,r.cuota,r.factura,r.tercero]).join('|'):(r.asiento?[r.fecha,r.cuenta,r.asiento]:[r.fecha,r.cuenta,r.debe,r.haber,r.concepto]).join('|');
+function sumarSinDuplicar(kind,rows){
+ const e=E(),clean=limpiarFilas(kind,rows),ya=new Set((e[kind]||[]).map(r=>claveFila(kind,r))),nuevas=clean.filter(r=>!ya.has(claveFila(kind,r)));
+ e[kind]=(e[kind]||[]).concat(nuevas);save();return{nuevas:nuevas.length,yaEstaban:clean.length-nuevas.length}}
 const LCOLS=['fecha','libro','codigo','base','cuota','factura','tercero'],MCOLS=['fecha','cuenta','debe','haber','asiento','concepto'];
+function limpiarFilas(kind,rows){return kind==='libro'?rows.map(r=>({fecha:fes(r.fecha),libro:(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',codigo:r.codigo,base:num(r.base),cuota:num(r.cuota),factura:r.factura,tercero:r.tercero,asiento:r.asiento||'',ffac:fes(r.ffac||''),nif:r.nif||'',src:r.src||(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',mov:!!r.mov,orig:r.orig||''})):
+  rows.map(r=>({fecha:fes(r.fecha),cuenta:r.cuenta,debe:num(r.debe),haber:num(r.haber),asiento:r.asiento,concepto:r.concepto}))}
 function loadRows(kind,rows){
- const e=E();const clean=kind==='libro'?rows.map(r=>({fecha:fes(r.fecha),libro:(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',codigo:r.codigo,base:num(r.base),cuota:num(r.cuota),factura:r.factura,tercero:r.tercero,asiento:r.asiento||'',ffac:fes(r.ffac||''),nif:r.nif||'',src:r.src||(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',mov:!!r.mov,orig:r.orig||''})):
-  rows.map(r=>({fecha:fes(r.fecha),cuenta:r.cuenta,debe:num(r.debe),haber:num(r.haber),asiento:r.asiento,concepto:r.concepto}));
+ const e=E(),clean=limpiarFilas(kind,rows);
  const ms=new Set(clean.map(r=>mes(r.fecha))),srcs=new Set(clean.map(r=>r.src));e[kind]=(e[kind]||[]).filter(r=>kind==='mayor'?!ms.has(mes(r.fecha)):!(ms.has(mes(r.fecha))&&srcs.has(r.src))).concat(clean);save();return[clean.length,ms.size];
 }

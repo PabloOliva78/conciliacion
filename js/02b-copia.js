@@ -20,14 +20,14 @@ const Copia=(()=>{
  async function recuperar(o){
   if(o&&Array.isArray(o.emp)&&o.emp.length&&confirm('La copia tiene '+o.emp.length+' empresas y la app está vacía. ¿Recuperarla?')){db=o;if(!db.emp.some(e=>e.id===db.sel))db.sel=db.emp[0].id;save();render()}}
  async function restaurarSiVacio(){if(db.emp.length)return;
-  try{if(dest()==='servidor'){const r=await fetch(SRV+'/copia/leer?n=conciliacion-actual.json');if(r.ok)await recuperar(await r.json());return}
-   const f=await(await h.getFileHandle('conciliacion-actual.json')).getFile();await recuperar(JSON.parse(await f.text()))}catch(e){}}
+  try{if(dest()==='servidor'){const r=await fetch(SRV+'/copia/leer?n=conciliacion-actual.json');if(r.ok)await recuperar(await Seg.abrirObj(await r.json()));return}
+   const f=await(await h.getFileHandle('conciliacion-actual.json')).getFile();await recuperar(await Seg.abrirObj(JSON.parse(await f.text())))}catch(e){}}
  const nombres=()=>['conciliacion-actual.json','copia-'+new Date().toISOString().slice(0,10)+'.json'];
- async function escribirS(){if(!db.emp.length)return;const txt=JSON.stringify(db);
+ async function escribirS(){if(!db.emp.length)return;const txt=await Seg.sellarTexto(JSON.stringify(db));
   for(const n of nombres()){const r=await fetch(SRV+'/copia/escribir?n='+n,{method:'POST',body:txt});if(!r.ok)throw new Error('servicio '+r.status)}
   errS='';ult=hora();pintar()}
  async function escribir(){if(est!=='activa'||!h||!db.emp.length)return;
-  const txt=JSON.stringify(db),hoy=new Date().toISOString().slice(0,10);
+  const txt=await Seg.sellarTexto(JSON.stringify(db)),hoy=new Date().toISOString().slice(0,10);
   for(const n of['conciliacion-actual.json','copia-'+hoy+'.json']){const w=await(await h.getFileHandle(n,{create:true})).createWritable();await w.write(txt);await w.close()}
   ult=hora();
   try{const lim=Date.now()-30*864e5;for await(const[n]of h.entries()){const m=/^copia-(\d{4}-\d{2}-\d{2})\.json$/.exec(n);if(m&&new Date(m[1]).getTime()<lim)await h.removeEntry(n)}}catch(e){}

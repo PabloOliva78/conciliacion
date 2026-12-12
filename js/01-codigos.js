@@ -7,10 +7,25 @@ add('R',-.19,'Retenciones modelo 200','R.I.ALQ R.I.INT');
 add('S',.21,'Régimen general','S.NC.NR');add('S',.1,'Régimen general','S.NC.RD');add('S',.05,'Régimen general','S.NC.RDN');add('S',.04,'Régimen general','S.NC.SR');add('S',.02,'Régimen general','S.NC.SRN');
 add('S',.21,'Inversión sujeto pasivo','S.NC.ISP S.ISP.NR');add('S',.1,'Inversión sujeto pasivo','S.ISP.RD');
 add('S',.21,'Bienes de inversión','IN.NR');add('S',.1,'Bienes de inversión','IN.RD');add('S',.04,'Bienes de inversión','IN.SR');
-add('S',.21,'Adquisiciones intracomunitarias','S.UE.NR S.UE.NR.SR');add('S',.1,'Adquisiciones intracomunitarias','S.UE.RD S.UE.RD.SR');add('S',.04,'Adquisiciones intracomunitarias','S.UE.SR S.UE.SR.SR');
+add('S',.21,'Adquisiciones intracomunitarias','S.UE.NR S.UE.NR.SR S.UE.NR.S');add('S',.1,'Adquisiciones intracomunitarias','S.UE.RD S.UE.RD.SR S.UE.RD.S');add('S',.04,'Adquisiciones intracomunitarias','S.UE.SR S.UE.SR.SR S.UE.SR.S');
 add('S',0,'Exento e importaciones','S.NC.EX S.EX.NR S.EX.RD S.EX.SR');add('S',0,'No sujeto','S.NAC.NS7-14 S.NAC.NS');
 add('S',.21,'IVA diferido (DUA)','DUA DUALCNR');add('S',.1,'IVA diferido (DUA)','DUARED DUALCRED');
 add('S',-.15,'Retenciones modelo 111','I.PR.GN');add('S',-.07,'Retenciones modelo 111','I.PR.PRA');add('S',-.01,'Retenciones modelo 111','I.PR.SR');add('S',0,'Retenciones modelo 111','I.NM');
 add('S',-.19,'Retenciones modelo 115','I.ALQ');add('S',-.19,'Retenciones modelo 123','I.INT I.DV');add('S',0,'Retenciones modelo 123','I.DV.E');
+/* ===== Código de impuesto: UNA sola tabla de clases =====
+   Qué códigos son autorrepercutidos, adquisiciones intracomunitarias, de qué cuenta 472/477 cuelgan, etc.
+   Los modelos (303, 349, Intrastat), las cuentas contables y la carga de libros preguntan AQUÍ; ninguno lleva su propia lista.
+   Para dar de alta un código nuevo: una fila en CODES (arriba) y su clase en CLASES_COD. */
+const CLASES_COD={
+ autorrepR:['S.NC.ISP.A','R.ISP.NR','R.ISP.RD','R.UE.NR','R.UE.NR.SR','R.UE.RD.SR','R.UE.SR.SR','R.UE.RD','R.UE.SR','R.UE.NR.S','R.UE.RD.S','R.UE.SR.S'], // autorrepercutidos: base y cuota con el mismo signo que su gemelo soportado
+ entregaUE:['R.UE'],srvPrestUE:['R.UE.S'], // 349 claves E y S
+ aib:['S.UE.NR','S.UE.RD','S.UE.SR'], // adquisiciones intracomunitarias de bienes (349 A, Intrastat llegadas)
+ srvAdqUE:['S.UE.NR.SR','S.UE.RD.SR','S.UE.SR.SR','S.UE.NR.S','S.UE.RD.S','S.UE.SR.S'], // servicios adquiridos en la UE (349 I)
+ c4720:['S.NC.NR','S.NC.RD','S.NC.RDN','S.NC.SR','S.NC.SRN','S.NC.ISP','S.ISP.NR','S.ISP.RD','IN.NR','IN.RD'],
+ c4722:['S.UE.NR','S.UE.NR.SR','S.UE.NR.S','S.UE.RD','S.UE.RD.SR','S.UE.RD.S','S.UE.SR','S.UE.SR.S'],
+ c47221:['DUA','DUARED','DUALCNR','DUALCRED'],
+ c4770:['R.NC.NR','R.NC.RD','R.NC.RDN','R.NC.SR','R.NC.SRN','R.RC.NR','R.RC.RD','R.RC.SR']};
+const CodigoImp={ficha:c=>CODES[c]||null,existe:c=>!!CODES[c],lista:k=>(CLASES_COD[k]||[]).slice(),es:(k,c)=>(CLASES_COD[k]||[]).indexOf(c)>=0,
+ clases:c=>Object.keys(CLASES_COD).filter(k=>CLASES_COD[k].indexOf(c)>=0)};
 const isRet=k=>CODES[k]&&CODES[k].g.startsWith('Retenciones');
 const RETG=['Retenciones modelo 111','Retenciones modelo 115','Retenciones modelo 123','Retenciones modelo 200'];

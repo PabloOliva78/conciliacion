@@ -1,21 +1,21 @@
 // Todas las celdas que se escriben a mano, y cómo localizar una de ellas tras repintar la pantalla
 const CELDAS_SEL='td[data-lb],td[data-cas],td[data-mod],td[data-prs],td[data-ed],td[data-sl]',selCelda=td=>{const at=['lb','cas','mod','prs','ed','sl'].find(a=>td.dataset[a]!==undefined);return'td[data-'+at+'="'+td.dataset[at]+'"]'};
 const celdaDe=t=>t&&t.dataset?(t.dataset.lb!==undefined?'lb':t.dataset.sl!==undefined?'sl':Object.keys(CELDAS).find(k=>t.dataset[k]!==undefined)):undefined;
-function guardarCelda(e,ruta,v){const pila=[e];let o=e;for(const k of ruta.slice(0,-1)){if(v===null&&o[k]===undefined){return}o=o[k]??={};pila.push(o)}
- const u=ruta[ruta.length-1];if(v===null)delete o[u];else o[u]=v;
- for(let i=pila.length-1;i>0;i--){if(Object.keys(pila[i]).length)break;delete pila[i-1][ruta[i-1]]}}
+const guardarCelda=(e,ruta,v)=>Celdas.guardar(e,ruta,v);
 function editarMayor(t,e){
  const[i,k]=t.dataset.ed.split('|'),m=e.mayor[+i];if(!m)return;
  const v=t.textContent.replace(/\s+/g,' ').trim();
  if(t.dataset.esc){delete t.dataset.esc;return render()}
  if(k==='fecha'){if(!/^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}$/.test(v))return render();const[d,mo,y]=v.split(/[\/\-.]/);const f=d.padStart(2,'0')+'/'+mo.padStart(2,'0')+'/'+y;if(f===m.fecha)return render();m.fecha=f}
  else if(k==='debe'||k==='haber'){const n=Math.round(num(v)*100)/100;if(n===m[k])return render();m[k]=n}
- else{if(v===(m[k]||''))return;m[k]=v;save();return}
+ else{if(v===(m[k]||''))return;m[k]=v}
  save();render()}
 function editarSii(t,e){
  const[tp,ri,ci]=t.dataset.sl.split('|'),q=e.siiL?.[tp]?.r[+ri];if(!q)return;
  if(t.dataset.esc){delete t.dataset.esc;return render()}
- const v=t.textContent.replace(/\s+/g,' ').trim();if(v!==(q.v[+ci]||'')){q.v[+ci]=v;save()}render()}
+ let v=t.textContent.replace(/\s+/g,' ').trim();const kd=siiKind(e.siiL[tp].h[+ci]),ant=q.v[+ci]||'';
+  if((kd==='imp'||kd==='pct')&&v!==''){if(/^-?[\d.,]+\s*%?$/.test(v)){if(Math.abs(num(v)-num(ant))<1e-9&&/^-?\d[\d.,]*$/.test(ant)){return render()}v=String(Math.round(num(v)*100)/100).replace('.',',')}else return render()}
+  if(v!==ant){q.v[+ci]=v;save()}render()}
 function editarLibro(t,e){
  const[i,k]=t.dataset.lb.split('|'),r=e.libro[+i];if(!r)return;
  if(t.dataset.esc){delete t.dataset.esc;return render()}
@@ -40,9 +40,19 @@ document.addEventListener('keydown',ev=>{const k=celdaDe(ev.target);if(!k)return
   else{sig=fila[i+1]||(tr.nextElementSibling&&de(tr.nextElementSibling)[0])}
   ui.focoLb=selCelda(sig||td);td.blur();return}
  if(ev.key==='Enter'){ev.preventDefault();ev.target.blur()}else if((k==='ed'||k==='lb'||k==='sl')&&ev.key==='Escape'){ev.target.dataset.esc='1';ev.target.blur()}});
+/* línea nueva a mano en el extracto de una cuenta, y quitar una línea del libro de IVA */
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-addm],[data-lbx],[data-mrx]');if(!b)return;const e=E();if(!e)return;
+  if(b.dataset.mrx!==undefined){const i=+b.dataset.mrx,r=e.mayor&&e.mayor[i];if(!r)return;if(!confirm('¿Quitar este asiento del extracto?\n'+(r.fecha||'')+' · '+(r.asiento||'')+' · '+(r.concepto||'')+' · debe '+fmt(num(r.debe))+' · haber '+fmt(num(r.haber))+'\n\nSe quita de la app (los totales y el resumen se recalculan). Si vuelves a cargar el mayor, volverá a entrar.'))return;e.mayor.splice(i,1);save();render();return}
+ if(b.dataset.addm!==undefined){const a=cfgOf(e).ctas[+b.dataset.addm];if(!a)return;const hoy=new Date(),p2=n=>String(n).padStart(2,'0'),f=/^\d{4}-\d{2}$/.test(ui.per||'')?'01/'+ui.per.slice(5)+'/'+ui.per.slice(0,4):p2(hoy.getDate())+'/'+p2(hoy.getMonth()+1)+'/'+hoy.getFullYear();
+  e.mayor.push({fecha:f,cuenta:a.n,debe:0,haber:0,asiento:'MANUAL',concepto:'Línea manual',manual:true});save();render();return}
+ const i=+b.dataset.lbx,r=e.libro&&e.libro[i];if(!r)return;if(!confirm('¿Quitar esta línea del libro?\n'+(r.fecha||'')+' · '+(r.factura||'')+' · '+(r.tercero||'')+' · base '+fmt(num(r.base))))return;e.libro.splice(i,1);save();render()});
+// Al pasar de una celda editada a otra con el ratón, el repintado de la primera quitaba la segunda de debajo del clic y la escritura se perdía:
+// antes de guardar se apunta a qué celda va el foco para dárselo tras repintar (como ya hace Tab), y después se limpia el aviso.
+document.addEventListener('focusout',ev=>{const t=ev.target,rt=!ui.focoLb&&celdaDe(t)&&ev.relatedTarget&&ev.relatedTarget.closest&&ev.relatedTarget.closest(CELDAS_SEL);ui.__rt=rt?1:0;if(rt)ui.focoLb=selCelda(rt)});
 document.addEventListener('focusout',ev=>{const t=ev.target,k=celdaDe(t),e=k&&E();if(!e)return;
  if(k==='ed')return editarMayor(t,e);
  if(k==='lb')return editarLibro(t,e);
  if(k==='sl')return editarSii(t,e);
  const a=t.dataset[k].split('|'),d=CELDAS[k],v=t.textContent.trim(),n=num(v);
  guardarCelda(e,d.ruta(a),v===''||v==='—'?null:d.ent&&d.ent(a)?Math.round(n):Math.round(n*100)/100);save();render()});
+document.addEventListener('focusout',()=>{if(ui.__rt){ui.__rt=0;ui.focoLb=null}});

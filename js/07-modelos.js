@@ -17,15 +17,18 @@ const MODELOS={
  '232':{tit:'MODELO 232',desc:'Operaciones vinculadas y paraísos fiscales',cols:[['ing','Total ingresos','ING'],['pag','Total pagos','PAG'],['nreg','Nº registros','NREG']]},
  '303':{op:'Modelo 303',tit:'MODELO 303',pres:{sum:['liq']},cols:[['res','Resultado IVA','46'],['adu','IVA aduanas','77'],['comp','IVA compensar','110'],['apl','Cuotas compensar aplicadas','78'],['c87','Cuotas a compensar posteriores','87'],['liq','Resultado liquidación','71']]},
  '349':{tit:'MODELO 349',desc:'Declaración recapitulativa de operaciones intracomunitarias',cols:[['imp','Importe operaciones','02'],['E','Entregas','clave E'],['A','Adquisiciones','clave A'],['S','Servicios prestados','clave S'],['I','Servicios adquiridos','clave I'],['rect','Importe rectificaciones','04']]},
- '583':{op:'Modelo 583',tit:'MODELO 583',desc:'Impuesto sobre el valor de la producción de energía eléctrica',pres:{sum:['res']},cols:[['base','Base imponible',''],['cuota','Cuota íntegra',''],['pagos','Pagos fraccionados anteriores',''],['res','A ingresar / devolver','']]},
+ '583':{op:'Modelo 583',tit:'MODELO 583',desc:'Impuesto sobre el valor de la producción de energía eléctrica',tipo:'p583',pres:{sum:['res']},cols:[['base','Base imponible',''],['cuota','Cuota íntegra',''],['pagos','Pagos fraccionados anteriores',''],['res','A ingresar / devolver','']]},
  '592':{op:'Modelo 592',tit:'MODELO 592',desc:'Impuesto especial sobre los envases de plástico no reutilizables',pres:{sum:['res']},cols:[['kg','Cantidad kg','2'],['base','Base imponible kg','3'],['cuota','Cuota íntegra','5'],['ded','Deducción','6'],['res','Total a ingresar','8']]},
  A22:{tit:'MODELO A22',desc:'Información de operaciones de seguro',tipo:'pq',cols:[['imp','Importe solicitado','IMP'],['kgV','Kg no reciclado vendido','KGV'],['qV','Unidades vendidas','QV'],['sop','IIEE soportado','SOP']]},
  INT:{tab:'Intrastat',tit:'INTRASTAT',desc:'Estadística de intercambio de bienes entre Estados de la UE',cols:[['exp','Expediciones · importe','EXP'],['kgE','Expediciones · kg','KGE'],['int','Introducciones · importe','INT'],['kgI','Llegadas · kg','KGI']]}};
 const _opM=Object.entries(MODELOS).filter(([,m])=>m.op);
 const MODEL_KEYS=_opM.map(([n])=>'m'+n);
 const MODOP=Object.fromEntries(_opM.map(([n,m])=>[m.op,'m'+n]));
+/* Constructor común de tablas de las pantallas de modelos: cabeceras (texto o [texto,'clase']) + filas ya dibujadas */
+const tablaRes=(cabs,filas,extra='')=>`<table class="res${extra?' '+extra:''}"><tr>${cabs.map(c=>Array.isArray(c)?`<th class="${c[1]}">${c[0]}</th>`:`<th>${c}</th>`).join('')}</tr>${filas}</table>`;
+const cuadreContab=(cts,pre,n)=>cts.length?tablaRes(['Cuenta','Saldo','Dif.'],cts.map(a=>`<tr><td>${esc(a.n)}</td><td class="cc">${fmt(a.sc)}</td><td class="cc">${pre==null?'—':fmt(a.sc-pre)}</td></tr>`).join('')):`<div class="mut" style="padding:10px 14px">Ninguna cuenta concilia contra Modelo ${n}. Márcala en Empresas (doble clic en la empresa → Configuración).</div>`;
 const MODDESC=Object.fromEntries(Object.entries(MODELOS).filter(([,m])=>m.desc).map(([n,m])=>[m.tab||n,m.desc]));
-const PRSG=[{t:'RETENCIONES · 111, 115 Y 123',ms:['111','115','123']},{t:'IVA · 303, 349 E INTRASTAT',ms:['303','349','INT']},{t:'ANUALES · 180, 190, 193, 200, 202 Y 232',tipo:'ano',ms:['180','190','193','200','232','202']},{t:'IMPUESTOS ESPECIALES · 583, 592 Y A22',ms:['583','592','A22']}];
+const PRSG=[{t:'RETENCIONES · 111, 115 Y 123',ms:['111','115','123']},{t:'IVA · 303, 349, INTRASTAT, 592 Y A22',ms:['303','349','INT','592','A22']},{t:'ANUALES · 180, 190, 193, 200, 232, 202 Y 583',tipo:'ano',ms:['180','190','193','200','232','202','583']}];
 const presV=(e,m,p,c)=>e.pres?.[m]?.[p]?.[c];
 const PRESFN={
  pf202:(e,p)=>{const y=+String(p).slice(0,4),t=/-T(\d)$/.test(p),mm=t?null:+String(p).slice(5),q=t?+String(p).slice(-1):null,ks=mm?{4:['1P'],10:['2P'],12:['3P']}[mm]:{2:['1P'],4:['2P','3P']}[q];if(!ks)return null;const v=ks.map(z=>presV(e,'202',y+'-'+z,'res')).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0):null},
@@ -38,11 +41,14 @@ function modelAmount(e,k,p){
  if(k==='m303'&&c&&Object.keys(c).length)pres=cas303(c)['71'];else if(c&&d&&Object.keys(c).length)pres=sum(casR(d),r=>c[r.k+'_r']||0)+(d.sum?c[d.sum.add]||0:0)-(c.ded||0);
  else if(presAmt(e,k,p)!=null)pres=presAmt(e,k,p);
  else if(e.modImp?.[k]?.[p]!=null)pres=e.modImp[k][p];
- const L=e.libro.filter(r=>enPeriodo(r,p));let lib=null;
+ const L=libroPer(e,p);let lib=null;
  if(RETM[k]){const G=L.filter(r=>CODES[r.codigo]?.g===RETM[k]);if(G.length)lib=-sum(G,r=>r.cuota)}
  else if(k==='m303'&&L.length){const x=calc(e,L,[]);lib=x.rep-x.sop}
  return{presentado:pres,libro:lib,oficial:pres??lib}}
-function cuenta(e,a){const ac=a.nat==='A'||a.nat==='I'?true:a.nat==='D'||a.nat==='G'?false:natAcre(a.n),net=r=>ac?r.haber-r.debe:r.debe-r.haber,all=e.mayor.filter(r=>acctMatch(r.cuenta,a.n));return{ac,net,all,delPeriodo:p=>all.filter(r=>enPeriodo(r,p)),saldo:rows=>sum(rows,net)}}
+// Las líneas del mayor de cada cuenta se calculan una vez por cambio de datos (save() sube VER_DATOS): con ~100.000 líneas del mayor y 20 cuentas, repetirlo en cada pantalla tardaba segundos.
+const CTA_L=new WeakMap();
+function ctaLineas(e,n){const sig=VER_DATOS+'|'+(e.mayor||[]).length;let c=CTA_L.get(e);if(!c||c.sig!==sig){c={sig,m:new Map()};CTA_L.set(e,c)}let v=c.m.get(n);if(!v){v=(e.mayor||[]).filter(r=>acctMatch(r.cuenta,n));c.m.set(n,v)}return v}
+function cuenta(e,a){const ac=a.nat==='A'||a.nat==='I'?true:a.nat==='D'||a.nat==='G'?false:natAcre(a.n),net=r=>ac?r.haber-r.debe:r.debe-r.haber,all=ctaLineas(e,a.n);return{ac,net,all,delPeriodo:p=>all.filter(r=>enPeriodo(r,p)),saldo:rows=>sum(rows,net)}}
 // Casillas de un modelo en un periodo: lo escrito a mano (c0), lo que sale de los libros (cl) y lo que se muestra (c = libros, con lo manual encima).
 // fl(campo) marca la celda cuyo valor viene de los libros y no se ha tecleado.
 function ctxCas(e,k,pk){const c0=e.cas?.[k]?.[pk]||{},cl=deLibros(e,k,pk);return{c0,cl,c:{...cl,...c0},fl:f=>c0[f]==null&&cl[f]!=null?' data-fl="1" title="Sale de los libros de IVA; escribe encima para fijar otro importe"':''}}
@@ -57,7 +63,7 @@ function vCas(e,k){
  const cs=r=>r.c.split(' · '),cc=(n,f,num)=>`<td class="cn">${n}</td>${cell(f,num)}`;
  const body=def.rows.map(r=>r.s?`<tr class="sec"><td colspan="7" style="text-align:left">${r.s}</td></tr>`:`<tr><td>${r.x}</td>${cc(cs(r)[0],r.k+'_n',1)}${cc(cs(r)[1],r.k+'_i')}${cc(cs(r)[2],r.k+'_r')}</tr>`).join('');
  return`<div class="mar"><div class="mtop"><b>MODELO ${def.n}</b><span>${def.t}</span>${selPer(ps,pk)}${btnLib(e,k,pk)}</div>
- <div class="mk"><div><small>RETENCIONES SEGÚN LIBRO</small><b>${fmt(lib)}</b></div><div><small>PRESENTADO</small><b>${pre==null?'—':fmt(pre)}</b></div><div class="${dif!=null&&Math.abs(dif)>db.aj.tol?'bad':''}"><small>DIFERENCIA</small><b>${dif==null?'—':fmt(dif)}</b></div></div>
+ <div class="mk"><div><small>RETENCIONES SEGÚN LIBRO</small><b>${fmt(lib)}</b></div><div><small>PRESENTADO</small><b>${pre==null?'—':fmt(pre)}</b></div><div class="${fuera(dif)?'bad':''}"><small>DIFERENCIA</small><b>${dif==null?'—':fmt(dif)}</b></div></div>
  ${ui.per?'':`<div class="mut" style="margin:0 18px 8px">Se muestra el último periodo. Elige otro arriba para cambiar.</div>`}
  <div class="mc mitad" style="margin:0 14px 12px"><h4>Liquidación (casillas)</h4><table class="res cas"><tr><th data-col="w">Concepto</th><th data-col="w">Casilla</th><th data-col="i">${(def.hdr||[])[0]||'Nº perceptores'}</th><th data-col="w">Casilla</th><th data-col="i">${(def.hdr||[])[1]||'Importe percepciones'}</th><th data-col="w">Casilla</th><th data-col="i">${(def.hdr||[])[2]||'Retenciones'}</th></tr>${body}
  <tr><td>${def.totX||'Total retenciones e ingresos a cuenta'}</td><td class="cn">${def.totC?def.totC[0]:''}</td><td class="cc">${tn}</td><td class="cn">${def.totC?def.totC[1]:''}</td><td class="cc">${fmt(ti)}</td><td class="cn">${def.totC?def.totC[2]:def.tot}</td><td class="cc">${fmt(tr)}</td></tr>
@@ -65,8 +71,8 @@ function vCas(e,k){
  ${def.sum?`<tr><td>${def.sum.x}</td><td></td><td></td><td></td><td></td><td class="cn">${def.sum.c}</td><td class="cc">${fmt(sm)}</td></tr>`:''}
  <tr><td>A deducir (complementaria)</td><td></td><td></td><td></td><td></td><td class="cn">${def.ded}</td>${cell('ded')}</tr>
  <tr><td>Resultado a ingresar</td><td></td><td></td><td></td><td></td><td class="cn">${def.res}</td><td class="cc">${fmt(res)}</td></tr></table></div>
- <div class="dos" style="margin:0 14px"><div class="mc"><h4>Cuadre con libros</h4><table class="res"><tr><th>Periodo</th><th>Según libro</th><th>Presentado</th><th>Dif.</th></tr><tr><td>${perName(pk)}</td><td class="cc">${fmt(lib)}</td><td class="cc">${pre==null?'—':fmt(pre)}</td><td class="cc">${dif==null?'—':fmt(dif)}</td></tr></table></div>
- <div class="mc"><h4>Cuadre con contabilidad</h4>${cts.length?`<table class="res"><tr><th>Cuenta</th><th>Saldo</th><th>Dif.</th></tr>${cts.map(a=>`<tr><td>${esc(a.n)}</td><td class="cc">${fmt(a.sc)}</td><td class="cc">${pre==null?'—':fmt(a.sc-pre)}</td></tr>`).join('')}</table>`:`<div class="mut" style="padding:10px 14px">Ninguna cuenta concilia contra Modelo ${def.n}. Márcala en Empresas (doble clic en la empresa → Configuración).</div>`}</div></div></div>`}
+ <div class="dos" style="margin:0 14px"><div class="mc"><h4>Cuadre con libros</h4>${tablaRes(['Periodo','Según libro','Presentado','Dif.'],`<tr><td>${perName(pk)}</td><td class="cc">${fmt(lib)}</td><td class="cc">${pre==null?'—':fmt(pre)}</td><td class="cc">${dif==null?'—':fmt(dif)}</td></tr>`)}</div>
+ <div class="mc"><h4>Cuadre con contabilidad</h4>${cuadreContab(cts,pre,def.n)}</div></div></div>`}
 
 const S303=[
  {s:'IVA devengado · Régimen general'},
@@ -129,7 +135,7 @@ const MOTOR_LIBROS={
   for(const r of L){if(CODES[r.codigo]?.g!==GRUPO_RET[k])continue;const f=CAMPO_RET[k](r);add(f+'_i',num(r.base));add(f+'_r',-num(r.cuota));(nifs[f]??=new Set()).add(String(r.nif||r.tercero||r.asiento))}
   for(const f in nifs)o[f+'_n']=nifs[f].size}};
 const r2=x=>Math.round(x*100)/100;
-function deLibros(e,k,pk,prof=0){const L=(e.libro||[]).filter(r=>enPeriodo(r,pk)),o={},add=(f,x)=>{o[f]=r2((o[f]||0)+x)};
+function deLibros(e,k,pk,prof=0){const L=libroPer(e,pk),o={},add=(f,x)=>{o[f]=r2((o[f]||0)+x)};
  if(k==='m303')MOTOR_LIBROS.m303(e,L,pk,prof,add,o);else if(GRUPO_RET[k])MOTOR_LIBROS.retenciones(k,L,add,o);
  return o}
 const selPer=(ps,pk)=>`<select id="selP3" title="Periodo del modelo" style="margin-left:auto">${ps.map(p=>`<option value="${p}" ${p===pk?'selected':''}>${perName(p)}</option>`).join('')}</select>`;
@@ -137,7 +143,7 @@ const btnLib=(e,k,pk)=>{const n=Object.keys(deLibros(e,k,pk)).length;return`<but
 function vCas303(e,extra){
  const ps=meses(e).filter(p=>p!=='sin fecha'),pk=ui.per||ps[ps.length-1];
  if(!pk)return`<div class="empty">Modelo 303: no hay periodos. Carga el libro de IVA o el mayor en Datos.</div>`;
- const {c0,cl,c,fl}=ctxCas(e,'m303',pk),O=cas303(c),L=e.libro.filter(r=>enPeriodo(r,pk)),X=L.length?calc(e,L,[]):{rep:0,sop:0},MA=modelAmount(e,'m303',pk),pre=MA.presentado,lib=MA.libro??0,dif=pre==null?null:lib-pre;
+ const {c0,cl,c,fl}=ctxCas(e,'m303',pk),O=cas303(c),L=libroPer(e,pk),X=L.length?calc(e,L,[]):{rep:0,sop:0},MA=modelAmount(e,'m303',pk),pre=MA.presentado,lib=MA.libro??0,dif=pre==null?null:lib-pre;
  const cell=f=>tdCas('m303',pk,'c'+f,c['c'+f],fl('c'+f)),calcC=k=>`<td class="cc">${fmt(O[k])}</td>`;
  const some=Object.keys(c).length>0,cs=(n)=>n?`<td class="cn">${n}</td>`:'<td></td>';
  let cur='';const body=S303.map(r=>{if(r.s){cur=r.s;return`<tr class="sec ${r.s.startsWith('IVA devengado')?'dv':r.s.startsWith('IVA deducible')?'dd':r.s==='Resultado'?'dr':r.s==='Información adicional'?'da':''}"><td colspan="7" style="text-align:left">${r.s}</td></tr>`}
@@ -145,31 +151,32 @@ function vCas303(e,extra){
   return`<tr${r.k==='27'?' class="tdv tkb"':r.k==='45'?' class="tdd tkb"':r.k==='46'?' class="tkb"':['64','66','77','69','71'].includes(r.q)?' class="tkey"':['110','87'].includes(r.q)?' class="tkg"':''}><td>${r.x}</td>${B}${T}${Q}</tr>`}).join('');
  const cts=(e.cfg?.ctas||[]).filter(a=>a.sel&&a.contra==='m303').map(a=>{const C=cuenta(e,a);return{n:a.n,sc:C.saldo(C.delPeriodo(pk))}});
  return`<div class="mar mfix"><div class="mtop"><b>MODELO 303</b><span>Impuesto sobre el Valor Añadido · Autoliquidación</span>${selPer(ps,pk)}${btnLib(e,'m303',pk)}</div>
- <div class="mk"><div><small>RESULTADO SEGÚN LIBRO</small><b>${fmt(lib)}</b></div><div><small>PRESENTADO (CASILLA 71)</small><b>${pre==null?'—':fmt(pre)}</b></div><div class="${dif!=null&&Math.abs(dif)>db.aj.tol?'bad':''}"><small>DIFERENCIA</small><b>${dif==null?'—':fmt(dif)}</b></div></div>
+ <div class="mk"><div><small>RESULTADO SEGÚN LIBRO</small><b>${fmt(lib)}</b></div><div><small>PRESENTADO (CASILLA 71)</small><b>${pre==null?'—':fmt(pre)}</b></div><div class="${fuera(dif)?'bad':''}"><small>DIFERENCIA</small><b>${dif==null?'—':fmt(dif)}</b></div></div>
  ${ui.per?'':`<div class="mut" style="margin:0 18px 8px">Se muestra el último periodo. Elige otro arriba para cambiar.</div>`}
  <div class="mscroll"><div class="mcolL"><div class="mc mitad" style="margin:0 14px 12px"><h4>Liquidación (casillas)</h4><table class="res cas"><tr><th data-col="w">Concepto</th><th data-col="w">Casilla</th><th data-col="i">Base imponible</th><th data-col="w">Casilla</th><th data-col="i">Tipo %</th><th data-col="w">Casilla</th><th data-col="i">Cuota / importe</th></tr>${body}</table></div>
  </div><div class="mcolR"><div class="dos" style="margin:0 14px 12px"><div class="mc"><h4>Cuadre con libros</h4><table class="res"><tr><th>Concepto</th><th>Según libro</th><th>Casillas</th><th>Dif.</th></tr>
  <tr><td>IVA devengado (27)</td><td class="cc">${fmt(X.rep)}</td><td class="cc">${fmt(O['27'])}</td><td class="cc">${fmt(X.rep-O['27'])}</td></tr>
  <tr><td>IVA deducible (45)</td><td class="cc">${fmt(X.sop)}</td><td class="cc">${fmt(O['45'])}</td><td class="cc">${fmt(X.sop-O['45'])}</td></tr>
  <tr><td>Resultado régimen general (46)</td><td class="cc">${fmt(X.rep-X.sop)}</td><td class="cc">${fmt(O['46'])}</td><td class="cc">${fmt(X.rep-X.sop-O['46'])}</td></tr></table></div>
- <div class="mc"><h4>Cuadre con contabilidad</h4>${cts.length?`<table class="res"><tr><th>Cuenta</th><th>Saldo</th><th>Dif.</th></tr>${cts.map(a=>`<tr><td>${esc(a.n)}</td><td class="cc">${fmt(a.sc)}</td><td class="cc">${pre==null?'—':fmt(a.sc-pre)}</td></tr>`).join('')}</table>`:`<div class="mut" style="padding:10px 14px">Ninguna cuenta concilia contra Modelo 303. Márcala en Empresas (doble clic en la empresa → Configuración).</div>`}</div></div>
+ <div class="mc"><h4>Cuadre con contabilidad</h4>${cuadreContab(cts,pre,'303')}</div></div>
  <div class="mc" style="margin:0 14px"><h4>Libro de IVA por régimen</h4><div style="padding:6px 12px">${extra||''}</div></div></div></div></div>`}const marVacio=(n,s)=>`<div class="mar"><div class="mtop"><b>${n}</b><span>${s||''}</span></div><div class="mut" style="padding:6px 18px 14px">Pendiente de construir.</div></div>`;
 function perList(e,y){return e.cfg?.tipo==='gran'?Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0')):[1,2,3,4].map(q=>y+'-T'+q)}
 function presYear(e){if(ui.eje)return+ui.eje;const ys=meses(e).map(p=>+String(p).slice(0,4)).filter(Boolean);return ys.length?Math.max(...ys):new Date().getFullYear()}
 /* «Impuestos que presenta esta empresa» (configuración): obl = obligatorio, dat = si hay datos (valor por defecto), no = no presenta */
 const presModo=(e,m)=>{const c=cfgOf(e),g=k=>c.pres?.[k]??(k==='SII'&&c.sii?'obl':'dat');if(m==='583'){const a=g('583T'),b=g('583A');return a==='no'&&b==='no'?'no':a==='obl'||b==='obl'?'obl':'dat'}return g(m)};
 const presTiene=(e,m)=>Object.values(e.pres?.[m]||{}).some(o=>Object.values(o||{}).some(v=>v!=null));
-/* Periodo sin presentar: ya hay periodos posteriores cargados y no hay ningún importe escrito. Obligatorio: siempre; Si hay datos: solo si los libros tienen importe. */
+
+/* Periodo sin presentar: ya hay periodos posteriores cargados y no hay ningún importe escrito. Solo puede estar pendiente lo marcado como «Obligatorio»: lo que es «Si hay datos» (no obligatorio) nunca sale como pendiente. */
 function presPend(e,m,p,tipo){
- if(tipo==='ano'||tipo==='p202')return'';const md=presModo(e,m);if(md==='no')return'';
+ if(tipo==='ano'||tipo==='p202'||tipo==='p583')return'';const md=presModo(e,m);if(md==='no')return'';
  if(Object.values(e.pres?.[m]?.[p]||{}).some(v=>v!=null))return'';
  const ult=meses(e).map(String).filter(x=>x.length===String(p).length).sort().pop();if(!ult||String(p)>ult)return'';
- if(md==='dat'){const k=MODELOS[m]?.op?'m'+m:null;if(!k||modelAmount(e,k,p).libro==null)return''}
+ if(md==='dat')return'';
  return' <span class="bd y">Pendiente</span>'}
 function vPres(e){
  const y=presYear(e),ed=(m,p,c)=>{const v=presV(e,m,p,c);return`<td contenteditable="true" spellcheck="false" data-prs="${m}|${p}|${c}">${v==null?'—':fmt(v)}</td>`};
  const tabla=(m,nom,cols,tipo0,gt)=>{const tipo=tipo0||gt;
-  const filas=tipo==='pq'?[1,2,3,4].map(q=>[q+'.er trimestre'.replace('.er','.º'),y+'-T'+q]):tipo==='ano'?[y,y-1].map(a=>[String(a),a+'-A']):tipo==='p202'?[['Abril (1P)',y+'-1P'],['Octubre (2P)',y+'-2P'],['Diciembre (3P)',y+'-3P']]:perList(e,y).map(p=>[perName(p).replace(' '+y,''),p]);
+  const filas=tipo==='pq'?[1,2,3,4].map(q=>[q+'.er trimestre'.replace('.er','.º'),y+'-T'+q]):tipo==='ano'?[y,y-1].map(a=>[String(a),a+'-A']):tipo==='p202'?[['Abril (1P)',y+'-1P'],['Octubre (2P)',y+'-2P'],['Diciembre (3P)',y+'-3P']]:tipo==='p583'?[['3T · enero a septiembre',y+'-T3'],['0A · año anterior ('+(y-1)+'), enero a diciembre',y+'-0A']]:perList(e,y).map(p=>[perName(p).replace(' '+y,''),p]);
   const tot=tipo&&tipo!=='pq'?'':`<tr class="tt"><td>Total ${y}</td>${cols.map(([c])=>`<td>${fmt(sum(tipo==='pq'?[1,2,3,4].map(q=>y+'-T'+q):perList(e,y),p=>presV(e,m,p,c)||0))}</td>`).join('')}</tr>`;
   return`<div class="mc pt"><h4>${nom}</h4><table class="res tpr"><tr><th data-col="d">${tipo==='ano'?'Ejercicio':'Periodo'}</th>${cols.map(([,l,c])=>`<th data-col="i">${l}${c?` <small>${c}</small>`:''}</th>`).join('')}</tr>${filas.map(([l,p])=>`<tr><td>${esc(l)}${presPend(e,m,p,tipo)}</td>${cols.map(([c])=>ed(m,p,c)).join('')}</tr>`).join('')}${tot}</table></div>`};
  return`<div class="mar"><div class="mtop"><b>PRESENTADOS</b><span>Importes de las declaraciones presentadas · ${esc(e.nombre)}</span><span class="mtag">Ejercicio ${y}</span></div>
@@ -177,14 +184,14 @@ function vPres(e){
  ${PRSG.map(g=>{const ms=g.ms.filter(n=>presModo(e,n)!=='no'||presTiene(e,n));return ms.length?`<div class="mc" style="margin:0 14px 12px"><h4>${g.t}</h4><div class="prow">${ms.map(n=>{const M=MODELOS[n];return tabla(n,M.tit,M.cols,M.tipo,g.tipo)}).join('')}</div></div>`:''}).join('')}${(()=>{const o=PRSG.flatMap(g=>g.ms).filter(n=>presModo(e,n)==='no'&&!presTiene(e,n));return o.length?`<div class="mut" style="margin:0 18px 10px">No presenta (se cambia en la configuración de la empresa): ${o.join(', ')}.</div>`:''})()}</div>`}function vModelos(e){
  const L=e.libro.filter(inP).filter(r=>!isRet(r.codigo)&&!(CODES[r.codigo]?.t<0)),G={};
  L.forEach(r=>{const g=(CODES[r.codigo]?.g)||'Códigos no válidos',k=r.libro+'|'+g;G[k]??={l:r.libro,g,b:0,q:0};G[k].b+=r.base;G[k].q+=r.cuota});
- const t=l=>Object.values(G).filter(x=>x.l===l),tb=(l)=>`<table class="res"><tr><th class="l">Grupo</th><th>Base</th><th>Cuota</th></tr>${t(l).map(x=>`<tr><td class="l">${esc(x.g)}</td><td>${fmt(x.b)}</td><td>${fmt(x.q)}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">Sin datos</td></tr>'}<tr style="font-weight:500"><td class="l">Total</td><td>${fmt(sum(t(l).filter(x=>x.g!=='Recargo de equivalencia'),x=>x.b))}</td><td>${fmt(sum(t(l),x=>x.q))}</td></tr></table><div class="mut">El total de base no suma el recargo de equivalencia (repite la base del régimen general).</div>`;
+ const t=l=>Object.values(G).filter(x=>x.l===l),tb=(l)=>`${tablaRes([['Grupo','l'],'Base','Cuota'],`${t(l).map(x=>`<tr><td class="l">${esc(x.g)}</td><td>${fmt(x.b)}</td><td>${fmt(x.q)}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">Sin datos</td></tr>'}<tr style="font-weight:500"><td class="l">Total</td><td>${fmt(sum(t(l).filter(x=>x.g!=='Recargo de equivalencia'),x=>x.b))}</td><td>${fmt(sum(t(l),x=>x.q))}</td></tr>`)}<div class="mut">El total de base no suma el recargo de equivalencia (repite la base del régimen general).</div>`;
  const rep=sum(t('R'),x=>x.q),sop=sum(t('S'),x=>x.q),R=RETG.map(g=>sum(e.libro.filter(inP).filter(r=>CODES[r.codigo]?.g===g||(g==='Retenciones modelo 200'&&r.codigo.startsWith('R.I.'))),r=>r.cuota));
  const tabs=MODS.Autoliquidaciones.t,tb0=tabs[ui.tab],k='m'+tb0;
  if(tb0==='303')return vCas303(e,`<div class="sec"><b>Repercutido</b></div>${tb('R')}<div class="sec"><b>Soportado</b></div>${tb('S')}`);
  if(CAS[k])return vCas(e,k);
  if(['200','202','583','592'].includes(tb0)){const ps=meses(e).filter(p=>p!=='sin fecha');
   return`<div class="mar"><div class="mtop"><b>MODELO ${tb0}</b><span>${MODDESC[tb0]}</span><span class="mtag">${ui.per?perName(ui.per):'Todos los periodos'}</span></div>
-  <div class="mc mitad" style="margin:0 14px 12px"><h4>Importe presentado por periodo</h4><table class="res"><tr><th>Periodo</th><th>Importe presentado</th></tr>${ps.filter(p=>!ui.per||p===ui.per).map(p=>{const o=modelAmount(e,k,p).presentado;return`<tr><td>${perName(p)}</td><td contenteditable="true" spellcheck="false" data-mod="${k}|${p}">${o==null?'—':fmt(o)}</td></tr>`}).join('')||'<tr><td colspan="2" class="mut">Sin datos</td></tr>'}</table></div>
+  <div class="mc mitad" style="margin:0 14px 12px"><h4>Importe presentado por periodo</h4>${tablaRes(['Periodo','Importe presentado'],ps.filter(p=>!ui.per||p===ui.per).map(p=>{const o=modelAmount(e,k,p).presentado;return`<tr><td>${perName(p)}</td><td contenteditable="true" spellcheck="false" data-mod="${k}|${p}">${o==null?'—':fmt(o)}</td></tr>`}).join('')||'<tr><td colspan="2" class="mut">Sin datos</td></tr>')}</div>
   <div class="mut" style="margin:0 18px">Tecleas el importe presentado. Se trae al resumen de las cuentas con la operación «Modelo ${tb0}».</div></div>`}
  return marVacio('MODELO '+tb0,MODDESC[tb0]);
 }function vAud(e){

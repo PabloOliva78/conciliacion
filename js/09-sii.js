@@ -28,12 +28,12 @@ function libroInv(e,tipo){const M={};
  return M}
 function cruzar(e,tipo){
  const L=libroInv(e,tipo),S={};(e.sii?.[tipo]||[]).filter(s=>!ui.per||perK(s.per)===ui.per).forEach(s=>S[normF(s.fac)]=s);
- const tol=db.aj.tol,tot=o=>[sum(Object.values(o),v=>v[0]),sum(Object.values(o),v=>v[1])];
+ const tot=o=>[sum(Object.values(o),v=>v[0]),sum(Object.values(o),v=>v[1])];
  return[...new Set([...Object.keys(L),...Object.keys(S)])].map(k=>{const l=L[k],s=S[k];let est,why=[];
   if(l&&!s)est='Solo en libro';else if(!l&&s)est='Solo en SII';else{
    const all=[...new Set([...Object.keys(l.bk),...Object.keys(s.bk)])],[lb,lq]=tot(l.bk),[sb,sq]=tot(s.bk);
-   const imp=Math.abs(lb-sb)>tol||Math.abs(lq-sq)>tol;
-   const dif=all.filter(x=>x!=='Z'&&(Math.abs((l.bk[x]||[0,0])[0]-(s.bk[x]||[0,0])[0])>tol||Math.abs((l.bk[x]||[0,0])[1]-(s.bk[x]||[0,0])[1])>tol));
+   const imp=fuera(lb-sb)||fuera(lq-sq);
+   const dif=all.filter(x=>x!=='Z'&&(fuera((l.bk[x]||[0,0])[0]-(s.bk[x]||[0,0])[0])||fuera((l.bk[x]||[0,0])[1]-(s.bk[x]||[0,0])[1])));
    const ce=tipo==='E'?(l.cod.has('R.EX')?'02':'01'):'',cm=ce&&s.clave&&s.clave!==ce;
    if(dif.length)why.push('Clasificación o importes distintos en: '+dif.map(x=>dsc({[x]:[0,0]}).split(' · ')[0]).join(', '));if(cm)why.push('Clave de régimen declarada '+s.clave+', debería ser '+ce);
    est=imp?'Dif. de importe':(dif.length||cm)?'Mal declarada':'Correcta'}
@@ -59,9 +59,20 @@ function rawSII(tx){const R=splitCSV(tx),h0=(R[0]||[]).map(x=>x.trim()),vis={},h
 function unirSII(e,tp,x){const L=((e.siiL??={})[tp]??={h:[],r:[]}),ps=new Set(x.r.map(q=>q.p));
  x.h.forEach(n=>{if(!L.h.includes(n))L.h.push(n)});L.r=L.r.filter(q=>!ps.has(q.p));L.r.forEach(q=>{while(q.v.length<L.h.length)q.v.push('')});
  const m=x.h.map(n=>L.h.indexOf(n));x.r.forEach(q=>{const v=L.h.map(()=>'');q.v.forEach((s,i)=>{v[m[i]]=s});L.r.push({p:q.p,v})})}
-const SL_CSS='<style>.sls{overflow:auto;max-height:calc(100vh - 330px);min-height:240px;border-radius:14px}table.sl{width:auto;min-width:100%;overflow:visible;border:0;border-collapse:separate;border-spacing:0}table.sl th{position:sticky;top:0;z-index:2;background:#e3eaf6;border-top:2px solid #1a73e8;border-bottom:2px solid #1a73e8;white-space:nowrap;padding:6px 8px;text-align:left}table.sl th:first-child{border-left:2px solid #1a73e8;border-top-left-radius:12px;border-bottom-left-radius:12px}table.sl th:last-child{border-right:2px solid #1a73e8;border-top-right-radius:12px;border-bottom-right-radius:12px}table.sl td{white-space:nowrap;padding:4px 8px;border-bottom:1px solid #eef1f5}table.sl td.n{text-align:right}table.sl td[contenteditable]{outline:none;cursor:text}table.sl td[contenteditable]:focus{background:#fff;box-shadow:inset 0 0 0 2px #4285f4;border-radius:8px}</style>';
+/* tipo de columna del Libro SII por su cabecera: importe (miles con punto y decimales con coma), porcentaje (con %) o nombre/razón social (a la izquierda) */
+const siiKind=h=>{h=String(h||'');return/raz[oó]n social|nombre/i.test(h)?'nom':/tipo impositivo|tipo de recargo|porcentaje|%/i.test(h)?'pct':/base imponible|cuota|importe/i.test(h)&&!/tipo|causa|clave|bien inversi/i.test(h)?'imp':''};
+const siiShow=(k,s)=>{if(!s||(k!=='imp'&&k!=='pct')||!/^-?\d[\d.,]*$/.test(s))return s;const n=num(s);return k==='imp'?fmt(n):n.toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:2,useGrouping:'always'})+'%'};
+const SL_CSS='<style>.sls{overflow:auto;max-height:calc(100vh - 330px);min-height:240px;border-radius:14px}table.sl{width:auto;min-width:100%;overflow:visible;border:0;border-collapse:separate;border-spacing:0}table.sl th{position:sticky;top:0;z-index:2;background:#e8f0fe;border-top:2px solid #1a73e8;border-bottom:2px solid #1a73e8;white-space:nowrap;padding:6px 8px;text-align:left}table.sl tr.slf th{top:0;height:35px;box-sizing:border-box;background:#e8f0fe;border-top:2px solid #1a73e8;border-bottom:0;padding:3px 6px}table.sl tr.slh th{top:35px;border-top:0;border-bottom:2px solid #1a73e8}table.sl tr.slf th:first-child{border-left:2px solid #1a73e8;border-top-left-radius:12px}table.sl tr.slf th:last-child{border-right:2px solid #1a73e8;border-top-right-radius:12px}table.sl tr.slh th:first-child{border-left:2px solid #1a73e8;border-bottom-left-radius:12px}table.sl tr.slh th:last-child{border-right:2px solid #1a73e8;border-bottom-right-radius:12px}table.sl td{white-space:nowrap;padding:4px 8px;border-bottom:1px solid #eef1f5}table.sl td.n{text-align:right}table.sl td[contenteditable]{outline:none;cursor:text}table.sl td[contenteditable]:focus{background:#fff;box-shadow:inset 0 0 0 2px #4285f4;border-radius:8px}</style>';
 function vSiiLibro(e,tp){const L=e.siiL?.[tp];
  if(!L||!L.r.length)return`<div class="empty">${(e.sii?.[tp]||[]).length?'Los CSV cargados antes solo tienen importes y claves. Vuelve a cargarlos para ver el libro tal cual.':'Carga el CSV de '+(tp==='E'?'emitidas':'recibidas')+' del SII.'}</div>`;
- const cols=L.h.map((n,i)=>i).filter(i=>L.r.some(q=>(q.v[i]||'')!=='')),sh=L.r.slice(0,1000),esNum=s=>/^-?\d[\d.,]*$/.test(s);
- return SL_CSS+`<div class="mut" style="margin:4px 4px 8px">${L.r.length} facturas · ${cols.length} columnas con datos (las vacías no se muestran) · todas las celdas se pueden editar${L.r.length>sh.length?' · se muestran las primeras 1.000':''}</div>
- <div class="sls"><table class="sl"><thead><tr>${cols.map(i=>`<th>${esc(L.h[i])}</th>`).join('')}</tr></thead><tbody>${sh.map((q,ri)=>`<tr>${cols.map(i=>`<td${esNum(q.v[i]||'')?' class="n"':''} contenteditable="true" spellcheck="false" data-sl="${tp}|${ri}|${i}">${esc(q.v[i]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+ const cols=L.h.map((n,i)=>i).filter(i=>L.r.some(q=>(q.v[i]||'')!=='')),esNum=s=>/^-?\d[\d.,]*$/.test(s),KD=L.h.map(siiKind),FC=cols.filter((i,k)=>k<5||KD[i]==='nom'),fl=((ui.slF||{})[tp])||{},TOPE=5000;
+  const coin=q=>FC.every(i=>{const f=fl[i];if(f==null||f==='')return true;const s=q.v[i]||'';return f.charAt(0)==='='?(f==='=∅'?s==='':s===f.slice(1)):s.toLowerCase().indexOf(f.toLowerCase())>=0});
+  const vis=[];let total=0;for(let ri=0;ri<L.r.length;ri++)if(coin(L.r[ri])){total++;if(vis.length<TOPE)vis.push(ri)}
+  const hayF=FC.some(i=>fl[i]!=null&&fl[i]!=='');
+  const filtro=i=>{const vals=[...new Set(L.r.map(q=>q.v[i]||''))].sort(),f=fl[i]==null?'':fl[i],est='border:1.5px solid #cfd8e3;border-radius:8px;padding:1px 6px;font:inherit;width:100%';
+   if(vals.length>120)return'<th><input data-slf="'+tp+'|'+i+'" value="'+esc(f)+'" placeholder="Buscar…" style="'+est+';min-width:90px"></th>';
+   return'<th><select data-slf="'+tp+'|'+i+'" style="'+est+'"><option value="">Todos</option>'+vals.map(v=>{const k='='+(v===''?'∅':v);return'<option value="'+esc(k)+'"'+(f===k?' selected':'')+'>'+esc(v===''?'(vacío)':v)+'</option>'}).join('')+'</select></th>'};
+  return SL_CSS+`<div class="mut" style="margin:4px 4px 8px">${hayF?total+' de '+L.r.length:L.r.length} facturas · ${cols.length} columnas con datos (las vacías no se muestran) · todas las celdas se pueden editar${total>vis.length?' · se muestran las primeras '+vis.length+': usa los filtros para ver el resto':''}${hayF?' <button data-slfq="'+tp+'">Quitar filtros</button>':''}</div>
+  <div class="sls"><table class="sl"><thead data-zona="azul"><tr class="slf">${cols.map(i=>FC.includes(i)?filtro(i):'<th></th>').join('')}</tr><tr class="slh">${cols.map(i=>`<th>${esc(L.h[i])}</th>`).join('')}</tr></thead><tbody data-zona="blanco">${vis.map(ri=>{const q=L.r[ri];return`<tr>${cols.map(i=>{const s=q.v[i]||'',k=KD[i],nm=k==='nom',n=!nm&&esNum(s);return`<td${n||k==='pct'&&esNum(s)?' class="n"':nm?' style="text-align:left"':''} contenteditable="true" spellcheck="false" data-sl="${tp}|${ri}|${i}">${esc(siiShow(k,s))}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>`}
+Acc.on('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.dataset.slf)return;const a=t.dataset.slf.split('|');((ui.slF??={})[a[0]]??={})[a[1]]=t.value;render()});
+Acc.on('mousedown',ev=>{const b=ev.target.closest&&ev.target.closest('[data-slfq]');if(!b)return;ev.preventDefault();if(ui.slF)delete ui.slF[b.dataset.slfq];render()});
