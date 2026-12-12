@@ -29,7 +29,7 @@ function raDatos(e,k,y){const A=RA[k],ps=perList(e,y),G=RA[k].g;
  return{k,A,ps,m,todas,grupos,usarNom,avisos,y}}
 /* filas: cada una trae g(x) = {base,cuota} para el periodo x */
 function raFilas(D){const k=D.k,F=[],sumL=ls=>({base:ngR(ls.reduce((s,l)=>s+l.base,0)),cuota:ngR(ls.reduce((s,l)=>s+l.ret,0))}),nomV=x=>x.nom?{base:x.nom.s,cuota:x.nom.r}:{base:0,cuota:0};
- D.grupos.forEach(g=>{F.push({sec:g.tit});g.codes.forEach(([cod,tipo,clave])=>{
+ D.grupos.forEach(g=>{if(k!==180)F.push({sec:g.tit});g.codes.forEach(([cod,tipo,clave])=>{
   if(cod==='I.NM'&&D.usarNom){F.push({txt:'Nóminas de la gestoría',cab:true});F.push({txt:'Total devengado e IRPF (pestaña Nóminas)',nif:'',clave,g:nomV});F.push({txt:'Total rendimientos del trabajo',sub:true,g:nomV});return}
   const ls=D.todas.filter(l=>l.codigo===cod),pers=[...new Map(ls.map(l=>[l.nif||'(sin NIF) '+l.tercero,l.tercero])).entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1])));
   if(k!==180)F.push({txt:cod+(tipo!==null?' · '+tipo+' %':''),cab:true});
@@ -54,10 +54,10 @@ function vAnual(e,k){const y=presYear(e),D=raDatos(e,k,y),F=raFilas(D),tot=F.fin
   const vals=D.ps.map((_,i)=>D.m[i].n?r.g(D.m[i]):null);let tb=0,tc=0;vals.forEach(v=>{if(v){tb+=v.base||0;tc+=v.cuota||0}});
   const celdas=vals.map(v=>v===null?'<td>-</td><td>-</td>':'<td>'+(v.base===null?'':r.cnt?(v.base?v.base:'-'):num0(v.base))+'</td><td>'+(v.cuota===null?'':num0(v.cuota))+'</td>').join('');
   const soloCuota=vals.every(v=>!v||v.base===null),ano='<td>'+(r.cmp?'':r.cnt?(nPer??'-'):soloCuota?'':num0(ngR(tb)))+'</td><td>'+(r.cnt?'':num0(ngR(tc)))+'</td>';
-  const vd=r.verde?' style="background:#e4f5ec;border-top:2px solid #188038;border-bottom:2px solid #188038;font-weight:700"':'';return '<tr'+(r.verde||r.sub?' class="tt"':'')+'><td class="l"'+vd+'>'+esc(r.txt)+'</td><td class="l"'+vd+'>'+esc(r.nif||'')+'</td><td class="l"'+vd+'>'+esc(r.clave||'')+'</td>'+(r.verde?(celdas+ano).replace(/<td>/g,'<td'+vd+'>'):celdas+ano)+'</tr>'}).join('');
+  const vd=r.verde?' style="background:#e4f5ec;border-top:2px solid #188038;border-bottom:2px solid #188038;font-weight:700"':r.cmp?' style="background:#fff6cf;border-top:2px solid #f2c200;border-bottom:2px solid #f2c200"':'';return '<tr'+(r.verde||r.sub?' class="tt"':'')+'><td class="l"'+vd+'>'+esc(r.txt)+'</td><td class="l"'+vd+'>'+esc(r.nif||'')+'</td><td class="l"'+vd+'>'+esc(r.clave||'')+'</td>'+(r.verde||r.cmp?(celdas+ano).replace(/<td>/g,'<td'+vd+'>'):celdas+ano)+'</tr>'}).join('');
  return ngTop(e,D.A.tit.split(' · ')[0].toUpperCase(),D.A.tit.split(' · ')[1])
   +'<div class="row" style="margin:0 18px 8px;gap:8px;flex-wrap:wrap"><span class="bd">Base de retenciones '+fmt(sumAnual(tot,'base'))+'</span><span class="bd g">Retenciones '+fmt(sumAnual(tot,'cuota'))+'</span><span class="bd">'+(D.usarNom?'Perceptores (sin nóminas) ':'Perceptores ')+nPer+'</span><span class="bd">'+D.m.filter(x=>x.n).length+' de '+D.ps.length+(trim?' trimestres':' meses')+' con datos</span></div>'
   +D.avisos.map(a=>ngNota('⚠ '+esc(a))).join('')
-  +ngCaja('Modelo '+k+' · '+y,'<table class="res"><tr><th class="l" rowspan="2">Perceptor</th><th class="l" rowspan="2">NIF</th><th class="l" rowspan="2">Clave</th>'+cols.map(c=>'<th colspan="2" style="text-align:center">'+esc(c)+'</th>').join('')+'</tr><tr>'+cols.map(()=>'<th>Base</th><th>Retención</th>').join('')+'</tr>'+cuerpo+'</table>')
+  +ngCaja('Modelo '+k+' · '+y,(k===180?D.grupos.map(g=>'<div style="margin:0 0 8px;padding:6px 12px;font-weight:700;color:#16355f;background:#e4f5ec;border:2px solid #188038;border-radius:12px">'+esc(g.tit)+'</div>').join(''):'')+'<table class="res"><tr><th class="l" rowspan="2">Perceptor</th><th class="l" rowspan="2">NIF</th><th class="l" rowspan="2">Clave</th>'+cols.map(c=>'<th colspan="2" style="text-align:center">'+esc(c)+'</th>').join('')+'</tr><tr>'+cols.map(()=>'<th>Base</th><th>Retención</th>').join('')+'</tr>'+cuerpo+'</table>')
   +ngNota('Resumen del ejercicio '+(trim?'trimestre a trimestre':'mes a mes')+' y por perceptor, con los mismos datos que el modelo '+D.A.m+' de cada periodo. '+esc(D.A.nota))+'</div>'}
 INFO_V['180']=e=>vAnual(e,180);INFO_V['190']=e=>vAnual(e,190);INFO_V['193']=e=>vAnual(e,193);
