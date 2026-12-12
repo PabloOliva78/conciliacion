@@ -21,9 +21,21 @@ const Seg=(()=>{
  const cifrar=async s=>{const x=await sellar(dek,te.encode(s),'datos');return{__enc:1,iv:x.iv,c:x.c}};
  const cifrarBuf=async b=>{const u=ArrayBuffer.isView(b)?new Uint8Array(b.buffer,b.byteOffset,b.byteLength):new Uint8Array(b);const x=await sellar(dek,u,'datos');return{__enc:2,iv:x.iv,c:x.c}};
  const abrir=async v=>{if(!v||!v.__enc)return v;if(!dek)throw new Error('Sesión cerrada');const p=await abrirSello(dek,v.iv,v.c,'datos');return v.__enc===2?p:JSON.parse(td.decode(p))};
- const sellarTexto=async t=>{if(!dek)return t;const x=await sellar(dek,te.encode(t),'copia');return JSON.stringify({conc_enc:1,iv:b64(x.iv),c:b64(x.c)})};
+ const sellarTexto=async t=>{if(!dek)return t;const x=await sellar(dek,te.encode(t),'copia');return JSON.stringify({conc_enc:1,iv:b64(x.iv),c:b64(x.c),us:usuarios})};
  const abrirObj=async o=>{if(!o||!o.conc_enc)return o;if(!dek)throw new Error('Copia cifrada: entra primero con tu usuario');
-  try{return JSON.parse(td.decode(await abrirSello(dek,des64(o.iv),des64(o.c),'copia')))}catch(e){throw new Error('La copia está cifrada con otra clave y no se puede abrir aquí')}};
+  try{return JSON.parse(td.decode(await abrirSello(dek,des64(o.iv),des64(o.c),'copia')))}catch(e){const er=new Error('La copia está cifrada con otra clave y no se puede abrir aquí');er.otraClave=true;er.o=o;throw er}};
+ /* Una copia lleva dentro los usuarios (su clave de datos envuelta con la contraseña de cada uno): así se abre en otra instalación con el usuario y la contraseña de donde se hizo. Solo se admite en una instalación sin datos. */
+ async function adoptar(o,nombre,pw){
+  if(!o||!o.conc_enc||!Array.isArray(o.us)||!o.us.length)return{ok:false,e:'La copia está cifrada y no trae sus usuarios (es de una versión anterior): ábrela en la app donde se hizo, cambia algo para que se guarde de nuevo y vuelve a exportarla'};
+  if(Date.now()<bloq)return{ok:false,e:'Demasiados intentos. Espera '+Math.ceil((bloq-Date.now())/1000)+' s.'};
+  const n=String(nombre||'').trim().toLowerCase(),u=o.us.find(x=>String(x.nombre).toLowerCase()===n);let rawb=null;
+  try{const k=await clavePw(String(pw||''),u?des64(u.sal):SAL0,u?u.iter:ITER);if(u)rawb=await abrirSello(k,des64(u.iv),des64(u.w),u.id)}catch(e){rawb=null}
+  if(!rawb){fallos++;if(fallos>=3)bloq=Date.now()+Math.min(60,2**(fallos-3))*1000;return{ok:false,e:'Usuario o contraseña incorrectos'}}
+  const d2=await impDek(rawb);let datos;try{datos=JSON.parse(td.decode(await abrirSello(d2,des64(o.iv),des64(o.c),'copia')))}catch(e){return{ok:false,e:'La copia no se puede abrir con esa clave'}}
+  fallos=0;bloq=0;dek=d2;usuarios=o.us;const rol=await rolDe(u);raw=rol==='admin'?new Uint8Array(rawb):null;yo={id:u.id,nombre:u.nombre,rol};
+  await guardarU();if(rol==='admin')await refrescarRoles();else roles={[u.id]:rol};
+  let aviso='';try{await Almacen.cifrarTodo()}catch(x){aviso='No se pudieron cifrar todos los datos ('+(x&&x.message||x)+')'}
+  ultimo=Date.now();return{ok:true,datos,aviso}}
 
  /* ---- usuarios ---- */
  const nuevoId=()=>'u'+Date.now().toString(36)+b64(alea(4)).replace(/[^A-Za-z0-9]/g,'');
@@ -85,7 +97,7 @@ const Seg=(()=>{
  /* La pantalla (acceso, usuarios, avisos, bloqueos de botones) vive en 00s-acceso-ui.js, que rellena estos huecos. Aquí no hay nada visual. */
  const API={arrancar:async()=>{if(!hayCripto()){API.sinCripto();return new Promise(()=>{})}await cargar();return new Promise(res=>API.pintarLogin(res))},
   cargar,crearAdmin,entrar,salir,alta,cambiarRol,restablecer,quitar,cambiarMiClave,marcarMigrado,
-  cifrar,cifrarBuf,abrir,sellarTexto,abrirObj,soloLectura,hayCripto,
+  cifrar,cifrarBuf,abrir,sellarTexto,abrirObj,adoptar,soloLectura,hayCripto,
   estado:()=>({usuarios,roles,yo}),
   vista:()=>'',chip:()=>'',aplicarRol(){},aviso(){},avisoLectura(){},pintarLogin(){throw new Error('Falta 00s-acceso-ui.js')},sinCripto(){},
   activo:()=>usuarios.length>0,sesion:()=>!!dek,cifrando:()=>!!dek,usuario:()=>yo,rol:()=>yo?yo.rol:null,ROLES};

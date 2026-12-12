@@ -38,6 +38,19 @@
    const el=im[idx+N*(usado[idx]||0)];usado[idx]=(usado[idx]||0)+1;
    el.style.left=x+'px';el.style.top=y+'px';el.style.width=w+'px';el.style.maxHeight=(h*1.1)+'px';el.style.transform='translate(-50%,-50%) rotate('+(Math.round((rnd()*16-8)*10)/10)+'deg)';el.classList.remove('seg-off');n++}}
  let rsz=0;if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(colocarLogos,120)});
+ /* abre una copia; si es de otra instalación y esta no tiene datos, pide usuario y contraseña de donde se hizo */
+ function pedirAdopcion(o){return new Promise(res=>{
+   overlay('<div class="seg-col"><form class="seg-card" id="seg-f"><h2>Copia de otra instalación</h2><p>Esta copia está cifrada con la clave de otra instalación (por ejemplo, la app local). Escribe el usuario y la contraseña con los que entrabas allí: se abrirá aquí y los usuarios de este equipo pasarán a ser los de la copia. Los PDF y los archivos de las tareas no van dentro de la copia; habrá que volver a cargarlos.</p><label for="seg-u">Usuario</label><input id="seg-u" required><label for="seg-p">Contraseña</label><input id="seg-p" type="password" required><div class="seg-err" id="seg-e"></div><button id="seg-go" type="submit">Abrir la copia</button> <button id="seg-no" type="button" style="background:#fff;color:#16355f;border:1.5px solid #1a73e8">Cancelar</button></form></div>');
+   const quitar=()=>{const v=document.getElementById('seg-ov');if(v)v.remove()};document.getElementById('seg-u').focus();
+   document.getElementById('seg-no').onclick=()=>{quitar();res(null)};
+   document.getElementById('seg-f').onsubmit=async ev=>{ev.preventDefault();const b=document.getElementById('seg-go'),er=document.getElementById('seg-e');er.style.display='none';b.disabled=true;b.textContent='Comprobando…';
+    const r=await Seg.adoptar(o,document.getElementById('seg-u').value,document.getElementById('seg-p').value);
+    if(!r.ok){er.textContent=r.e;er.style.display='block';b.disabled=false;b.textContent='Abrir la copia';document.getElementById('seg-p').value='';return}
+    quitar();if(r.aviso)setTimeout(()=>alert(r.aviso),100);res(r.datos)}})}
+ async function abrirCopia(obj){try{return await Seg.abrirObj(obj)}catch(x){
+   if(!x.otraClave)throw x;
+   if(typeof db!=='undefined'&&db.emp&&db.emp.length)throw new Error('La copia está cifrada con otra clave y esta instalación ya tiene datos: restáurala en una instalación vacía o en la app donde se hizo');
+   const d=await pedirAdopcion(x.o);if(!d)throw new Error('Restauración cancelada');return d}}
  function pintarLogin(res){
   const nuevo=!E_().usuarios.length;
   overlay('<div class="seg-col">'+(typeof LOGOS_COLAGE!=='undefined'?'<div class="seg-collage">'+[].concat(LOGOS_COLAGE,LOGOS_COLAGE,LOGOS_COLAGE).map(s=>'<img alt="" src="'+s+'">').join('')+'</div>':'')+'<form class="seg-card" id="seg-f">'+(typeof LOGO_ACCESO!=='undefined'?'<img class="seg-wm" alt="" src="'+LOGO_ACCESO+'">':'')+'<h2>'+(nuevo?'Crear el administrador':'Acceso')+'</h2><p>'+(nuevo?'Elige el usuario y la contraseña del administrador. Los datos que ya hay en este equipo se cifrarán con ella.':'Entra con tu usuario y contraseña.')+'</p>'
@@ -106,5 +119,5 @@
    if(r&&!r.ok)alert(r.e);render()});
   document.addEventListener('change',async ev=>{const t=ev.target;if(!t||!t.dataset||!t.dataset.sgrol)return;let r;try{r=await cambiarRol(t.dataset.sgrol,t.value)}catch(e){r={ok:false,e:e.message}}if(!r.ok)alert(r.e);render()})}
  function sinCripto(){overlay('<div class="seg-card"><h2>Navegador no compatible</h2><p>Este navegador no permite el cifrado. Abre la app en Edge o Chrome actualizados.</p></div>')}
- Object.assign(Seg,{aviso,avisoLectura,aplicarRol,chip,vista,pintarLogin,sinCripto});
+ Object.assign(Seg,{aviso,avisoLectura,aplicarRol,chip,vista,pintarLogin,sinCripto,abrirCopia,pedirAdopcion});
 })();

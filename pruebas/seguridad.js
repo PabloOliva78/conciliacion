@@ -1,4 +1,4 @@
-﻿// Pruebas de usuarios, roles y cifrado (00-seguridad.js + 02-almacen.js). Solo datos INVENTADOS.
+// Pruebas de usuarios, roles y cifrado (00-seguridad.js + 02-almacen.js). Solo datos INVENTADOS.
 // Uso: node pruebas\seguridad.js
 const fs=require('fs'),path=require('path');
 const raiz=path.join(__dirname,'..');
@@ -115,7 +115,17 @@ const codigo=['js/00-seguridad.js','js/02-almacen.js'].map(f=>fs.readFileSync(pa
  prueba('el admin puede quitar un usuario',(await Seg.quitar(idB)).ok,true);
  prueba('quedan los usuarios esperados',JSON.parse(localStorage.getItem('conc_seg_usuarios')).map(u=>u.nombre).sort(),['Ana']);
 
- console.log(mal.length?mal.join('\n'):'');
+ // --- copia que se abre en otra instalación (mismo usuario y contraseña, pero otra clave de datos)
+ {const txt=await Seg.sellarTexto(JSON.stringify({emp:[1,2],aj:{}})),cop=JSON.parse(txt);prueba('copia: lleva los usuarios dentro',Array.isArray(cop.us)&&cop.us.length>0,true);
+  global.localStorage={_d:{},getItem(k){return this._d[k]??null},setItem(k,v){this._d[k]=String(v)},removeItem(k){delete this._d[k]}};
+  const B=await eval(`(async()=>{${codigo}
+   return{Seg,Almacen}})()`);await B.Seg.cargar();await B.Seg.crearAdmin('Ana','Clave-muy-segura-1');
+  let er=null;try{await B.Seg.abrirObj(cop)}catch(x){er=x}
+  prueba('copia: con otra clave no se abre y lo dice',[!!er,er&&er.otraClave],[true,true]);
+  prueba('copia: usuario o contraseña mal',(await B.Seg.adoptar(cop,'Ana','Clave-equivocada-9')).ok,false);
+  const r=await B.Seg.adoptar(cop,'ana','Clave-muy-segura-1');prueba('copia: con el usuario de origen se abre',[r.ok,r.datos&&r.datos.emp],[true,[1,2]]);
+  prueba('copia: después se puede leer otra vez con la nueva clave',JSON.stringify(await B.Seg.abrirObj(JSON.parse(await B.Seg.sellarTexto('{"x":1}')))),'{"x":1}');
+  prueba('copia antigua sin usuarios: mensaje claro',(await B.Seg.adoptar({conc_enc:1,iv:'',c:''},'Ana','x')).ok,false)} console.log(mal.length?mal.join('\n'):'');
  console.log(mal.length?'FALLAN '+mal.length+' prueba(s) de seguridad':'Todas las pruebas de seguridad pasan ('+ok+')');
  process.exit(mal.length?1:0);
 })().catch(e=>{console.log('ERROR',e.stack||e);process.exit(1)});
