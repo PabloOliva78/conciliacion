@@ -58,6 +58,6 @@ function vAnual(e,k){const y=presYear(e),D=raDatos(e,k,y),F=raFilas(D),tot=F.fin
  return ngTop(e,D.A.tit.split(' · ')[0].toUpperCase(),D.A.tit.split(' · ')[1])
   +'<div class="row" style="margin:0 18px 8px;gap:8px;flex-wrap:wrap"><span class="bd">Base de retenciones '+fmt(sumAnual(tot,'base'))+'</span><span class="bd g">Retenciones '+fmt(sumAnual(tot,'cuota'))+'</span><span class="bd">'+(D.usarNom?'Perceptores (sin nóminas) ':'Perceptores ')+nPer+'</span><span class="bd">'+D.m.filter(x=>x.n).length+' de '+D.ps.length+(trim?' trimestres':' meses')+' con datos</span></div>'
   +D.avisos.map(a=>ngNota('⚠ '+esc(a))).join('')
-  +ngCaja('Modelo '+k+' · '+y,tablaRes(cab,cuerpo))
+  +ngCaja('Modelo '+k+' · '+y,'<table class="res"><tr><th class="l" rowspan="2">Perceptor</th><th class="l" rowspan="2">NIF</th><th class="l" rowspan="2">Clave</th>'+cols.map(c=>'<th colspan="2" style="text-align:center">'+esc(c)+'</th>').join('')+'</tr><tr>'+cols.map(()=>'<th>Base</th><th>Retención</th>').join('')+'</tr>'+cuerpo+'</table>')
   +ngNota('Resumen del ejercicio '+(trim?'trimestre a trimestre':'mes a mes')+' y por perceptor, con los mismos datos que el modelo '+D.A.m+' de cada periodo. '+esc(D.A.nota))+'</div>'}
 INFO_V['180']=e=>vAnual(e,180);INFO_V['190']=e=>vAnual(e,190);INFO_V['193']=e=>vAnual(e,193);

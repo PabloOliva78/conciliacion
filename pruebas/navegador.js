@@ -100,7 +100,7 @@ prueba('centros de coste: se puede quitar',await nC(),cc0);
  await p.click('button[data-rcins="0|0|0"]');await p.waitForTimeout(250);prueba('columnas: insertar encima de C1 desplaza las referencias',await st(),[4,',A,B,F','C2-C3']);}
 // quitar un asiento del extracto
 {await p.evaluate(()=>{db.emp=[{id:'t',nombre:'P',libro:[],mayor:[{fecha:'15/01/2026',cuenta:'470.01',debe:3,haber:0,asiento:'A1',concepto:'uno'},{fecha:'16/01/2026',cuenta:'470.01',debe:0,haber:5,asiento:'A2',concepto:'dos'}],nom:{},cfg:{tipo:'gran',ctas:[{n:'470.01',nom:'HP',contra:'no',sel:true}]}}];db.sel='t';ui.mod='Cuentas contables';ui.tab=1;ui.per='';render()});await p.waitForTimeout(300);
- await p.click('#mn table.ext button[data-mrx="0"]');await p.waitForTimeout(300);
+ prueba('extracto: la columna de quitar asiento está oculta',await p.locator('#mn table.ext button[data-mrx="0"]').isVisible(),false);await p.dblclick('#mn table.ext td[data-sdo]');prueba('extracto: con doble clic en el saldo sale',await p.locator('#mn table.ext button[data-mrx="0"]').isVisible(),true);await p.click('#mn table.ext button[data-mrx="0"]');await p.waitForTimeout(300);
  prueba('extracto: se puede quitar un asiento',await p.evaluate(()=>db.emp[0].mayor.map(r=>r.asiento)),['A2']);}
 // pasar de una celda editada a otra con el ratón: la segunda no se pierde
 {await p.evaluate(()=>{db.emp=[{id:'t',nombre:'P',libro:[],mayor:[{fecha:'15/01/2026',cuenta:'470.01',debe:3,haber:0,asiento:'A1',concepto:'uno'},{fecha:'16/01/2026',cuenta:'470.01',debe:0,haber:5,asiento:'A2',concepto:'dos'}],nom:{},cfg:{tipo:'gran',ctas:[{n:'470.01',nom:'HP',contra:'no',sel:true}]}}];db.sel='t';ui.mod='Cuentas contables';ui.tab=1;ui.per='';render()});await p.waitForTimeout(300);
@@ -162,12 +162,12 @@ prueba('centros de coste: se puede quitar',await nC(),cc0);
   // conciliación SII: del importe al libro de IVA o al libro del SII y de vuelta
   await q.evaluate(()=>{const e=E(),L=n=>({libro:'R',fecha:'15/01/2026',factura:n,tercero:'CLIENTE '+n,nif:'B12345678',base:100,cuota:21,codigo:'R.NC.NR',asiento:'HER-'+n}),ix=n=>({fac:n,per:'2026-01',bk:{'T:21':[100,21]},clave:'01',cuadre:'Contrastada',fecha:'15/01/2026'});
    e.libro=[L('A/001'),L('A/002'),L('A/004')];e.sii={E:[ix('A/001'),Object.assign(ix('A/002'),{bk:{'T:21':[90,18.9]}}),ix('B/009')],R:[]};
-   e.siiL={E:{h:['Nº Serie Factura Emisor','Base Imponible'],r:['A/001','A/002','B/009'].map(n=>({p:'2026-01',v:[n,'100']}))}};ui.mod='Conciliaciones fiscales';ui.tab=4;render()});
+   e.siiL={E:{h:['Nº Serie Factura Emisor','Base Imponible'],r:['A/001','A/002','B/009'].map(n=>({p:'2026-01',v:[n,'100']}))}};ui.mod='Conciliaciones fiscales';ui.tab=NUEVOS['Conciliaciones fiscales'].t.indexOf('SII emitidas');render()});
   prueba('conc. SII: cada lista dice qué pasa y qué hacer',await q.evaluate(()=>{const x=[...document.querySelectorAll('.cf-sc td.l')].map(c=>c.textContent).join('|');return[/No está en el SII descargado/.test(x),/No está en el libro de emitidas/.test(x),/Importes distintos \(base 100,00 en el libro y 90,00 en el SII/.test(x)]}),[true,true,true]);
   await q.click('[data-nav="libro"][data-fac="A/004"]');await q.waitForTimeout(250);
   prueba('conc. SII: el importe lleva al libro de IVA con la factura filtrada y sale el aviso de volver',await q.evaluate(()=>[ui.mod,[...document.querySelectorAll('td[data-lb]')].filter(x=>/\|factura$/.test(x.dataset.lb)).map(x=>x.textContent).join(','),(document.getElementById('nav-vuelta')||{}).textContent||'']),['Libros IVA','A/004','← Volver a Conciliación SII emitidas✕']);
   await q.click('#navVolver');await q.waitForTimeout(250);
-  prueba('conc. SII: volver deja la conciliación como estaba, sin filtros en el libro y sin aviso',await q.evaluate(()=>[ui.mod,ui.tab,!!ui.flt,!!document.getElementById('nav-vuelta')]),['Conciliaciones fiscales',4,false,false]);
+  prueba('conc. SII: volver deja la conciliación como estaba, sin filtros en el libro y sin aviso',await q.evaluate(()=>[ui.mod,ui.tab,!!ui.flt,!!document.getElementById('nav-vuelta')]),['Conciliaciones fiscales',5,false,false]);
   await q.click('[data-nav="sii"][data-fac="B/009"]');await q.waitForTimeout(250);
   prueba('conc. SII: la factura solo del SII lleva al libro del SII filtrado',await q.evaluate(()=>[ui.mod,[...document.querySelectorAll('td[data-sl]')].map(x=>x.textContent).join(',')]),['Libros agregados SII','B/009,100,00']);
   await q.click('#navVolver');await q.waitForTimeout(250);

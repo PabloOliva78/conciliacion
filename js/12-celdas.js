@@ -55,4 +55,11 @@ document.addEventListener('focusout',ev=>{const t=ev.target,k=celdaDe(t),e=k&&E(
  if(k==='sl')return editarSii(t,e);
  const a=t.dataset[k].split('|'),d=CELDAS[k],v=t.textContent.trim(),n=num(v);
  guardarCelda(e,d.ruta(a),v===''||v==='—'?null:d.ent&&d.ent(a)?Math.round(n):Math.round(n*100)/100);save();render()});
+document.addEventListener('change',ev=>{const s=ev.target;if(!s||!s.matches||!s.matches('select[data-exen]'))return;const e=E(),r=e&&e.libro&&e.libro[+s.dataset.exen];if(!r)return;
+ const auto=Math.abs(num(r.cuota))>0.004?'':exenDe(r.codigo);if(s.value==='__auto'||s.value===auto)delete r.exenc;else r.exenc=s.value;save();render()});
+/* extracto de cuentas: la columna de quitar asiento está oculta; sale al pinchar dos veces el saldo y se oculta al salir de ella */
+const ocultaX=()=>document.querySelectorAll('table.ext:not(.xoc)').forEach(t=>t.classList.add('xoc'));
+document.addEventListener('dblclick',ev=>{const td=ev.target.closest&&ev.target.closest('td[data-sdo]'),t=td&&td.closest('table.ext');if(t)t.classList.remove('xoc')});
+document.addEventListener('mouseout',ev=>{const a=ev.target.closest&&ev.target.closest('td.c-x');if(!a)return;const n=ev.relatedTarget;if(n&&n.closest&&n.closest('td.c-x'))return;ocultaX()});
+document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('td.c-x,td[data-sdo]'))return;ocultaX()});
 document.addEventListener('focusout',()=>{if(ui.__rt){ui.__rt=0;ui.focoLb=null}});

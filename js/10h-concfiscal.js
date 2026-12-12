@@ -47,7 +47,7 @@ function cfSiiDatos(e,t,y,p){const old=ui.per;let R;try{ui.per=p||null;R=cruzar(
   cods:Object.values(cods).map(x=>({...x,db:ngR(x.bc-x.bs),dc:ngR(x.cc-x.cs)})).filter(x=>Math.abs(x.db)>=.005||Math.abs(x.dc)>=.005).sort((a,b)=>Math.abs(b.dc)+Math.abs(b.db)-Math.abs(a.dc)-Math.abs(a.db))}}
 function vConcSii(e,t){const y=presYear(e),ps=['',...perList(e,y)],p=ui.ngPerS&&ps.includes(ui.ngPerS)?ui.ngPerS:'',D=cfSiiDatos(e,t,y,p),em=t==='E',tit=em?'EMITIDAS':'RECIBIDAS';
  const dB=ngR(D.LT[0]-D.ST[0]),dQ=ngR(D.LT[1]-D.ST[1]),hay=D.nL||D.nS,ok=hay&&!cfTol(dB)&&!cfTol(dQ)&&!D.A.length&&!D.B.length&&!D.C.length;
- const sel='<select id="ngPerS"><option value="">Todo el ejercicio</option>'+ps.slice(1).map(q=>'<option value="'+q+'"'+(q===p?' selected':'')+'>'+perName(q)+'</option>').join('')+'</select>';
+ const ys=[...new Set([y-1,y,y+1,...meses(e).map(q=>+String(q).slice(0,4)).filter(Boolean)])].sort(),sel='<label><b>Ejercicio</b> <select id="ngEje">'+ys.map(a=>'<option'+(a===y?' selected':'')+'>'+a+'</option>').join('')+'</select></label> <label><b>Periodo</b> <select id="ngPerS"><option value="">Todo el ejercicio</option>'+ps.slice(1).map(q=>'<option value="'+q+'"'+(q===p?' selected':'')+'>'+perName(q)+'</option>').join('')+'</select></label>';
  const orig='Conciliación SII '+(em?'emitidas':'recibidas'),lkL=(r,txt)=>navLink('libro',t,r.l.fac,orig,txt),lkS=(r,txt)=>navLink('sii',t,r.s.fac,orig,txt);
   const fdm=f=>String(f||'');
   const motivo=(r,k)=>{
@@ -82,7 +82,7 @@ function vConcSii(e,t){const y=presYear(e),ps=['',...perList(e,y)],p=ui.ngPerS&&
    +ngCaja('Total '+(p?perName(p):'del ejercicio '+y),'<div style="display:flex;gap:8px;align-items:center;margin:2px 0 8px">'+cfEstado(hay,ok)+sel+'</div>'+(hay?resumen:'<div class="mut">Falta cargar el libro de IVA y/o el CSV del SII ('+(em?'emitidas':'recibidas')+') de '+y+'.</div>'),'flex:0 1 auto')
    +(hay?ngCaja('Descuadre por código de impuesto',porCod,'flex:0 1 auto'):'')+'</div>'
    +(hay?'<div style="display:flex;flex-wrap:wrap;align-items:flex-start">'+ngCaja('A · Contabilizadas que no están en el SII ('+D.A.length+')',sc(A),'flex:0 1 auto')+ngCaja('B · Declaradas en el SII que no están contabilizadas ('+D.B.length+')',sc(B),'flex:0 1 auto')+ngCaja('C · En ambos con importes o clasificación distintos ('+D.C.length+')',sc(C),'flex:1 1 440px')+'</div>':'')+'</div>'}
-Acc.on('change',ev=>{const t=ev.target;if(t&&t.id==='ngPerS'){ui.ngPerS=t.value;render()}if(t&&t.id==='ngMes'){ui.ngMes=t.value;render()}if(t&&t.id==='ngVer'){ui.ngVer=t.value;render()}});
+Acc.on('change',ev=>{const t=ev.target;if(t&&t.id==='ngPerS'){ui.ngPerS=t.value;render()}if(t&&t.id==='ngEje'){ui.eje=t.value;ui.ngPerS='';render()}if(t&&t.id==='ngMes'){ui.ngMes=t.value;render()}if(t&&t.id==='ngVer'){ui.ngVer=t.value;render()}});
 
 /* plazo de envío al SII: 4 días naturales desde la fecha de la factura (emitidas) o de su contabilización (recibidas) */
 const CF_DIAS=4;
