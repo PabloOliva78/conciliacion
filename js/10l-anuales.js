@@ -32,13 +32,13 @@ function raFilas(D){const k=D.k,F=[],sumL=ls=>({base:ngR(ls.reduce((s,l)=>s+l.ba
  D.grupos.forEach(g=>{F.push({sec:g.tit});g.codes.forEach(([cod,tipo,clave])=>{
   if(cod==='I.NM'&&D.usarNom){F.push({txt:'Nóminas de la gestoría',cab:true});F.push({txt:'Total devengado e IRPF (pestaña Nóminas)',nif:'',clave,g:nomV});F.push({txt:'Total rendimientos del trabajo',sub:true,g:nomV});return}
   const ls=D.todas.filter(l=>l.codigo===cod),pers=[...new Map(ls.map(l=>[l.nif||'(sin NIF) '+l.tercero,l.tercero])).entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1])));
-  F.push({txt:cod+(tipo!==null?' · '+tipo+' %':''),cab:true});
+  if(k!==180)F.push({txt:cod+(tipo!==null?' · '+tipo+' %':''),cab:true});
   pers.forEach(([nif,nom])=>{const dePer=l=>l.codigo===cod&&(l.nif||'(sin NIF) '+l.tercero)===nif;
    if(k===180){const inms=[...new Map(ls.filter(dePer).map(l=>{const i=raInmueble(l);return[i?i.ref:'',i]})).entries()].sort((a,b)=>a[0].localeCompare(b[0]));
     inms.forEach(([ref,i])=>F.push({txt:nom+' · '+(i?i.nom+' · Ref. catastral '+ref:'inmueble sin identificar'),nif,clave,g:x=>sumL(x.L.filter(l=>dePer(l)&&((raInmueble(l)||{}).ref||'')===ref))}));return}
    F.push({txt:nom,nif,clave,g:x=>sumL(x.L.filter(dePer))})});
   if(!pers.length)F.push({txt:'(sin perceptores en el ejercicio)',vacia:true,g:()=>({base:0,cuota:0})});
-  F.push({txt:'Total '+cod,sub:true,g:x=>sumL(x.L.filter(l=>l.codigo===cod))})})});
+  if(k!==180)F.push({txt:'Total '+cod,sub:true,g:x=>sumL(x.L.filter(l=>l.codigo===cod))})})});
  F.push({txt:'TOTAL MODELO '+k,verde:true,g:x=>{if(!D.usarNom)return sumL(x.L);const s=sumL(x.L.filter(l=>l.codigo!=='I.NM')),v=nomV(x);return{base:ngR(s.base+v.base),cuota:ngR(s.cuota+v.cuota)}}});
  const sinNom=l=>!D.usarNom||l.codigo!=='I.NM';
  F.push({txt:D.usarNom?'Nº de perceptores (sin contar los trabajadores de nóminas)':'Nº de perceptores',cnt:true,g:x=>({base:new Set(x.L.filter(sinNom).map(l=>l.nif||l.tercero)).size,cuota:null}),anualN:new Set(D.todas.filter(sinNom).map(l=>l.nif||l.tercero)).size});
@@ -54,7 +54,7 @@ function vAnual(e,k){const y=presYear(e),D=raDatos(e,k,y),F=raFilas(D),tot=F.fin
   const vals=D.ps.map((_,i)=>D.m[i].n?r.g(D.m[i]):null);let tb=0,tc=0;vals.forEach(v=>{if(v){tb+=v.base||0;tc+=v.cuota||0}});
   const celdas=vals.map(v=>v===null?'<td>-</td><td>-</td>':'<td>'+(v.base===null?'':r.cnt?(v.base?v.base:'-'):num0(v.base))+'</td><td>'+(v.cuota===null?'':num0(v.cuota))+'</td>').join('');
   const soloCuota=vals.every(v=>!v||v.base===null),ano='<td>'+(r.cmp?'':r.cnt?(nPer??'-'):soloCuota?'':num0(ngR(tb)))+'</td><td>'+(r.cnt?'':num0(ngR(tc)))+'</td>';
-  return '<tr'+(r.verde||r.sub?' class="tt"':'')+'><td class="l">'+esc(r.txt)+'</td><td class="l">'+esc(r.nif||'')+'</td><td class="l">'+esc(r.clave||'')+'</td>'+celdas+ano+'</tr>'}).join('');
+  const vd=r.verde?' style="background:#e4f5ec;border-top:2px solid #188038;border-bottom:2px solid #188038;font-weight:700"':'';return '<tr'+(r.verde||r.sub?' class="tt"':'')+'><td class="l"'+vd+'>'+esc(r.txt)+'</td><td class="l"'+vd+'>'+esc(r.nif||'')+'</td><td class="l"'+vd+'>'+esc(r.clave||'')+'</td>'+(r.verde?(celdas+ano).replace(/<td>/g,'<td'+vd+'>'):celdas+ano)+'</tr>'}).join('');
  return ngTop(e,D.A.tit.split(' · ')[0].toUpperCase(),D.A.tit.split(' · ')[1])
   +'<div class="row" style="margin:0 18px 8px;gap:8px;flex-wrap:wrap"><span class="bd">Base de retenciones '+fmt(sumAnual(tot,'base'))+'</span><span class="bd g">Retenciones '+fmt(sumAnual(tot,'cuota'))+'</span><span class="bd">'+(D.usarNom?'Perceptores (sin nóminas) ':'Perceptores ')+nPer+'</span><span class="bd">'+D.m.filter(x=>x.n).length+' de '+D.ps.length+(trim?' trimestres':' meses')+' con datos</span></div>'
   +D.avisos.map(a=>ngNota('⚠ '+esc(a))).join('')
