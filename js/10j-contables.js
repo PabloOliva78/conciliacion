@@ -1,5 +1,5 @@
 /* ===== Conciliaciones contables (copiadas de ContaGestión): cuentas 472/477 frente a los libros de IVA, cruce de facturas del grupo y espejo del grupo ===== */
-const CC_M=0.02+1e-9,CC_RET=/^(R\.)?I\./,CC_APER=/^(C\d{4}|C-?\d{2}\b|CIERRE|APERTURA)/i;
+const CC_M=1+1e-9,CC_RET=/^(R\.)?I\./,CC_APER=/^(C\d{4}|C-?\d{2}\b|CIERRE|APERTURA)/i;
 const ccIso=f=>{const s=fes(f);return/^\d{2}\/\d{2}\/\d{4}$/.test(s)?s.split('/').reverse().join('-'):''};
 const ccDig=c=>{const d=String(c??'').replace(/\D/g,'');return d.length&&d.length<9?d.padEnd(9,'0'):d};
 /* el asiento se compara por su número final, sin sigla ni prefijos («MAX-110005056» = «110005056») */

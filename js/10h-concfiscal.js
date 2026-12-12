@@ -1,5 +1,5 @@
 /* ===== Conciliaciones fiscales (copiadas de ContaGestión): 111, 115, 123, 303 y SII frente a la contabilidad, y plazo de envío al SII ===== */
-const cfTol=d=>d!=null&&Math.abs(d)>db.aj.tol;
+const cfTol=d=>fuera(d);
 /* celda de diferencia: verde si cuadra, ámbar si el mes no cuadra pero el total del ejercicio sí (se compensa en otro mes), rojo si difiere */
 function cfDif(d,totalOk){const ok=!cfTol(d);return '<td class="'+(ok?'gn':totalOk?'':'rd')+'"'+(!ok&&totalOk?' style="font-weight:700;color:#8a5a00;background:#fff3cd" title="Se compensa con otro mes: el total del ejercicio cuadra"':' style="font-weight:700"')+'>'+(Math.abs(d)<.005?'0,00':fmt(d))+'</td>'}
 const cfEstado=(hay,ok)=>!hay?'':'<span class="bd '+(ok?'g':'r')+'" style="margin-left:auto">'+(ok?'Cuadra':'Difiere')+'</span>';
