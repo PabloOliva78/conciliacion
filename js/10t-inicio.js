@@ -60,10 +60,11 @@ function vInicio(e){const y=presYear(e),ps=perList(e,y),p=iniPer(e,y),per=perNam
   ctas=L.length?iniGrid(L.map(a=>{let d;try{d=ctaCalc(e,a)}catch(x){return''}const es=estadoConc(d.dif,a.contra==='no'),col=es[0]==='ok'?'v':es[0]==='dif'?'r':es[0]==='no'?'z':'a';
    return iniCard('Cuentas contables|0',a.n+' · '+(a.nom||''),iniV(iniG(d.sc))+iniS(d.of==null?'Impuesto: –':'Impuesto '+iniG(d.of))+iniS(es[0]==='ok'?iniOk():es[0]==='dif'?iniKo('Dif. '+iniG(d.dif)):es[0]==='no'?iniNd('No concilia'):iniNd('Pendiente')),col)}).join('')):'<div class="mut">Elige las cuentas a conciliar en Empresas → Configurar.</div>'}
  finally{ui.per=old}
- /* conciliación de la Seguridad Social (cuenta 4760) con lo que dice Cuentas contables */
- {const a=(cfg.ctas||[]).find(x=>x.sel!==false&&/^4760/.test(String(x.n||'')));let st=iniNd('Sin cuenta 4760 configurada'),col='z',det='';
-  if(a){try{ui.per=p;const d=ctaCalc(e,a),es=estadoConc(d.dif,a.contra==='no');st=es[0]==='ok'?iniOk():es[0]==='dif'?iniKo():iniNd();col=es[0]==='ok'?'v':es[0]==='dif'?'r':'z';if(es[0]==='dif')det=iniS('Diferencia: '+iniG(d.dif)+' €')}catch(x){}finally{ui.per=old}}
-  conc.push(iniCard('Cuentas contables|0','Conciliación Seguridad Social',iniS(st)+det,col))}
+ /* conciliación laboral (Seguridad Social: RLC, nóminas, IT, bonificaciones y exonerados) del periodo */
+ {let st=iniNd('Sin datos'),col='z',det='';
+  try{const mm=/^(\d{4})-(\d{2})$/.test(p)?[p.slice(5)]:/^\d{4}-T\d$/.test(p)?[1,2,3].map(i=>String((+p.slice(6)-1)*3+i).padStart(2,'0')):[],F=labDatos(e,y).filas.filter(f=>mm.includes(f.mm)&&f.dif!==null);
+   if(F.length){const mal=F.filter(f=>!f.ok);st=mal.length?iniKo():iniOk();col=mal.length?'r':'v';if(mal.length)det=iniS('Diferencia: '+iniG(ngR(mal.reduce((s,f)=>s+f.dif,0)))+' €')}}catch(x){}
+  conc.push(iniCard('Conciliación laboral|0','Conciliación laboral',iniS(st)+det,col))}
   /* conciliación 349 frente a Intrastat del periodo */
   {let st=iniNd(),col='z',det='';
    try{const D=it349Datos(e,y,p);if(D&&D.hay){const mal=[];if(D.dE>D.tol)mal.push('expediciones: Intrastat supera al 349 en '+iniG(D.dE));if(D.dI>D.tol)mal.push('introducciones: Intrastat supera al 349 en '+iniG(D.dI));st=mal.length?iniKo():iniOk();col=mal.length?'r':'v';det=mal.map(x=>iniS(esc(x))).join('')}}catch(x){}
