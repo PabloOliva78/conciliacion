@@ -188,7 +188,7 @@ prueba('A22: solo ventas fuera de España, kg e importe',[R.ventas.length,R.vent
   prueba('fmt y mes con cache',[fmt(1234567.5),fmt(-0.001),mes('15/03/2026'),mes('15/03/2026'),mes('2026-04-02')],['1.234.567,50','0,00','2026-03','2026-03','2026-04']);}
 }
 prueba('asientos laborales: cada línea propuesta sale de la tabla LAB_CUENTAS',(()=>{const f={dif:-100,p:10,dsn:500,cur:30,curF:20,curC:10,ex:20,it:10};return labAsientosMes(f,'476.1').map(x=>x.c)})(),['476.1',LAB_CUENTAS.bonif.c,LAB_CUENTAS.contr.c,LAB_CUENTAS.exon.c,LAB_CUENTAS.it.c,LAB_CUENTAS.ajuste.c]);
-prueba('asientos laborales: la nota se arma con la misma tabla',labNotaCuentas(),'Los cursos FUNDAE van a la 740.1; las bonificaciones de contratos, los exonerados, la IT y el ajuste residual (Dif. RLC − SS) van a la 640.1.');
+prueba('asientos laborales: la nota se arma con la misma tabla',labNotaCuentas(),'Los cursos FUNDAE van a la 740.1; las bonificaciones de contratos, la IT y el ajuste residual (Dif. RLC − SS) van a la 640.1; los exonerados van a la 642.1.');
 prueba('códigos de impuesto: toda clase solo lista códigos que existen en CODES',Object.keys(CLASES_COD).flatMap(k=>CLASES_COD[k].filter(c=>!CodigoImp.existe(c)).map(c=>k+':'+c)),[]);
 prueba('códigos de impuesto: ninguna clase repite un código',Object.keys(CLASES_COD).filter(k=>new Set(CLASES_COD[k]).size!==CLASES_COD[k].length),[]);
 prueba('códigos de impuesto: todo autorrepercutido o servicio intracomunitario de repercutidos tiene signo de autorrepercutido',Object.keys(CODES).filter(c=>CODES[c].l==='R'&&(CODES[c].g==='Autorrepercutido'||CODES[c].g==='Servicios intracomunitarios'&&CODES[c].t>0)&&!CodigoImp.es('autorrepR',c)),[]);
