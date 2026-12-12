@@ -133,3 +133,6 @@ Acc.on('dragover',ev=>{const z=ev.target.closest&&ev.target.closest('#cenDrop');
 Acc.on('dragleave',ev=>{const z=ev.target.closest&&ev.target.closest('#cenDrop');if(z)z.classList.remove('over')});
 Acc.on('drop',ev=>{const z=ev.target.closest&&ev.target.closest('#cenDrop');if(!z)return;ev.preventDefault();z.classList.remove('over');if(ev.dataTransfer.files.length)cenAviso(cargarCenso([...ev.dataTransfer.files]))});
 MODS.Empresas.t.push('Datos censales');
+
+/* Módulo Registro Mercantil (vacío por ahora; se elige con el selector de módulo de la barra superior) */
+nuevoMod('Registro Mercantil',['Inicio'],()=>'<div class="card" style="border:2px solid #1a73e8;background:#e8f0fe;border-radius:16px;padding:18px">Módulo Registro Mercantil: todavía sin contenido.</div>');
