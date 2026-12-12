@@ -42,13 +42,13 @@ function vInicio(e){const y=presYear(e),ps=perList(e,y),p=iniPer(e,y),per=perNam
   return iniCard((INI_IR[m]||['Autoliquidaciones',0]).join('|'),tit,iniV(iniG(c!=null?c:pr))+(est?iniS(est):'')+iniS(cu),col)}).join('');
  /* 2) conciliaciones */
  const conc=[];
- ['111','115','123'].forEach(m=>{if(!ms.includes(m))return;let st=iniNd(),col='z',dif='';
+ ['111','115','123'].forEach(m=>{if(!ms.includes(m)&&m!=='123')return;let st=iniNd(),col='z',dif='';
   try{const f=cfRetDatos(e,m,y).filas.find(x=>x.p===p);if(f&&f.hayP){const ds=f.c.map((c,j)=>ngR(c-f.k[j])),mal=ds.some(d=>cfTol(d));st=mal?iniKo():iniOk();col=mal?'r':'v';if(mal)dif=iniS('Diferencia mayor: '+iniG(ds.reduce((a,d)=>Math.abs(d)>Math.abs(a)?d:a,0))+' €')}}catch(x){}
   conc.push(iniCard('Conciliaciones fiscales|'+['111','115','123'].indexOf(m),'Conciliación '+m,iniS(st)+dif,col))});
  {let st=iniNd(),col='z',det='';
   try{const D=cf303(e,y);let mal=[],hay=false;['E','R'].forEach(t=>{const f=D[t].find(x=>x.p===p);if(!f)return;if(f.s[0]||f.s[1]||f.k[0]||f.k[1])hay=true;const d=[ngR(f.s[0]-f.k[0]),ngR(f.s[1]-f.k[1])];if(d.some(v=>cfTol(v)))mal.push((t==='E'?'emitidas':'recibidas')+' SII−libro '+iniG(d[1]))});
    if(hay){st=mal.length?iniKo():iniOk();col=mal.length?'r':'v';det=mal.map(x=>iniS(esc(x))).join('')}}catch(x){}
-  conc.push(iniCard('Conciliaciones fiscales|3','Conciliación 303',iniS(st)+det,col))}
+  conc.push(iniCard('Conciliaciones fiscales|'+NUEVOS['Conciliaciones fiscales'].t.indexOf('303'),'Conciliación 303',iniS(st)+det,col))}
   /* conciliación SII: facturas emitidas y recibidas cruzadas una a una con el libro (pestañas «SII emitidas» y «SII recibidas») */
   {let st=iniNd(),col='z',det='';
    try{let hay=false;const mal=[];[['E','emitidas'],['R','recibidas']].forEach(([t,n])=>{const D=cfSiiDatos(e,t,y,p);if(D.nL||D.nS)hay=true;const dB=ngR(D.LT[0]-D.ST[0]),dQ=ngR(D.LT[1]-D.ST[1]),k=[];if(cfTol(dB)||cfTol(dQ))k.push('cuota SII−libro '+iniG(ngR(D.ST[1]-D.LT[1])));if(D.A.length)k.push(D.A.length+' solo en libro');if(D.B.length)k.push(D.B.length+' solo en SII');if(D.C.length)k.push(D.C.length+' con importe distinto');if(k.length)mal.push(n+': '+k.join(' · '))});
@@ -60,6 +60,11 @@ function vInicio(e){const y=presYear(e),ps=perList(e,y),p=iniPer(e,y),per=perNam
   ctas=L.length?iniGrid(L.map(a=>{let d;try{d=ctaCalc(e,a)}catch(x){return''}const es=estadoConc(d.dif,a.contra==='no'),col=es[0]==='ok'?'v':es[0]==='dif'?'r':es[0]==='no'?'z':'a';
    return iniCard('Cuentas contables|0',a.n+' · '+(a.nom||''),iniV(iniG(d.sc))+iniS(d.of==null?'Impuesto: –':'Impuesto '+iniG(d.of))+iniS(es[0]==='ok'?iniOk():es[0]==='dif'?iniKo('Dif. '+iniG(d.dif)):es[0]==='no'?iniNd('No concilia'):iniNd('Pendiente')),col)}).join('')):'<div class="mut">Elige las cuentas a conciliar en Empresas → Configurar.</div>'}
  finally{ui.per=old}
+ /* conciliación 202: el pago fraccionado del periodo (abril, octubre y diciembre) frente a la cuenta de pagos a cuenta */
+ {let st=iniNd('No toca en este periodo'),col='z',det='';
+  try{const mm=/^(\d{4})-(\d{2})$/.test(p)?[p.slice(5)]:/^\d{4}-T\d$/.test(p)?[1,2,3].map(i=>String((+p.slice(6)-1)*3+i).padStart(2,'0')):[],f=cf202Datos(e,y).filas.find(f=>mm.includes(f.ym.slice(5)));
+   if(f&&(f.hayP||f.hayK)){const d=ngR(f.c-f.k),mal=cfTol(d);st=mal?iniKo():iniOk();col=mal?'r':'v';if(mal)det=iniS('Diferencia: '+iniG(d)+' €')}else if(f)st=iniNd('Sin datos')}catch(x){}
+  conc.push(iniCard('Conciliaciones fiscales|'+NUEVOS['Conciliaciones fiscales'].t.indexOf('202'),'Conciliación 202',iniS(st)+det,col))}
  /* conciliación laboral (Seguridad Social: RLC, nóminas, IT, bonificaciones y exonerados) del periodo */
  {let st=iniNd('Sin datos'),col='z',det='';
   try{const mm=/^(\d{4})-(\d{2})$/.test(p)?[p.slice(5)]:/^\d{4}-T\d$/.test(p)?[1,2,3].map(i=>String((+p.slice(6)-1)*3+i).padStart(2,'0')):[],F=labDatos(e,y).filas.filter(f=>mm.includes(f.mm)&&f.dif!==null);

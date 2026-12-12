@@ -22,6 +22,20 @@ function vConcRet(e,m){const y=presYear(e),D=cfRetDatos(e,m,y),
   +ngNota('Compara lo declarado en el modelo '+m+' (Presentados) con la contabilidad: '+fuente+'. Cuadra por el total del ejercicio dentro de la tolerancia de Ajustes; en ámbar, diferencias de un mes que se compensan en otro.')
   +ngCaja('Modelo '+m+' frente a contabilidad · '+y+'<span style="float:right">'+cfEstado(D.hay,D.ok)+'</span>',D.hay?tablaRes(cab,filas):'<div class="mut">Sin datos: no hay importes presentados ni contabilidad de retenciones en '+y+'.</div>')+'</div>'}
 
+/* 202: pagos fraccionados presentados frente al cargo en la cuenta contable de pagos a cuenta (cuentas con operación «Modelo 202» en Empresas → Configurar) */
+const CF202_M={'1P':'04','2P':'10','3P':'12'};
+function cf202Datos(e,y){const ctas=((e.cfg&&e.cfg.ctas)||[]).filter(a=>a.sel!==false&&a.contra==='m202'),dig=l=>String(l.cuenta||'').replace(/\D/g,'');
+ const cont=ym=>ngR((e.mayor||[]).filter(l=>String(mes(l.fecha)).slice(0,7)===ym&&ctas.some(a=>casaCta583(a.n,dig(l)))).reduce((s,l)=>s+(+l.debe||0)-(+l.haber||0),0));
+ const filas=['1P','2P','3P'].map(q=>{const ym=y+'-'+CF202_M[q],c=presV(e,'202',y+'-'+q,'res'),k=cont(ym);return{q,ym,c:c==null?0:c,k,hayP:c!=null,hayK:Math.abs(k)>.004}}),
+  T={c:ngR(filas.reduce((s,f)=>s+f.c,0)),k:ngR(filas.reduce((s,f)=>s+f.k,0))},hay=ctas.length>0&&filas.some(f=>f.hayP||f.hayK);
+ return{ctas,filas,T,hay,ok:hay&&!cfTol(ngR(T.c-T.k))}}
+function vConc202(e){const y=presYear(e),D=cf202Datos(e,y),NM={'1P':'1P · abril','2P':'2P · octubre','3P':'3P · diciembre'};
+ const fila=(l,c,k,tot,totOk)=>{const d=ngR(c-k);return '<tr'+(tot?' class="tt"':'')+'><td class="l">'+l+'</td><td>'+fmt(c)+'</td><td>'+fmt(k)+'</td>'+cfDif(d,totOk)+'</tr>'},totOk=!cfTol(ngR(D.T.c-D.T.k));
+ return ngTop(e,'CONCILIACIÓN · MODELO 202','Pagos fraccionados presentados frente a la contabilidad')
+  +ngNota('Compara lo presentado del 202 (Presentados) con lo cargado en la cuenta de pagos a cuenta del impuesto de sociedades (la que tenga la operación «Modelo 202» en Empresas → Configurar), en el mes del pago: abril, octubre y diciembre. Cuadra por el total del ejercicio dentro del margen; en ámbar, un pago que se compensa con otro.')
+  +(D.ctas.length?'':ngNota('⚠ No hay ninguna cuenta con la operación «Modelo 202»: añádela en Empresas → Configurar.',1))
+  +ngCaja('Modelo 202 frente a contabilidad · '+y+'<span style="float:right">'+cfEstado(D.hay,D.ok)+'</span>',D.hay?tablaRes([['Pago','l'],'Mod. 202 presentado','Contabilidad (cargo del mes)','Diferencia'],D.filas.map(f=>fila(NM[f.q],f.c,f.k,0,totOk)).join('')+fila('TOTAL',D.T.c,D.T.k,1,totOk)):'<div class="mut">Sin datos: no hay 202 presentado ni cargos en la cuenta de pagos a cuenta de '+y+'.</div>')+'</div>'}
+
 /* 303: SII frente a libros, periodo a periodo (emitidas y recibidas) */
 function cfSumBk(M){let b=0,q=0;for(const x of Object.values(M))for(const v of Object.values(x.bk)){b+=v[0];q+=v[1]}return[ngR(b),ngR(q)]}
 function cfSumSii(L,p){let b=0,q=0;for(const s of L)if(perK(s.per)===p)for(const v of Object.values(s.bk)){b+=v[0];q+=v[1]}return[ngR(b),ngR(q)]}

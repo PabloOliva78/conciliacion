@@ -225,7 +225,7 @@ function vA22(e){const d=a22D(e),y=presYear(e),R=a22Calc(d),C=R.C,k3=v=>(+v).toL
   +ngCaja('Solicitudes de devolución · '+y,sol)+ngCaja('A22 desde el Excel del ERP · plástico de compras nacionales vendido a clientes fuera de España',erp)+'</div>'}
 INFO_V['Intrastat']=vIntra;INFO_V['A22']=vA22;
 MODS.Informativas.t=['180','190','193','232','Intrastat','A22'];
-{const nf=NUEVOS['Conciliaciones fiscales'],v0=nf.v,ORIG=nf.t.slice();nf.t.splice(nf.t.indexOf('303')+1,0,'349');nf.v=(e,t)=>nf.t[t]==='349'?vIntraConc(e):v0(e,ORIG.indexOf(nf.t[t]))}
+{const nf=NUEVOS['Conciliaciones fiscales'],v0=nf.v,ORIG=nf.t.slice();nf.t.splice(nf.t.indexOf('303')+1,0,'349');nf.t.splice(nf.t.indexOf('123')+1,0,'202');nf.v=(e,t)=>nf.t[t]==='349'?vIntraConc(e):nf.t[t]==='202'?vConc202(e):v0(e,ORIG.indexOf(nf.t[t]))}
 /* ---------- eventos ---------- */
 Acc.on('change',ev=>{const t=ev.target;if(!t)return;
  if(t.id==='itFile'&&t.files&&t.files.length){const f=[...t.files];t.value='';itAviso(itCargar(f));return}

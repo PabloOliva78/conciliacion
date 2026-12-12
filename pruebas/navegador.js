@@ -167,7 +167,7 @@ prueba('centros de coste: se puede quitar',await nC(),cc0);
   await q.click('[data-nav="libro"][data-fac="A/004"]');await q.waitForTimeout(250);
   prueba('conc. SII: el importe lleva al libro de IVA con la factura filtrada y sale el aviso de volver',await q.evaluate(()=>[ui.mod,[...document.querySelectorAll('td[data-lb]')].filter(x=>/\|factura$/.test(x.dataset.lb)).map(x=>x.textContent).join(','),(document.getElementById('nav-vuelta')||{}).textContent||'']),['Libros IVA','A/004','← Volver a Conciliación SII emitidas✕']);
   await q.click('#navVolver');await q.waitForTimeout(250);
-  prueba('conc. SII: volver deja la conciliación como estaba, sin filtros en el libro y sin aviso',await q.evaluate(()=>[ui.mod,ui.tab,!!ui.flt,!!document.getElementById('nav-vuelta')]),['Conciliaciones fiscales',5,false,false]);
+  prueba('conc. SII: volver deja la conciliación como estaba, sin filtros en el libro y sin aviso',await q.evaluate(()=>[ui.mod,ui.tab,!!ui.flt,!!document.getElementById('nav-vuelta')]),['Conciliaciones fiscales',6,false,false]);
   await q.click('[data-nav="sii"][data-fac="B/009"]');await q.waitForTimeout(250);
   prueba('conc. SII: la factura solo del SII lleva al libro del SII filtrado',await q.evaluate(()=>[ui.mod,[...document.querySelectorAll('td[data-sl]')].map(x=>x.textContent).join(',')]),['Libros agregados SII','B/009,100,00']);
   await q.click('#navVolver');await q.waitForTimeout(250);
