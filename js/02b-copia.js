@@ -12,13 +12,15 @@ const Copia=(()=>{
  const perm=async pedir=>{if(!h)return false;const o={mode:'readwrite'};let p=await h.queryPermission(o);if(p!=='granted'&&pedir)p=await h.requestPermission(o);return p==='granted'};
  const hora=()=>new Date().toTimeString().slice(0,5);
  const BKX='<button id="bkE">Exportar copia</button><label class="bkl">Restaurar copia<input type="file" id="bkI" accept=".json" hidden></label>';
- const html=()=>html0().replace(/<\/div>$/,BKX+'</div>');
+ /* menú lateral: solo el estado; los botones están en Empresas › Copia de seguridad */
+ const html=()=>html0().replace(/<button[^>]*>.*?<\/button>/g,'').replace('id="copiaBox"></div>','id="copiaBox">Copia en carpeta sin activar</div>');
+ const panel=()=>'<div class="copia cp" id="copiaPanel">'+html0().replace(/^<div[^>]*>/,'').replace(/<\/div>$/,'')+BKX+'</div>';
  const html0=()=>{
   if(dest()==='servidor')return'<div class="copia" id="copiaBox">'+(errS?'<span>✖ El servidor no responde</span><button id="copiaReint">Reintentar</button>':'<span>✔ Copia en el servidor'+(ult?' · '+ult:'')+'</span>')+'</div>';
   if(!ok)return'<div class="copia" id="copiaBox">Copia en carpeta: abre la app en Edge o Chrome</div>';
   const m={sin:'<button id="copiaBtn">Activar copia en carpeta</button>',permiso:'<button id="copiaBtn">Reactivar copia en carpeta</button>',activa:'<span>✔ Copia en carpeta activa'+(ult?' · '+ult:'')+'</span><button id="copiaCambia">Cambiar carpeta</button>'};
   return'<div class="copia" id="copiaBox">'+m[est]+'</div>'};
- const pintar=()=>{if(typeof document==='undefined')return;const b=document.getElementById('copiaBox');if(b)b.outerHTML=html()};
+ const pintar=()=>{if(typeof document==='undefined')return;const b=document.getElementById('copiaBox');if(b)b.outerHTML=html();const q=document.getElementById('copiaPanel');if(q)q.outerHTML=panel()};
  async function recuperar(o){
   if(o&&Array.isArray(o.emp)&&o.emp.length&&confirm('La copia tiene '+o.emp.length+' empresas y la app está vacía. ¿Recuperarla?')){db=o;if(!db.emp.some(e=>e.id===db.sel))db.sel=db.emp[0].id;save();render()}}
  async function restaurarSiVacio(){if(db.emp.length)return;
@@ -56,4 +58,4 @@ const Copia=(()=>{
   let d=h;for(const p of partes.slice(0,-1))d=await d.getDirectoryHandle(p,{create:true});
   const w=await(await d.getFileHandle(partes[partes.length-1],{create:true})).createWritable();await w.write(buf);await w.close();return'ok'}
  if(typeof document!=='undefined')document.addEventListener('click',ev=>{if(ev.target.id==='copiaBtn')activar(false);else if(ev.target.id==='copiaCambia')activar(true);else if(ev.target.id==='copiaReint')arrancar()});
- return{html,programar,arrancar,cambiar,archivo,destino:dest,estado:()=>dest()==='servidor'?(errS?'error':'activa'):est}})();
+ return{html,panel,programar,arrancar,cambiar,archivo,destino:dest,estado:()=>dest()==='servidor'?(errS?'error':'activa'):est}})();

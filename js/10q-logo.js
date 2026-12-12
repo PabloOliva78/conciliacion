@@ -12,3 +12,4 @@ Acc.on('change',ev=>{const t=ev.target;if(!t||t.id!=='cfgLogo')return;const e=E(
  Progreso.con('Cargando el logo · '+f.name,async p=>{await p(20,'Leyendo la imagen…');const url=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(new Error('No se puede leer el fichero'));r.readAsDataURL(f)});
   await p(60,'Ajustando el tamaño…');const pq=await logoReducir(url,f.type);if(pq.length>400000)throw new Error('La imagen es demasiado grande incluso reducida');(e.cfg??={}).logo=pq;await p(90,'Guardando…');save()}).then(()=>render()).catch(x=>alert(x.message))});
 Acc.on('click',ev=>{const b=ev.target.closest&&ev.target.closest('#cfgLogoQ');if(!b)return;const e=E();if(!e||!e.cfg)return;delete e.cfg.logo;save();render()});
+MODS.Empresas.t.push('Copia de seguridad'); // última pestaña de Empresas (la dibuja vCopiaSeg en 10g-nuevos.js); va en el último fichero 10x para quedar detrás de Códigos D365

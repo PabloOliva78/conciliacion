@@ -136,3 +136,5 @@ MODS.Empresas.t.push('Datos censales');
 
 /* Módulo Registro Mercantil (vacío por ahora; se elige con el selector de módulo de la barra superior) */
 nuevoMod('Registro Mercantil',['Inicio'],()=>'<div class="card" style="border:2px solid #1a73e8;background:#e8f0fe;border-radius:16px;padding:18px">Módulo Registro Mercantil: todavía sin contenido.</div>');
+
+function vCopiaSeg(){return '<div class="card" style="border:2px solid #1a73e8;background:#e8f0fe;border-radius:16px;padding:16px"><b>COPIA DE SEGURIDAD</b><p class="mut">Todo queda en este equipo. La copia lleva dentro los usuarios y se abre en otra instalación con el usuario y la contraseña de donde se hizo. Los PDF y los archivos de las tareas no van dentro.</p>'+Copia.panel()+'<p class="mut">«Exportar copia» baja un fichero. «Restaurar copia» sustituye los datos de esta instalación por los de ese fichero.</p></div>'}

@@ -12,6 +12,7 @@ function body(e){
  const m=ui.mod,t=ui.tab;
   if(m==='Usuarios')return Seg.vista(t);
  if(typeof NUEVOS!=='undefined'&&NUEVOS[m])return e?NUEVOS[m].v(e,t):'<div class="empty">Primero crea o selecciona una empresa en «Empresas».</div>';
+ if(m==='Empresas'&&ui.tab===5)return vCopiaSeg();
  if(m==='Empresas'&&ui.tab===4)return vCodigos(e);
  if(m==='Empresas'&&ui.tab===3)return vCensal(e);
  if(m==='Empresas'&&ui.tab===1)return vTareas(e);

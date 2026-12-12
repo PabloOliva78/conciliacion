@@ -1,7 +1,7 @@
 /* ===== Conciliación laboral (copiada de «Conciliación Seguridad Social» de ContaGestión) =====
    Seguros Sociales pagados (asientos PS de la 4760.01 del mes siguiente) − Seguridad Social de las nóminas = Diferencias;
    menos IT (asientos IT de la cuenta del mes), menos Bonificaciones (contratos + cursos FUNDAE) y menos Exonerados mayores de 65 (art. 152 LGSS: base CC − base MEI del RLC × tipo empresa que aplica la nómina) = Dif. mes Seguridad Social. Cuadra si está dentro de ±0,90 €.
-   Asientos: 476 a 572 por el pago; 476 a 740.1/640.1 por la regularización (bonificaciones, exonerados, IT y ajuste residual) para dejar la 476 a cero.
+   Asientos: 476 a 572 por el pago; 476 a 740.1 (solo cursos FUNDAE) y a 640.1 (bonificaciones de contratos, exonerados, IT y ajuste residual) por la regularización para dejar la 476 a cero.
    Se guarda a mano en e.ssConc: { cta, 'AAAA': { 'MM': { pagos, it, bonif } } }. Sin mayor cargado se pueden escribir los pagos y las IT. Las bonificaciones se escriben siempre. */
 const LAB_TOL=0.9,LAB_MM=['01','02','03','04','05','06','07','08','09','10','11','12'],LAB_MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const labR=x=>Math.round((+x||0)*100)/100;
@@ -92,17 +92,17 @@ function labDatos(e,y){const cta=labCta(e),pag={},rit={},pagSin={};let hayM=fals
   const rl=labRlc(e,ym),pm=labManual(e,y,mm,'pagos'),pmay=pag[ymP]!==undefined?pag[ymP]:(pagSin[ymP]!==undefined?pagSin[ymP]:null),p=pm!==null?pm:(rl?rl.liq:pmay),pSin=pag[ymP]===undefined&&pagSin[ymP]!==undefined;
   const im=labManual(e,y,mm,'it'),it=rit[ym]!==undefined?-rit[ym]:(im!==null?-Math.abs(im):(rl&&rl.it?-rl.it:0));
   const bm=labManual(e,y,mm,'bonif'),fb=FU.M[ym]?labR(FU.M[ym].reduce((a,x)=>a+x.coste,0)):null,cur=bm!==null?-Math.abs(bm):(rl?(rl.bonif+rl.form?-labR(rl.bonif+rl.form):0):(fb!==null?-Math.abs(fb):0));
-  const xm=labManual(e,y,mm,'exon'),exb=rl?rl.exb:0,ex=xm!==null?Math.abs(xm):labR(exb*tex);
+  const curC=rl?-labR(rl.bonif):0,curF=labR(cur-curC),xm=labManual(e,y,mm,'exon'),exb=rl?rl.exb:0,ex=xm!==null?Math.abs(xm):labR(exb*tex);
   const dsn=p===null&&ss===null?null:labR((p||0)-(ss||0)),dif=dsn===null?null:labR(dsn-it-cur+ex),ok=dif!==null&&Math.abs(dif)<=LAB_TOL;
   T.p+=p||0;T.ss+=ss||0;T.dsn+=dsn||0;T.it+=it;T.cur+=cur;T.ex+=ex;T.d+=dif||0;
-  return{mm,mes:LAB_MES[i],ymP,p,ex,exb,pDeMayor:pag[ymP]!==undefined||pSin,rl,pSin,pmay,pAuto:pm===null&&(!!rl||pmay!==null),chk:pmay!==null&&rl?labR(pmay-rl.liq):null,fchk:rl&&fb!==null&&e.fundae?labR(rl.form-fb):null,ss,dsn,it,itDeMayor:rit[ym]!==undefined,cur,fb,dif,ok,estado:dif===null?'Sin datos':ok?'Cuadra':p===null?'Sin pago':'Descuadra'}});
+  return{mm,mes:LAB_MES[i],ymP,p,ex,exb,pDeMayor:pag[ymP]!==undefined||pSin,rl,pSin,pmay,pAuto:pm===null&&(!!rl||pmay!==null),chk:pmay!==null&&rl?labR(pmay-rl.liq):null,fchk:rl&&fb!==null&&e.fundae?labR(rl.form-fb):null,ss,dsn,it,itDeMayor:rit[ym]!==undefined,cur,curC,curF,fb,dif,ok,estado:dif===null?'Sin datos':ok?'Cuadra':p===null?'Sin pago':'Descuadra'}});
  return{cta,tex,hayM,hayS,fu:FU,filas,T:{p:labR(T.p),ss:labR(T.ss),dsn:labR(T.dsn),it:labR(T.it),cur:labR(T.cur),ex:labR(T.ex),d:labR(T.d)},hayNom:filas.some(f=>f.ss!==null)}}
 /* Cuentas de contrapartida de los asientos propuestos: UNA sola tabla. Para cambiar una cuenta se cambia aquí y los asientos, la nota de debajo y las pruebas la siguen. */
-const LAB_CUENTAS={bonif:{c:'740.1',t:'Bonificaciones (contratos + cursos FUNDAE)',corto:'las bonificaciones y los cursos FUNDAE'},exon:{c:'640.1',t:'Exonerados mayores de 65 (art. 152 LGSS)',corto:'los exonerados'},it:{c:'640.1',t:'Compensación IT pago delegado',corto:'la IT'},ajuste:{c:'640.1',t:'Ajuste residual de cotización',corto:'el ajuste residual (Dif. RLC − SS)'}};
+const LAB_CUENTAS={bonif:{c:'740.1',t:'Bonificaciones de cursos FUNDAE',corto:'los cursos FUNDAE'},contr:{c:'640.1',t:'Bonificaciones de contratos',corto:'las bonificaciones de contratos'},exon:{c:'640.1',t:'Exonerados mayores de 65 (art. 152 LGSS)',corto:'los exonerados'},it:{c:'640.1',t:'Compensación IT pago delegado',corto:'la IT'},ajuste:{c:'640.1',t:'Ajuste residual de cotización',corto:'el ajuste residual (Dif. RLC − SS)'}};
 const labNotaCuentas=()=>{const g={};Object.values(LAB_CUENTAS).forEach(x=>{(g[x.c]=g[x.c]||[]).push(x.corto)});const un=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:a[0];return Object.keys(g).map(c=>un(g[c])+' van a la '+c).join('; ').replace(/^./,m=>m.toUpperCase())+'.'};
 /* Asientos a proponer cada mes: solo la regularización (el pago del RLC ya está en la cuenta): 476 (nómina − pago) contra las cuentas de LAB_CUENTAS (Debe si sale negativo). */
 function labAsientosMes(f,cta){if(f.dif===null||f.p===null)return[];const L=[],a=(c,t,d,h)=>{const n=labR(d-h);if(Math.abs(n)>=.005)L.push({c,t,d:n>0?n:0,h:n<0?-n:0})};
- a(cta,'Regularización Seg. Social nómina − pago',-f.dsn,0);a(LAB_CUENTAS.bonif.c,LAB_CUENTAS.bonif.t,0,-f.cur);a(LAB_CUENTAS.exon.c,LAB_CUENTAS.exon.t,0,f.ex);a(LAB_CUENTAS.it.c,LAB_CUENTAS.it.t,0,-f.it);
+ a(cta,'Regularización Seg. Social nómina − pago',-f.dsn,0);a(LAB_CUENTAS.bonif.c,LAB_CUENTAS.bonif.t,0,-f.curF);a(LAB_CUENTAS.contr.c,LAB_CUENTAS.contr.t,0,-f.curC);a(LAB_CUENTAS.exon.c,LAB_CUENTAS.exon.t,0,f.ex);a(LAB_CUENTAS.it.c,LAB_CUENTAS.it.t,0,-f.it);
  a(LAB_CUENTAS.ajuste.c,LAB_CUENTAS.ajuste.t,0,-f.dif);return L}
 function labAsientos(D,y){const fs=D.filas.filter(f=>f.dif!==null&&f.p!==null);if(!fs.length)return'<div class="mut" style="margin:8px 14px">Sin meses con pago y nómina.</div>';
  const filas=fs.map(f=>labAsientosMes(f,D.cta).map((l,i)=>'<tr'+(i===0?' style="border-top:2px solid #cfd8e3"':'')+'><td class="l">'+(i===0?'<b>'+f.mes.toUpperCase()+'</b>':'')+'</td><td class="l">'+esc(l.c)+'</td><td class="l">'+esc(l.t)+'</td><td>'+(l.d?fmt(l.d):'')+'</td><td>'+(l.h?fmt(l.h):'')+'</td></tr>').join('')).join('');
