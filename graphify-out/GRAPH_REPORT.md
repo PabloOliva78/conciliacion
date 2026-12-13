@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-13)
 
 ## Corpus Check
-- 53 files · ~55,349 words
+- 54 files · ~55,566 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 694 nodes · 1218 edges · 46 communities (32 shown, 14 thin omitted)
+- 696 nodes · 1219 edges · 47 communities (32 shown, 15 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 38 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -80,7 +80,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (46 total, 14 thin omitted)
+## Communities (47 total, 15 thin omitted)
 
 ### Community 0 - "10m-intrastat.js"
 Cohesion: 0.10
@@ -211,7 +211,7 @@ Cohesion: 0.40
 Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
 
 ## Knowledge Gaps
-- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
