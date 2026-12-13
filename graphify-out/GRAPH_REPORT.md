@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-13)
 
 ## Corpus Check
-- 52 files · ~55,082 words
+- 53 files · ~55,349 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 692 nodes · 1217 edges · 45 communities (32 shown, 13 thin omitted)
+- 694 nodes · 1218 edges · 46 communities (32 shown, 14 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 38 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -80,7 +80,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (45 total, 13 thin omitted)
+## Communities (46 total, 14 thin omitted)
 
 ### Community 0 - "10m-intrastat.js"
 Cohesion: 0.10
@@ -211,13 +211,13 @@ Cohesion: 0.40
 Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
 
 ## Knowledge Gaps
-- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `inP()` connect `05-calculo.js` to `09-sii.js`, `07-modelos.js`, `10-cuentas.js`, `05b-linea.js`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `ngR()` (e.g. with `cf303()` and `cfSiiDatos()`) actually correct?**
   _`ngR()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `10m-intrastat.js` be split into smaller, more focused modules?**
