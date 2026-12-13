@@ -171,6 +171,7 @@ prueba('centros de coste: se puede quitar',await nC(),cc0);
   await q.click('[data-nav="sii"][data-fac="B/009"]');await q.waitForTimeout(250);
   prueba('conc. SII: la factura solo del SII lleva al libro del SII filtrado',await q.evaluate(()=>[ui.mod,[...document.querySelectorAll('td[data-sl]')].map(x=>x.textContent).join(',')]),['Libros agregados SII','B/009,100,00']);
    prueba('informativas: 347 y 390 tienen su pestaña y se pintan con datos',await q.evaluate(()=>{const o=[MODS.Informativas.t.join('|')];for(const k of ['347','390']){ui.mod='Informativas';ui.tab=MODS.Informativas.t.indexOf(k);render();const t=document.getElementById('mn').innerText;o.push(t.includes('MODELO '+k),!/undefined|NaN/.test(t))}return o}),['180|190|193|232|347|390|Intrastat|A22',true,true,true,true]);
+   prueba('conciliaciones fiscales: «Descuadre SII» va tras «SII recibidas» y se pinta (emitidas y recibidas) sin errores',await q.evaluate(()=>{const t0=NUEVOS['Conciliaciones fiscales'].t,i=t0.indexOf('Descuadre SII'),o=[t0.join('|')];for(const l of ['E','R']){ui.mod='Conciliaciones fiscales';ui.tab=i;ui.dsT=l;ui.dsCod=null;render();const t=document.getElementById('mn').innerText;o.push(t.includes('DESCUADRE SII'),!/undefined|NaN/.test(t))}ui.dsT='E';return o}),['111|115|123|303|349|202|SII emitidas|SII recibidas|Descuadre SII|Plazo SII',true,true,true,true]);
   await q.click('#navVolver');await q.waitForTimeout(250);
  await q.close()}
 prueba('sin errores de JavaScript en la página',errores,[]);
