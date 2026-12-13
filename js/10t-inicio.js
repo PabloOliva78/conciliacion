@@ -7,7 +7,7 @@ const iniV=v=>'<div style="font-size:1.35em;font-weight:700;color:#16355f">'+v+'
 function iniCard(ir,tit,cuerpo,color){return'<div data-ini="'+esc(ir||'')+'" data-zona="'+INI_Z[color||'z']+'" title="Abrir '+esc(tit)+'" style="cursor:pointer;min-width:200px;flex:1 1 200px;max-width:320px;padding:8px 12px"><div style="font-weight:700;color:#16355f">'+esc(tit)+'</div>'+cuerpo+'</div>'}
 const iniGrid=h=>'<div style="display:flex;flex-wrap:wrap;gap:10px;margin:4px 0">'+h+'</div>';
 /* a qué pestaña lleva cada recuadro: [módulo, pestaña] */
-const INI_IR={'111':['Autoliquidaciones',0],'115':['Autoliquidaciones',1],'123':['Autoliquidaciones',2],'303':['Autoliquidaciones',5],'349':['Autoliquidaciones',6],'583':['Autoliquidaciones',7],'592':['Autoliquidaciones',8],'INT':['Informativas',4],'A22':['Informativas',5]};
+const INI_IR={'111':['Autoliquidaciones',0],'115':['Autoliquidaciones',1],'123':['Autoliquidaciones',2],'303':['Autoliquidaciones',5],'349':['Autoliquidaciones',6],'583':['Autoliquidaciones',7],'592':['Autoliquidaciones',8],'INT':['Informativas',MODS.Informativas.t.indexOf('Intrastat')],'A22':['Informativas',MODS.Informativas.t.indexOf('A22')]};
 function iniPer(e,y){const ps=perList(e,y);return ps.includes(ui.iniPer)?ui.iniPer:ngPerElegido(e,y)}
 const iniFlag=(e,m,p)=>Object.values((e.pres&&e.pres[m]&&e.pres[m][p])||{}).some(v=>v!=null&&v!=='');
 function iniPres(e,m,p){const g=k=>presV(e,m,p,k),h=v=>v!=null&&v!=='';

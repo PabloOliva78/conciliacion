@@ -170,6 +170,7 @@ prueba('centros de coste: se puede quitar',await nC(),cc0);
   prueba('conc. SII: volver deja la conciliación como estaba, sin filtros en el libro y sin aviso',await q.evaluate(()=>[ui.mod,ui.tab,!!ui.flt,!!document.getElementById('nav-vuelta')]),['Conciliaciones fiscales',6,false,false]);
   await q.click('[data-nav="sii"][data-fac="B/009"]');await q.waitForTimeout(250);
   prueba('conc. SII: la factura solo del SII lleva al libro del SII filtrado',await q.evaluate(()=>[ui.mod,[...document.querySelectorAll('td[data-sl]')].map(x=>x.textContent).join(',')]),['Libros agregados SII','B/009,100,00']);
+   prueba('informativas: 347 y 390 tienen su pestaña y se pintan con datos',await q.evaluate(()=>{const o=[MODS.Informativas.t.join('|')];for(const k of ['347','390']){ui.mod='Informativas';ui.tab=MODS.Informativas.t.indexOf(k);render();const t=document.getElementById('mn').innerText;o.push(t.includes('MODELO '+k),!/undefined|NaN/.test(t))}return o}),['180|190|193|232|347|390|Intrastat|A22',true,true,true,true]);
   await q.click('#navVolver');await q.waitForTimeout(250);
  await q.close()}
 prueba('sin errores de JavaScript en la página',errores,[]);
