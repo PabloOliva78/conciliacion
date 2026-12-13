@@ -1,0 +1,236 @@
+# Graph Report - js  (2026-12-13)
+
+## Corpus Check
+- 51 files · ~54,408 words
+- Verdict: corpus is large enough that graph structure adds value.
+
+## Summary
+- 689 nodes · 1214 edges · 45 communities (33 shown, 12 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 38 edges (avg confidence: 0.85)
+- Token cost: 0 input · 0 output
+
+## Community Hubs (Navigation)
+- 10m-intrastat.js
+- 10p-formularios.js
+- 07-modelos.js
+- 10g-nuevos.js
+- 05-calculo.js
+- 10-cuentas.js
+- 04-cargas.js
+- 10j-contables.js
+- 10u-laboral.js
+- 05b-linea.js
+- 10t-inicio.js
+- 10c-tareas.js
+- 10h-concfiscal.js
+- 10f-pdfimportes.js
+- 10s-estados.js
+- 10e-pdftexto.js
+- 10k-analisis.js
+- 09-sii.js
+- 03-utiles.js
+- 10b-nominas.js
+- 10d-pdfs.js
+- 10i-terceros.js
+- 10y-390-347.js
+- 08-datos.js
+- 10x-certificados.js
+- 00s-acceso-ui.js
+- 10r-efdatos.js
+- 02-almacen.js
+- 10l-anuales.js
+- 01-codigos.js
+- 08b-filtros.js
+- 10o-codigos.js
+- 01b-paises.js
+- 10w-navegar.js
+- 00-seguridad.js
+- 00c-logos-collage.js
+- 02b-copia.js
+- 02c-progreso.js
+- 03b-acciones.js
+- 03c-tabla.js
+- 03d-celdas.js
+- 11a-posicion.js
+
+## God Nodes (most connected - your core abstractions)
+1. `vInicio()` - 16 edges
+2. `vIntraConc()` - 12 edges
+3. `vCas()` - 11 edges
+4. `ngR()` - 11 edges
+5. `vIntra()` - 11 edges
+6. `vF202()` - 11 edges
+7. `vF583()` - 11 edges
+8. `vBsit()` - 11 edges
+9. `vCas303()` - 10 edges
+10. `itD()` - 10 edges
+
+## Surprising Connections (you probably didn't know these)
+- `vModelos()` --indirect_call--> `inP()`  [INFERRED]
+  07-modelos.js → 05-calculo.js
+- `vLibro()` --indirect_call--> `inP()`  [INFERRED]
+  08-datos.js → 05-calculo.js
+- `libroInv()` --indirect_call--> `inP()`  [INFERRED]
+  09-sii.js → 05-calculo.js
+- `ctaCalc()` --indirect_call--> `inP()`  [INFERRED]
+  10-cuentas.js → 05-calculo.js
+- `vLibro()` --indirect_call--> `exenV()`  [INFERRED]
+  08-datos.js → 05b-linea.js
+
+## Import Cycles
+- None detected.
+
+## Communities (45 total, 12 thin omitted)
+
+### Community 0 - "10m-intrastat.js"
+Cohesion: 0.10
+Nodes (42): A22_CAMPOS, A22_CFG0, a22Calc(), a22Cargar(), a22Csv(), a22D(), a22F(), a22Iso() (+34 more)
+
+### Community 1 - "10p-formularios.js"
+Cohesion: 0.10
+Nodes (43): AUT_V, borrador232(), calc202(), calc232(), calc349(), calc583(), calc592(), casaCta583() (+35 more)
+
+### Community 2 - "07-modelos.js"
+Cohesion: 0.10
+Nodes (40): btnLib(), CAMPO_RET, CAS, cas303(), casR(), comp110(), CTA_L, ctaLineas() (+32 more)
+
+### Community 3 - "10g-nuevos.js"
+Cohesion: 0.11
+Nodes (33): cargarCenso(), CEN_NOMBRE, CEN_PROV, cenDom(), cenFil(), cenIso(), cenKV(), cenLeer() (+25 more)
+
+### Community 4 - "05-calculo.js"
+Cohesion: 0.08
+Nodes (26): enPeriodo(), inP(), libroPer(), LP_C, meses(), MESES_C, nomP(), ORD (+18 more)
+
+### Community 5 - "10-cuentas.js"
+Cohesion: 0.09
+Nodes (34): ACRE, AM_N, cfgNew(), cfgOf(), CONTRA, ctaCalc(), ctaRes(), DEFCTAS (+26 more)
+
+### Community 6 - "04-cargas.js"
+Cohesion: 0.10
+Nodes (29): ACEPTA_R, AL, cargarNominas(), claveFila(), guardaMesNom(), importD365(), importNominas(), inflate() (+21 more)
+
+### Community 7 - "10j-contables.js"
+Cohesion: 0.15
+Nodes (28): CC_C4720, CC_C4722, CC_C47221, CC_C4770, CC_LADOS, CC_TXT, ccClave(), ccConciliar() (+20 more)
+
+### Community 8 - "10u-laboral.js"
+Cohesion: 0.15
+Nodes (25): FU_FECHA(), FU_ISO(), fuCargar(), fuFilas(), fuLeer(), fuLeerPdf(), fuNif(), LAB_CUENTAS (+17 more)
+
+### Community 9 - "05b-linea.js"
+Cohesion: 0.15
+Nodes (19): casillas303(), CLASIF, esUE(), EXEN_OPC, exenDe(), exenSel(), exenV(), FORMA_PAIS (+11 more)
+
+### Community 10 - "10t-inicio.js"
+Cohesion: 0.17
+Nodes (21): ini583Toca(), INI_IR, INI_OCULTAS, INI_Z, iniCalc(), iniCard(), iniFlag(), iniG() (+13 more)
+
+### Community 11 - "10c-tareas.js"
+Cohesion: 0.19
+Nodes (17): TZ_CARGA, TZ_INTRASTAT, TZ_URL, tzBin(), tzCargar(), tzCif(), tzDirecto(), tzIso() (+9 more)
+
+### Community 12 - "10h-concfiscal.js"
+Cohesion: 0.23
+Nodes (19): cDiaR(), CF202_M, cf202Datos(), cf303(), cfDia(), cfDif(), cfEstado(), cfFecha() (+11 more)
+
+### Community 13 - "10f-pdfimportes.js"
+Cohesion: 0.20
+Nodes (15): pdf200(), pdfAplicar(), pdfCasillas(), pdfCasillasCG(), pdfClave(), pdfEn(), pdfEsNum(), pdfImportes() (+7 more)
+
+### Community 14 - "10s-estados.js"
+Cohesion: 0.33
+Nodes (17): efCarga(), efCtx(), efEstados(), efFila(), efG(), efLeerHoja(), efLineas(), efN() (+9 more)
+
+### Community 15 - "10e-pdftexto.js"
+Cohesion: 0.26
+Nodes (15): pdfAnchos(), pdfCMap(), pdfDict(), pdfInflar(), pdfItems(), pdfL1(), pdfLineas(), pdfLineasDe() (+7 more)
+
+### Community 16 - "10k-analisis.js"
+Cohesion: 0.23
+Nodes (15): AN_MODS, anCausa(), anFilas(), EX_MODS(), exAbrir(), exCerrar(), exClave(), exDossier() (+7 more)
+
+### Community 17 - "09-sii.js"
+Cohesion: 0.26
+Nodes (13): cruzar(), dsc(), libroInv(), libroKey(), normF(), parseSII(), pct(), rawSII() (+5 more)
+
+### Community 18 - "03-utiles.js"
+Cohesion: 0.20
+Nodes (8): badgeConc(), cls(), dc(), estadoConc(), fmt(), fuera(), MES_C, NF_ES
+
+### Community 19 - "10b-nominas.js"
+Cohesion: 0.24
+Nodes (12): cenOf(), centrosCard(), codCentro(), NOM_ALIAS, NOM_ANUAL, NOM_CC, NOM_HOJA, nomAsiento() (+4 more)
+
+### Community 20 - "10d-pdfs.js"
+Cohesion: 0.26
+Nodes (11): cargarPdfs(), PDF_MODELOS, pdfDetectar(), pdfEtiqPer(), pdfImpCelda(), pdfMB(), pdfModeloDe(), pdfOpcionesPer() (+3 more)
+
+### Community 21 - "10i-terceros.js"
+Cohesion: 0.26
+Nodes (12): VIES_ESPERAS, VIES_PAISES, viesComprobar(), viesConsultar(), viesEstado(), viesEsUE(), viesFIso(), viesLimpiar() (+4 more)
+
+### Community 22 - "10y-390-347.js"
+Cohesion: 0.23
+Nodes (12): calc347(), calc390(), CAT390, COD390, f347Nif(), f347Sa(), filas390(), MES390 (+4 more)
+
+### Community 23 - "08-datos.js"
+Cohesion: 0.26
+Nodes (8): cargarLibros(), dTab(), empDe(), kindLibro(), normN(), resLibros(), vDatos(), vLibro()
+
+### Community 24 - "10x-certificados.js"
+Cohesion: 0.32
+Nodes (11): CERT_MES, certBajar(), certCargarJs(), certEjDividendo(), certLim(), certLineas(), certPagador(), certPdf() (+3 more)
+
+### Community 25 - "00s-acceso-ui.js"
+Cohesion: 0.29
+Nodes (8): abrirCopia(), aviso(), avisoLectura(), colocarLogos(), overlay(), pedirAdopcion(), pintarLogin(), sinCripto()
+
+### Community 26 - "10r-efdatos.js"
+Cohesion: 0.20
+Nodes (8): EF_BAL, EF_FALLBACK_ACR, EF_FALLBACK_DEU, EF_FALLBACK_PYG, EF_ND, EF_PYG, PGC_GR, PGC_SUB
+
+### Community 27 - "02-almacen.js"
+Cohesion: 0.33
+Nodes (8): Almacen, db, dbVacia(), guardarYa(), horaGuardado(), marcaGuardado(), save(), ui
+
+### Community 28 - "10l-anuales.js"
+Cohesion: 0.36
+Nodes (8): RA, RA_INM, raDatos(), raFilas(), raInmueble(), raNorm(), raPresentado(), vAnual()
+
+### Community 30 - "01-codigos.js"
+Cohesion: 0.29
+Nodes (4): CLASES_COD, CODES, CodigoImp, RETG
+
+### Community 31 - "08b-filtros.js"
+Cohesion: 0.52
+Nodes (6): COL_ES, filtroClave(), filtroLimpiar(), filtroOpciones(), filtroPasa(), filtroV()
+
+### Community 32 - "10o-codigos.js"
+Cohesion: 0.43
+Nodes (6): aplicarCodigos(), CODES_BASE, compCodigos(), tiDef(), TIPOS_IMP, vCodigos()
+
+### Community 33 - "01b-paises.js"
+Cohesion: 0.40
+Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
+
+## Knowledge Gaps
+- **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+
+## Suggested Questions
+_Questions this graph is uniquely positioned to answer:_
+
+- **Why does `inP()` connect `05-calculo.js` to `09-sii.js`, `07-modelos.js`, `10-cuentas.js`, `08-datos.js`?**
+  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Are the 4 inferred relationships involving `ngR()` (e.g. with `cf303()` and `cfSiiDatos()`) actually correct?**
+  _`ngR()` has 4 INFERRED edges - model-reasoned connections that need verification._
+- **Should `10m-intrastat.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.10338164251207729 - nodes in this community are weakly interconnected._
+- **Why does `vModelos()` connect `07-modelos.js` to `05-calculo.js`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Should `10p-formularios.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.10338164251207729 - nodes in this community are weakly interconnected._
+- **Why does `ngR()` connect `10g-nuevos.js` to `10p-formularios.js`, `10h-concfiscal.js`, `10y-390-347.js`?**
+  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+- **Should `07-modelos.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.0975609756097561 - nodes in this community are weakly interconnected._
