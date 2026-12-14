@@ -212,6 +212,7 @@ prueba('códigos de impuesto: S.UE.NR.S y S.UE.RD.S cuentan en el 303 (36/37), e
  prueba('390: alias de códigos',[EQUIV_COD['S.UE.NR.S'],EQUIV_COD['S.UE.RD.S']],['S.UE.NR.SR','S.UE.RD.SR']);
  const e=E(),L0=e.libro;e.libro=['S.UE.NR.S','S.UE.NR.SR'].map(c=>({...mk(c),fecha:'05/03/2026'}));VER_DATOS++;const D=calc390(e,2026);const m=D.m.find(x=>x.K['S.UE.NR.SR']);e.libro=L0;VER_DATOS++;
 {prueba('390: los códigos fuera del catálogo no entran ni en filas ni en totales',(()=>{const D={ps:['2026-03'],n:[1],otros:{rep:new Set(['ZZ.TT']),sop:new Set()},m:[{K:{'R.NC.NR':{base:100,cuota:21}},O:{rep:{base:50,cuota:10},sop:{base:0,cuota:0}},R:null}]};const F=filas390(D);return[F.some(r=>r.cod==='…'),F.find(r=>r.txt==='TOTAL IVA DEVENGADO').g(D.m[0]).cuota]})(),[false,21]);}
+{const e=E(),c0=e.cas;e.cas={m303:{'2026-03':{c29:300,c77:50},'2026-04':{c152:400,c77:20}}};VER_DATOS++;prueba('303 a compensar/a pagar = casilla 46 + 77',[m303Neto(e,'2026-03'),m303Neto(e,'2026-04'),m303Neto(e,'2026-09')],[-250,420,null]);e.cas=c0;VER_DATOS++;}
  prueba('390: .S y .SR suman en la misma fila',m&&[m.K['S.UE.NR.SR'].base,m.K['S.UE.NR.SR'].n,!!m.K['S.UE.NR.S']],[200,2,false]);}`);
 
 {const L=(txt,x,y)=>({t:txt,x,y,w:30,h:9}),pgs=(...f)=>[f.map(([a,b,c])=>L(a,b,c))];

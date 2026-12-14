@@ -69,7 +69,7 @@ function ctaCalc(e,c){
  if(c.contra==='no')return{M,sc,of:null,dif:null}; // «No concilia»: solo se ve el saldo contable
  if(c.contra==='ivaR')of=calc(e,L,[]).rep;else if(c.contra==='ivaS')of=calc(e,L,[]).sop;
  else if(SOPG[c.contra])of=sopGrupo(L,SOPG[c.contra]);
- else if(MODEL_KEYS.includes(c.contra)){const ps=ui.per?[ui.per]:meses(e).filter(p=>p!=='sin fecha'),X=ps.map(p=>por303(e,c,modelAmount(e,c.contra,p).oficial)).filter(v=>v!=null);of=X.length?sum(X,v=>v):((c.man||{})[ui.per||'todo']??null)}
+ else if(MODEL_KEYS.includes(c.contra)){const ps=ui.per?[ui.per]:meses(e).filter(p=>p!=='sin fecha'),X=ps.map(p=>por303(e,c,c.contra==='m303'?m303Neto(e,p):modelAmount(e,c.contra,p).oficial)).filter(v=>v!=null);of=X.length?sum(X,v=>v):((c.man||{})[ui.per||'todo']??null)}
  else{const v=(c.man||{})[ui.per||'todo'];of=v==null?null:v}
  if(NOMK[c.contra]&&e.nom){const k=NOMK[c.contra],X=Object.entries(e.nom).filter(([p])=>!ui.per||perK(p)===ui.per);if(X.length)of=sum(X,([,x])=>x[k]||0)}
  return{M,sc,of,dif:of==null?null:sc-of}}
@@ -102,7 +102,7 @@ function ctaRes(e,a){
    if(t==='Acumulado')return null;
    if(t==='Acumulado_old'){acc[i]=(acc[i]||0)+sum(pool,net);return acc[i]}
    if(t==='Importe de nómina'){const x=nomP(e,pm);return x&&c.nomi?x[c.nomi]:null}
-   if(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar'){const v=modelAmount(e,'m303',pm).oficial;return v==null?null:t==='Modelo 303 a pagar'?(v>0?v:0):(v<0?-v:0)} // a compensar (resultado negativo) y a pagar (positivo)
+   if(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar'){const v=m303Neto(e,pm);return v==null?null:t==='Modelo 303 a pagar'?(v>0?v:0):(v<0?-v:0)} // a compensar (resultado negativo) y a pagar (positivo)
    if(MODOP[t])return modelAmount(e,MODOP[t],pm).oficial;
    return null});
   cols.forEach((c,i)=>{if(c.tipo==='Fórmula del mes'){const v=evalF(c.form,vals);vals[i]=v}});
