@@ -46,7 +46,8 @@ function modelAmount(e,k,p){
  else if(k==='m303'&&L.length){const x=calc(e,L,[]);lib=x.rep-x.sop}
  return{presentado:pres,libro:lib,oficial:pres??lib}}
 // Resultado del 303 para «a compensar» / «a pagar»: casilla 46 + casilla 77 (regla del usuario, 14/12/2026). Negativo = a compensar, positivo = a pagar. null si no hay datos del periodo.
-function m303Neto(e,p){const L=libroPer(e,p),cc=e.cas&&e.cas.m303&&e.cas.m303[p];if(!L.length&&!(cc&&Object.keys(cc).length))return null;const c={...deLibros(e,'m303',p),...(cc||{})};return Math.round((cas303(c)['46']+num(c.c77))*100)/100}
+function m303Neto(e,p){const pr=presV(e,'303',p,'res');if(pr!=null)return Math.round((num(pr)+num(presV(e,'303',p,'adu')))*100)/100; // si el 303 está presentado: sus casillas 46 + 77
+ const L=libroPer(e,p),cc=e.cas&&e.cas.m303&&e.cas.m303[p];if(!L.length&&!(cc&&Object.keys(cc).length))return null;const c={...deLibros(e,'m303',p),...(cc||{})};return Math.round((cas303(c)['46']+num(c.c77))*100)/100}
 // Las líneas del mayor de cada cuenta se calculan una vez por cambio de datos (save() sube VER_DATOS): con ~100.000 líneas del mayor y 20 cuentas, repetirlo en cada pantalla tardaba segundos.
 const CTA_L=new WeakMap();
 function ctaLineas(e,n){const sig=VER_DATOS+'|'+(e.mayor||[]).length;let c=CTA_L.get(e);if(!c||c.sig!==sig){c={sig,m:new Map()};CTA_L.set(e,c)}let v=c.m.get(n);if(!v){v=(e.mayor||[]).filter(r=>acctMatch(r.cuenta,n));c.m.set(n,v)}return v}
