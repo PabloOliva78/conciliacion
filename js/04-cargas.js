@@ -138,7 +138,9 @@ function ajustarLibros(e){
   if(b2!==b||q2!==q){r.base=b2;r.cuota=q2;n++}}
  return n}/* REGLA (14/12/2026, para ahora y para el futuro): en las cuentas 4720.0, 4722.0 y 4722.1, todo importe en el haber cuyo asiento no tenga el formato HER-xxxx (HER- y exactamente cuatro dígitos; confirmado por el usuario) pasa al debe con el signo cambiado (haber 100 -> debe -100). El saldo no cambia; cambia la columna. Se aplica al cargar y al arrancar sobre lo ya guardado. */
 const esCta472H=c=>/^472[02]/.test(String(c||'').replace(/\D/g,''));
-const reglaHaber472=r=>{if(!esCta472H(r.cuenta)||!num(r.haber)||/^HER-\d{4}$/i.test(String(r.asiento||'').trim()))return false;r.debe=Math.round((num(r.debe)-num(r.haber))*100)/100;r.haber=0;return true};
+/* REGLA (14/12/2026): en la 4720.0, todo asiento con importe en el debe cuyo número empiece por 02 lleva delante HER- (02xxxx -> HER-02xxxx). */
+const reglaAsiento02=r=>{if(!/^4720/.test(String(r.cuenta||'').replace(/\D/g,''))||!num(r.debe))return false;const a=String(r.asiento||'').trim();if(!/^02/.test(a))return false;r.asiento='HER-'+a;return true};
+const reglaHaber472=r=>{let k=false;if(esCta472H(r.cuenta)&&num(r.haber)&&!/^HER-\d{4}$/i.test(String(r.asiento||'').trim())){r.debe=Math.round((num(r.debe)-num(r.haber))*100)/100;r.haber=0;k=true}if(reglaAsiento02(r))k=true;return k};
 function ajustarMayor(e){let n=0;for(const r of e.mayor||[])if(reglaHaber472(r))n++;return n}
 function limpiarFilas(kind,rows){return kind==='libro'?rows.map(r=>({fecha:fes(r.fecha),libro:(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',codigo:r.codigo,base:num(r.base),cuota:num(r.cuota),factura:r.factura,tercero:r.tercero,asiento:r.asiento||'',ffac:fes(r.ffac||''),nif:r.nif||'',src:r.src||(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',mov:!!r.mov,orig:r.orig||''})):
   rows.map(r=>{const o={fecha:fes(r.fecha),cuenta:r.cuenta,debe:num(r.debe),haber:num(r.haber),asiento:r.asiento,concepto:r.concepto};reglaHaber472(o);return o})}
