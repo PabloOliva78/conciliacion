@@ -19,7 +19,8 @@ function importMayorXlsx(rows){
  const dt=x=>typeof x==='number'?serF(x):/^\d{5}$/.test(String(x).trim())?serF(+x):String(x??'').trim();
  return rows.slice(ini).filter(r=>r[iC]!==undefined&&r[iC]!==''&&dt(r[iF])).map(r=>({fecha:dt(r[iF]),cuenta:String(r[iC]).split('-')[0].trim(),debe:num(r[iDeb]),haber:num(r[iCre]),asiento:String(r[iA]??'').trim(),concepto:String(r[iD]??'').trim()})).filter(r=>r.debe||r.haber)}
 // IVA soportado por grupo: nacional (incluye ISP e inversión) = todo salvo intracomunitario y DUA; intracomunitario; DUA (IVA diferido)
-const SOPG={ivaSN:g=>g!=='Adquisiciones intracomunitarias'&&g!=='IVA diferido (DUA)',ivaSI:g=>g==='Adquisiciones intracomunitarias',ivaSD:g=>g==='IVA diferido (DUA)'};
+const SOPG={ivaSN:g=>g!=='Adquisiciones intracomunitarias'&&g!=='Inversión sujeto pasivo'&&g!=='IVA diferido (DUA)',ivaSI:g=>g==='Adquisiciones intracomunitarias'||g==='Inversión sujeto pasivo',ivaSD:g=>g==='IVA diferido (DUA)'}; /* nacional = soportado sin autorrepercutidas (intracom. e ISP) ni DUAs; intracom. = solo intracom. e ISP; DUAs = solo DUAs */
+const LIBOP={'Libro IVA soportado nacional':'ivaSN','Libro IVA soportado intracom.':'ivaSI','Libro IVA soportado DUAs':'ivaSD','Libro IVA repercutido':'ivaR'};
 const sopGrupo=(L,f)=>sum(L.filter(r=>r.libro==='S'&&!isRet(r.codigo)&&!(CODES[r.codigo]?.t<0)&&f(CODES[r.codigo]?.g)),r=>r.cuota);
 const cfgOf=e=>{(e.cfg?.ctas||[]).forEach(a=>{if(a.contra==='ret')a.contra='m111';
   // cuentas 472 creadas antes: 4720.0 con todo el soportado → nacional; 4722.00 y 4722.01 sin importes escritos a mano → intracomunitario y DUA
@@ -83,7 +84,7 @@ function vCta(e){
 const MODS={Empresas:{t:['Lista','Ejecutar tareas','Configurar']},Datos:{t:['Mayor','Códigos D365','Nóminas']},'Nóminas':{t:['Cargar','Resumen anual']},'Libros IVA':{t:['Repercutido','Soportado','Dif. códigos']},'Libros agregados SII':{t:['Emitidas y recibidas']},'Conciliación':{t:['IVA','Por mes','Retenciones','Cuadro anual','SII frente a libros']},'Cuentas contables':{t:['Cuentas']},Autoliquidaciones:{t:['111','115','123','200','202','303','349','583','592']},Presentados:{t:['Importes','Documentos PDF']},Informativas:{t:['180','190','193','232','A22','Intrastat']},'Auditoría':{t:['Materialidad','Pruebas y muestra','Conclusión']},Ajustes:{t:['General']}};
 const selCtas=e=>cfgOf(e).ctas.filter(a=>a.sel!==false&&a.n);
 const tabsOf=e=>ui.mod==='Cuentas contables'?(e?selCtas(e).map(a=>a.n):[]):MODS[ui.mod].t;
-const RTIPOS=['','Debe','Haber','Suma','Resta','Saldo cuenta','Saldo del mes','Acumulado','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 202','Modelo 202 a devolver','Modelo 202 a pagar','Modelo 583','Modelo 592','Fórmula del mes'],RNOM={dev:'Total devengado',liq:'Líquido',ss:'Total Seguridad Social'};
+const RTIPOS=['','Debe','Haber','Suma','Resta','Saldo cuenta','Saldo del mes','Acumulado','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 202','Modelo 202 a devolver','Modelo 202 a pagar','Libro IVA soportado nacional','Libro IVA soportado intracom.','Libro IVA soportado DUAs','Libro IVA repercutido','Modelo 583','Modelo 592','Fórmula del mes'],RNOM={dev:'Total devengado',liq:'Líquido',ss:'Total Seguridad Social'};
 const FORM_OK=/^[+-]?C\d+([+-]C\d+)*$/;
 const evalF=(f,v)=>{f=String(f||'').toUpperCase().replace(/\s+/g,'');if(!FORM_OK.test(f))return null;let t=0;for(const m of f.matchAll(/([+-]?)C(\d+)/g))t+=(m[1]==='-'?-1:1)*(v[+m[2]-1]||0);return Math.round(t*100)/100};
 const anioSig=p=>String(p).replace(/^\d{4}/,y=>String(+y+1));
@@ -94,6 +95,7 @@ function ctaRes(e,a){
   let ps;if(G===nat)ps=meses(e).filter(p=>p!=='sin fecha');else{const S=new Set();for(const r of e.mayor||[])S.add(mes(r.fecha));for(const r of e.libro||[])S.add(mes(r.fecha));Object.keys(e.nom||{}).forEach(k=>S.add(k));ps=[...new Set([...S].filter(m=>/^\d{4}-\d{2}$/.test(m)).map(kOf))].sort()}
   const nomG=k=>{const X=Object.entries(e.nom||{}).filter(([p])=>(G===nat?perK(p):kOf(p))===k);return X.length?{dev:sum(X,([,x])=>x.dev),ss:sum(X,([,x])=>x.ss),liq:sum(X,([,x])=>x.liq||0)}:null};
   const nkeys=meses(e).filter(p=>p!=='sin fecha'),modG=(t,pm)=>{const f=(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar')?(q=>{const v=m303Neto(e,q);return v==null?null:t==='Modelo 303 a pagar'?(v>0?v:0):(v<0?-v:0)}):(q=>modelAmount(e,MODOP[t],q).oficial);if(G===nat)return f(pm);if(G==='mes')return null;const L=nkeys.filter(nk=>(G==='ano'?String(nk).slice(0,4):kOf(String(nk)))===pm).map(f).filter(v=>v!=null);return L.length?L.reduce((s,v)=>s+v,0):null};
+  let LB;const libG=pm=>{if(!LB){LB=new Map();for(const r of e.libro||[]){const k=keyR(r);let x=LB.get(k);if(!x)LB.set(k,x=[]);x.push(r)}}return LB.get(pm)||[]};
   const pref=r=>String(r.asiento||'').toUpperCase(),acc={},sal={};
  const net=C.net;
  const smI=cols.findIndex(x=>x.tipo==='Saldo del mes'),smJ=smI>=0?smI:cols.findIndex(x=>/(saldo.*(mes|mensual))|(mensual)/i.test(x.nom||'')&&x.tipo!=='Saldo cuenta'),smK=smJ>=0?smJ:(()=>{const sc=cols.findIndex(x=>x.tipo==='Saldo cuenta');return sc>0&&['Fórmula del mes','Saldo del mes'].includes(cols[sc-1].tipo)?sc-1:-1})();
@@ -107,7 +109,8 @@ function ctaRes(e,a){
    if(t==='Acumulado')return null;
    if(t==='Acumulado_old'){acc[i]=(acc[i]||0)+sum(pool,net);return acc[i]}
    if(t==='Importe de nómina'){const x=nomG(pm);return x&&c.nomi?x[c.nomi]:null}
-   if(t==='Modelo 202 a devolver'||t==='Modelo 202 a pagar'){const v=modG('Modelo 202',pm);return v==null?null:t==='Modelo 202 a pagar'?(v>0?v:0):(v<0?-v:0)} // 202: positivo = a pagar, negativo = a devolver
+   if(LIBOP[t]){const L=libG(pm);return L.length?(LIBOP[t]==='ivaR'?calc(e,L,[]).rep:sopGrupo(L,SOPG[LIBOP[t]])):null}
+    if(t==='Modelo 202 a devolver'||t==='Modelo 202 a pagar'){const v=modG('Modelo 202',pm);return v==null?null:t==='Modelo 202 a pagar'?(v>0?v:0):(v<0?-v:0)} // 202: positivo = a pagar, negativo = a devolver
     if(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar'||MODOP[t])return modG(t,pm); // a compensar (resultado negativo) y a pagar (positivo)
    
    return null});
@@ -127,7 +130,7 @@ function vResCfg(e,a,ci){
  <div class="mut">Siglas: prefijo del número de asiento (vacío = todos). Suma = debe + haber; Resta = −(debe + haber). Saldo cuenta y Acumulado van sumando mes a mes según la naturaleza de la cuenta. Saldo del mes = movimiento neto del mes con el mismo signo que Saldo cuenta (acreedora: haber − debe; deudora: debe − haber). Fórmula: C1+C2-C3 con las columnas del mismo mes.</div></details>`}
 function vResTabla(e,a){
  const R=ctaRes(e,a);if(!R.cols.length)return'<div class="empty">Añade columnas con «+ columna» en «Columnas del resumen».</div>';
- const tot=R.cols.map((c,i)=>['Debe','Haber','Suma','Resta','Saldo del mes','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 202','Modelo 202 a devolver','Modelo 202 a pagar','Modelo 583','Modelo 592','Fórmula del mes'].includes(c.tipo)?sum(R.rows,r=>r.vals[i]||0):null);
+ const tot=R.cols.map((c,i)=>['Debe','Haber','Suma','Resta','Saldo del mes','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 202','Modelo 202 a devolver','Modelo 202 a pagar','Libro IVA soportado nacional','Libro IVA soportado intracom.','Libro IVA soportado DUAs','Libro IVA repercutido','Modelo 583','Modelo 592','Fórmula del mes'].includes(c.tipo)?sum(R.rows,r=>r.vals[i]||0):null);
  /* zonas de color por tipo de columna: Debe naranja, Haber azul, Saldo del mes verde (solo relleno), Saldo cuenta y Acumulado amarillo, Modelo rojo; columnas seguidas del mismo tipo forman un solo cuadro */
   const zn=R.cols.map(c=>/^Modelo /.test(c.tipo)?'m':({'Debe':'d','Haber':'h','Saldo del mes':'s','Saldo cuenta':'c','Acumulado':'a'})[c.tipo]||''),zc=(i,ri)=>{const z=zn[i];return z?' z z'+z+(zn[i-1]!==z?' zf':'')+(zn[i+1]!==z?' zl':'')+(ri===0?' zt':'')+(ri===R.rows.length-1?' zb':''):''};
  return`<table class="res"><tr><th class="l">Periodo</th>${R.cols.map((c,i)=>`<th>${esc(c.nom||'Col. '+(i+1))}</th>`).join('')}</tr>
