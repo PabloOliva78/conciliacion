@@ -43,7 +43,7 @@ const COD390=new Set(CAT390.flatMap(x=>x.codes?x.codes.map(k=>k[0]):[]));
 const T390=['1T','2T','3T','4T'],MES390=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
 function calc390(e,y){const ps=perList(e,y),out={ps,n:[],m:[],avisos:[],otros:{rep:new Set(),sop:new Set()}};
  ps.forEach(p=>{const L=libroPer(e,p),K={},O={rep:{base:0,cuota:0,n:0},sop:{base:0,cuota:0,n:0}};
-  for(const l of L){let k=String(l.codigo==null?'':l.codigo).trim().toUpperCase();const side=l.libro==='R'?'rep':'sop';
+  for(const l of L){let k=String(l.codigo==null?'':l.codigo).trim().toUpperCase();k=EQUIV_COD[k]||k;const side=l.libro==='R'?'rep':'sop';
    if(!COD390.has(k)&&/\.SR$/.test(k)&&COD390.has(k.slice(0,-3)))k=k.slice(0,-3); // variante de servicios (…SR) que no está en el catálogo: con su código base
    if(/^(R\.)?I\./.test(k))continue; // el IRPF no va en el 390
    const b=num(l.base),q=num(l.cuota);

@@ -16,6 +16,8 @@ add('S',-.19,'Retenciones modelo 115','I.ALQ');add('S',-.19,'Retenciones modelo 
    Qué códigos son autorrepercutidos, adquisiciones intracomunitarias, de qué cuenta 472/477 cuelgan, etc.
    Los modelos (303, 349, Intrastat), las cuentas contables y la carga de libros preguntan AQUÍ; ninguno lleva su propia lista.
    Para dar de alta un código nuevo: una fila en CODES (arriba) y su clase en CLASES_COD. */
+// Códigos que son LO MISMO (regla del usuario, 14/12/2026): el 390 y el 303 los tratan igual. La clave es la variante «.S», el valor el código del catálogo del 390.
+const EQUIV_COD={'S.UE.NR.S':'S.UE.NR.SR','S.UE.RD.S':'S.UE.RD.SR','S.UE.SR.S':'S.UE.SR.SR','R.UE.NR.S':'R.UE.NR.SR','R.UE.RD.S':'R.UE.RD.SR','R.UE.SR.S':'R.UE.SR.SR'};
 const CLASES_COD={
  autorrepR:['S.NC.ISP.A','R.ISP.NR','R.ISP.RD','R.UE.NR','R.UE.NR.SR','R.UE.RD.SR','R.UE.SR.SR','R.UE.RD','R.UE.SR','R.UE.NR.S','R.UE.RD.S','R.UE.SR.S'], // autorrepercutidos: base y cuota con el mismo signo que su gemelo soportado
  entregaUE:['R.UE'],srvPrestUE:['R.UE.S'], // 349 claves E y S
