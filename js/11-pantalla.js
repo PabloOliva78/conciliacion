@@ -2,7 +2,7 @@
 /* menú lateral por grupos de color: cada grupo lleva borde y relleno tenue de su color */
 const MENU_G=[['Datos','az',['Inicio','Empresas','Nóminas','Libros IVA','Libros agregados SII','Cuentas contables','Estados financieros']],['Impuestos','am',['Autoliquidaciones','Presentados','Informativas','Retenciones']],['Conciliaciones','ve',['Conciliaciones fiscales','Conciliaciones contables','Conciliación laboral','Análisis']],['Externos','ro',['Terceros']],['Acceso','az',['Usuarios']]];
 MODS.Usuarios={t:['Mi cuenta','Usuarios']}; // pantalla de usuarios y roles (00-seguridad.js)
-const APP_VERSION='2026.12.14-12';
+const APP_VERSION='2026.12.14-13';
 const AREAS=['Fiscal-Contable','Registro Mercantil'];
 function menuRM(){return '<div class="nvh nvh-az">Registro Mercantil</div><div class="nv nv-az '+(ui.mod==='Registro Mercantil'?'on':'')+'" data-m="Registro Mercantil">Inicio</div>'+(MODS.Usuarios?'<div class="nvh nvh-az">Acceso</div><div class="nv nv-az '+(ui.mod==='Usuarios'?'on':'')+'" data-m="Usuarios">Usuarios</div>':'')}
 function menuAgrupado(vis){const usados=new Set(MENU_G.flatMap(g=>g[2])),resto=vis.filter(k=>!usados.has(k));
@@ -117,7 +117,7 @@ document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cpres!==u
    save();return res.join('\n')});alert(msg);render()})();t.value='';return} if(t.id==='nomFile'){const f=t.files[0];if(!f)return;avisarCarga(cargarNominas(f));return}
  if(t.id==='selA'){db.area=t.value===AREAS[0]?'':t.value;ui.per='';ui.mod=db.area?'Registro Mercantil':'Inicio';ui.tab=0;save();return render()}
  if(t.id==='selE'){db.sel=t.value;ui.per='';ui.mod='Inicio';ui.tab=0;save();render()}
- if(t.dataset&&t.dataset.fk){((ui.flt??={})[ui.tab===0?'R':'S']??={})[t.dataset.fk]=t.value;return render()}
+ if(t.dataset&&t.dataset.fk){((ui.flt??={})[ui.tab===0?'R':ui.tab===1?'S':'D']??={})[t.dataset.fk]=t.value;return render()}
  if(t.id==='selP'||t.id==='selP3'){ui.per=t.value;render()}
  if(t.id==='selY'){ui.eje=t.value;render()}
  if(t.id==='file'&&t.dataset.k==='mayor'&&/\.xlsx$/i.test(t.files[0]?.name||'')){const f0=t.files[0];Progreso.con('Cargando mayor · '+f0.name,async p=>{const b=await Progreso.leer(f0,p,0,40);await p(45,'Leyendo el Excel…');const rows=await readXlsx(b);await p(80,'Guardando movimientos…');const L=importMayorXlsx(rows),[n,m]=loadRows('mayor',L);return n+' movimientos cargados ('+m+' mes/es).'}).then(msg=>{alert(msg);render()}).catch(x=>alert('No se pudo leer el Excel: '+x.message));t.value='';return}
