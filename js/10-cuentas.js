@@ -83,6 +83,8 @@ function vCta(e){
 }
 const MODS={Empresas:{t:['Lista','Ejecutar tareas','Configurar']},Datos:{t:['Mayor','Códigos D365','Nóminas']},'Nóminas':{t:['Cargar','Resumen anual']},'Libros IVA':{t:['Repercutido','Soportado','Dif. códigos']},'Libros agregados SII':{t:['Emitidas y recibidas']},'Conciliación':{t:['IVA','Por mes','Retenciones','Cuadro anual','SII frente a libros']},'Cuentas contables':{t:['Cuentas']},Autoliquidaciones:{t:['111','115','123','200','202','303','349','583','592']},Presentados:{t:['Importes','Documentos PDF']},Informativas:{t:['180','190','193','232','A22','Intrastat']},'Auditoría':{t:['Materialidad','Pruebas y muestra','Conclusión']},Ajustes:{t:['General']}};
 const selCtas=e=>cfgOf(e).ctas.filter(a=>a.sel!==false&&a.n);
+/* Colores de las pestañas de cuentas (14/12/2026, elegidos por el usuario): a azul, y amarillo, v verde, o naranja, r rojo, p violeta (631); el resto, gris. */
+const grupoCta=n=>/^(465|476|640|642)\./.test(n)?'a':/^(470|4720|4722|4750|477)\./.test(n)?'y':/^473\./.test(n)?'v':/^(4709|4752)\./.test(n)?'o':/^4751\./.test(n)?'r':/^631\./.test(n)?'p':'n';
 const tabsOf=e=>ui.mod==='Cuentas contables'?(e?selCtas(e).map(a=>a.n):[]):MODS[ui.mod].t;
 const RTIPOS=['','Debe','Haber','Suma','Resta','Saldo cuenta','Saldo del mes','Acumulado','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 202','Modelo 202 a devolver','Modelo 202 a pagar','Libro IVA soportado nacional','Libro IVA soportado intracom.','Libro IVA soportado DUAs','Libro IVA repercutido','Modelo 583','Modelo 592','Fórmula del mes'],RNOM={dev:'Total devengado',liq:'Líquido',ss:'Total Seguridad Social'};
 const FORM_OK=/^[+-]?C\d+([+-]C\d+)*$/;
