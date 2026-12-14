@@ -60,7 +60,9 @@ function vCfg(e){
 const LIB_P=new WeakMap();const libroP=e=>{const k=VER_DATOS+'|'+(e.libro||[]).length+'|'+(ui.per||'');let c=LIB_P.get(e);if(!c||c.k!==k){c={k,L:(e.libro||[]).filter(inP)};LIB_P.set(e,c)}return c.L};
 const MOV_P=new WeakMap();const movP=all=>{const k=VER_DATOS+'|'+all.length+'|'+(ui.per||'');let c=MOV_P.get(all);if(!c||c.k!==k){c={k,M:all.filter(inP)};MOV_P.set(all,c)}return c.M};
 function ctaCalc(e,c){
- const C=cuenta(e,c),M=movP(C.all),sc=C.saldo(M);let of,L;
+ const C=cuenta(e,c),M=movP(C.all);let of,L;
+ /* cuentas acreedoras que concilian contra la nómina (465 líquido, 476 Seguridad Social): lo que se compara con la nómina es lo devengado en el periodo (el haber), no el saldo, que queda a cero cuando se paga */
+ const sc=NOMK[c.contra]&&C.ac?sum(M,r=>+r.haber||0):C.saldo(M);
  if(c.contra!=='no')L=libroP(e);
  if(c.contra==='no')return{M,sc,of:null,dif:null}; // «No concilia»: solo se ve el saldo contable
  if(c.contra==='ivaR')of=calc(e,L,[]).rep;else if(c.contra==='ivaS')of=calc(e,L,[]).sop;
