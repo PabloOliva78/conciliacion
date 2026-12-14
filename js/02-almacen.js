@@ -44,6 +44,8 @@ let db=Almacen.inicial();
 let ui={mod:'Conciliación',tab:0,per:'',open:{}};
 let tGuardar=null,ULT_GUARDADO=0;const marcaGuardado=()=>{ULT_GUARDADO=Date.now();if(typeof document!=='undefined'&&document.getElementById){const h=document.getElementById('segHora');if(h)h.textContent=horaGuardado()}};const horaGuardado=()=>ULT_GUARDADO?'Guardado a las '+new Date(ULT_GUARDADO).toLocaleTimeString('es-ES'):'Guardado automático'
 let VER_DATOS=0;
-const save=()=>{if(typeof Seg!=='undefined'&&Seg.soloLectura()){Seg.avisoLectura();return}VER_DATOS++;if(!Almacen.asincrono){Almacen.guardar(db);marcaGuardado();return}clearTimeout(tGuardar);tGuardar=setTimeout(()=>{tGuardar=null;Almacen.guardar(db);marcaGuardado();if(typeof Copia!=='undefined')Copia.programar()},300)};
+/* con muchos asientos o líneas, guardar cifra y escribe toda la empresa (segundos con la pantalla parada): se espera a que dejes de editar */
+const demoraGuardar=()=>{try{const e=db.emp.find(x=>x.id===db.sel);return e&&((e.mayor?e.mayor.length:0)+(e.libro?e.libro.length:0))>20000?3000:300}catch(x){return 300}};
+const save=()=>{if(typeof Seg!=='undefined'&&Seg.soloLectura()){Seg.avisoLectura();return}VER_DATOS++;if(!Almacen.asincrono){Almacen.guardar(db);marcaGuardado();return}clearTimeout(tGuardar);tGuardar=setTimeout(()=>{tGuardar=null;Almacen.guardar(db);marcaGuardado();if(typeof Copia!=='undefined')Copia.programar()},demoraGuardar())};
 const guardarYa=()=>{if(tGuardar){clearTimeout(tGuardar);tGuardar=null;Almacen.guardar(db);marcaGuardado()}};
 if(typeof addEventListener==='function'){addEventListener('pagehide',guardarYa);addEventListener('beforeunload',guardarYa)}
