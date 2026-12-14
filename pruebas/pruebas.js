@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path');
 const raiz=path.join(__dirname,'..'),html=fs.readFileSync(path.join(raiz,'index.html'),'utf8');
 // el código de la app: los <script src> de index.html, en orden (o el script en línea de versiones antiguas)
 const srcs=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]);
-const codigo=srcs.length?srcs.map(s=>fs.readFileSync(path.join(raiz,s),'utf8')).join('\n'):(html.match(/<script>([\s\S]*)<\/script>/)||[])[1];
+const codigo=srcs.length?srcs.map(s=>fs.readFileSync(path.join(raiz,s.split('?')[0]),'utf8')).join('\n'):(html.match(/<script>([\s\S]*)<\/script>/)||[])[1];
 const els={};
 global.document={getElementById:i=>els[i]??={innerHTML:'',value:'',querySelectorAll(){return[]},querySelector(){return null},parentElement:null},addEventListener(){},querySelector(){return null}};
 global.localStorage={_d:{},getItem(k){return this._d[k]??null},setItem(k,v){this._d[k]=String(v)}};global.alert=()=>{};
