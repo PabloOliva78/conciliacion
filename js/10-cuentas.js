@@ -136,10 +136,9 @@ function vCtaOne(e,a){
  const r=ctaCalc(e,a),ps=meses(e),sp=ui.per,man=MANUAL.has(a.contra),
  rows=ps.map(p=>{ui.per=p;const x=ctaCalc(e,a);return`<tr><td class="l">${perName(p)}</td><td>${fmt(x.sc)}</td><td>${x.of==null?'—':fmt(x.of)}</td>${x.dif==null?'<td>—</td>':dc(x.dif)}<td class="l">${badgeConc(x.dif,a.contra==='no')}</td></tr>`}).join('');
  ui.per=sp;const R=ctaCalc(e,a);
- return`<div class="mar"><div class="mtop"><b>${esc(a.n)} · ${esc(a.nom)}</b><span>Concilia contra: ${CONTRA[a.contra]}</span><span class="mtag">${sp?perName(sp):'Todo el periodo'}</span></div>
+ return`${vResCfg(e,a,cfgOf(e).ctas.indexOf(a))}<div class="mar"><div class="mtop"><b>${esc(a.n)} · ${esc(a.nom)}</b><span>Concilia contra: ${CONTRA[a.contra]}</span><span class="mtag">${sp?perName(sp):'Todo el periodo'}</span></div>
  ${man&&R.of==null?'<div class="mut" style="margin:6px 4px">Importe oficial manual del periodo: <input data-cman="${cfgOf(e).ctas.indexOf(a)}" value="" style="width:110px;text-align:right"></div>':''}
- <div class="mk"><div><small>SALDO CONTABLE</small><b>${fmt(R.sc)}</b></div><div><small>IMPORTE OFICIAL</small><b>${R.of==null?'—':fmt(R.of)}</b></div><div class="${fuera(R.dif)?'bad':''}"><small>DIFERENCIA</small><b>${R.dif==null?'—':fmt(R.dif)}</b></div></div>
- ${vResCfg(e,a,cfgOf(e).ctas.indexOf(a))}
+ <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px"><div style="flex:1 1 0;min-width:0"><div class="mkt">EXTRACTO</div><div class="mk" style="margin:0"><div><small>SALDO CONTABLE</small><b>${fmt(R.sc)}</b></div><div><small>IMPORTE OFICIAL</small><b>${R.of==null?'—':fmt(R.of)}</b></div><div class="${fuera(R.dif)?'bad':''}"><small>DIFERENCIA</small><b>${R.dif==null?'—':fmt(R.dif)}</b></div></div></div><div style="flex:1 1 0;min-width:0"><div class="mkt">RESUMEN POR PERIODO</div><div class="mk" style="margin:0"><div><small>SALDO CONTABLE</small><b>${fmt(R.sc)}</b></div><div><small>IMPORTE OFICIAL</small><b>${R.of==null?'—':fmt(R.of)}</b></div><div class="${fuera(R.dif)?'bad':''}"><small>DIFERENCIA</small><b>${R.dif==null?'—':fmt(R.dif)}</b></div></div></div></div>
  <div class="dos dosc"><div class="mc fixh"><h4>Extracto (${R.M.length})</h4>${extracto(e,a,R)}</div>
  <div class="mc fixh"><h4>Resumen por periodo</h4>${vResTabla(e,a)}</div></div>
 </div>
