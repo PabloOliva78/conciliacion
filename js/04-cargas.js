@@ -12,8 +12,10 @@ function parseCSV(text,cols){
 /* REPARTO ENTRE LIBROS (regla del usuario, 14/12/2026): en el libro de repercutidos solo pueden estar los códigos de REP_BASE, los retenciones R.I.ALQ y R.I.INT
    y los autorrepercutidos de SIGNO_R (que vienen con libro soportado y se suman al repercutido, con el mismo signo que su homónimo S.*). Todo lo demás va al libro de soportados. */
 const REP_BASE=['R.UE','R.UE.S','R.EX','R.EX.S','R.ISP','R.NAC.NS','R.NC.NR','R.NC.RD','R.NC.SR','R.NC.RDN','R.NC.SRN','R.RC.NR','R.RC.RD','R.RC.SR'];
-const SIGNO_R=new Set(['R.ISP.NR','R.ISP.RD','R.UE.NR','R.UE.NR.S','R.UE.RD','R.UE.RD.S','R.UE.SR','R.UE.SR.S','R.UE.NR.SR','R.UE.RD.SR']);
+const SIGNO_R=new Set(['S.NC.ISP.A','R.ISP.NR','R.ISP.RD','R.UE.NR','R.UE.NR.S','R.UE.NR.SR','R.UE.RD','R.UE.RD.S','R.UE.RD.SR','R.UE.SR','R.UE.SR.S']);
 const ACEPTA_R=new Set([...REP_BASE,...SIGNO_R,'R.I.ALQ','R.I.INT']);
+// Libro de soportados: solo estos códigos (regla tajante del usuario, 14/12/2026). Lo que no encaje en su libro va a la pestaña «Dif. códigos» para codificarlo bien.
+const ACEPTA_S=new Set(['S.NC.NR','S.NC.RD','S.NC.RDN','S.NC.SR','S.NC.SRN','IN.NR','IN.RD','IN.SR','S.EX.NR','S.EX.RD','S.EX.SR','DUA','DUARED','DUALCNR','DUALCRED','S.UE.NR','S.UE.NR.SR','S.UE.NR.S','S.UE.RD','S.UE.RD.SR','S.UE.RD.S','S.UE.SR.SR','S.UE.SR.S','S.ISP.NR','S.ISP.RD','S.NC.ISP','I.ALQ','I.INT','I.DV','I.DV.E','I.PR.PRA','I.PR.GN','I.PR.SR']);
 const serF=n=>{const d=new Date(Math.round((n-25569)*86400000));return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear()};
 async function inflate(u8){const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
 async function readXlsx(buf,all){
@@ -113,9 +115,9 @@ function importD365(rows,kind){
  const dt=x=>typeof x==='number'?serF(x):String(x);
  return rows.slice(hi+1).filter(r=>g(r,'código de impuestos')!=='').map(r=>{
   const cod=String(g(r,'código de impuestos')).trim(),tl=String(g(r,'tipo de libro')).toLowerCase(),sop=tl.includes('soportad');
-  const mov=kind==='R'&&!ACEPTA_R.has(cod);
+  
   const b=num(g(r,'origen')),q=num(g(r,'importe de impuestos')),qf=SIGNO_R.has(cod)?Math.abs(q)*(b<0?-1:1):q;
-  return{fecha:dt(g(r,'fecha')),ffac:dt(g(r,'fecha de la factura')),libro:kind==='R'&&!mov?'R':'S',codigo:cod,base:String(b),cuota:String(qf),factura:String(g(r,'documento')),tercero:String(g(r,'nombre')),asiento:String(g(r,'asiento')),nif:String(g(r,'nif')),src:kind,mov,orig:tl?(sop?'S':'R'):kind}});
+  const o={fecha:dt(g(r,'fecha')),ffac:dt(g(r,'fecha de la factura')),libro:'',codigo:cod,base:String(b),cuota:String(qf),factura:String(g(r,'documento')),tercero:String(g(r,'nombre')),asiento:String(g(r,'asiento')),nif:String(g(r,'nif')),src:kind,mov:false,orig:tl?(sop?'S':'R'):kind};o.libro=ladoDe(o);o.mov=kind==='R'&&o.libro==='S';return o});
 }
 // SUMAR SIN DUPLICAR (tareas de D365 repetidas del mismo mes): mira lo que ya hay y solo añade lo que falta; no borra ni cambia nada de lo existente (respeta lo editado a mano).
 // Una línea «ya está» si hay otra del mismo asiento (con su fecha y su factura / cuenta); sin número de asiento se compara por todos sus importes.
@@ -128,10 +130,10 @@ const LCOLS=['fecha','libro','codigo','base','cuota','factura','tercero'],MCOLS=
    base y cuota con el signo de su homónimo del libro soportado (R.UE.NR ↔ S.UE.NR…, mismo asiento y factura). Lo cambiado a mano (origM) no se toca. Devuelve cuántas líneas ha cambiado. */
 function ajustarLibros(e){
  let n=0;const L=e.libro||[];if(!L.length)return 0;
- for(const r of L){if(r.src==='R'&&!r.origM){const l=ACEPTA_R.has(r.codigo)?'R':'S';if(r.libro!==l||!!r.mov!==(l==='S'))n++;r.libro=l;r.mov=l==='S'}}
+ for(const r of L){if(!r.origM){const l=ladoDe(r),m=r.src==='R'&&l==='S';if(r.libro!==l||!!r.mov!==m)n++;r.libro=l;r.mov=m}}
  const idx=new Map();for(const r of L)if(/^S\./.test(r.codigo)){const k=r.asiento+'|'+r.factura+'|'+r.codigo;(idx.get(k)||idx.set(k,[]).get(k)).push(r)}
  for(const r of L){if(!SIGNO_R.has(r.codigo)||r.origM)continue;
-  const g=(idx.get(r.asiento+'|'+r.factura+'|S.'+r.codigo.slice(2))||[]).find(x=>Math.abs(Math.abs(num(x.base))-Math.abs(num(r.base)))<0.015);if(!g)continue;
+  const g=(idx.get(r.asiento+'|'+r.factura+'|'+(r.codigo==='S.NC.ISP.A'?'S.NC.ISP':'S.'+r.codigo.slice(2)))||[]).find(x=>Math.abs(Math.abs(num(x.base))-Math.abs(num(r.base)))<0.015);if(!g)continue;
   const b=num(r.base),q=num(r.cuota),sb=num(g.base)<0?-1:1,sq=num(g.cuota)!==0?(num(g.cuota)<0?-1:1):sb,b2=sb*Math.abs(b),q2=sq*Math.abs(q);
   if(b2!==b||q2!==q){r.base=b2;r.cuota=q2;n++}}
  return n}function limpiarFilas(kind,rows){return kind==='libro'?rows.map(r=>({fecha:fes(r.fecha),libro:(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',codigo:r.codigo,base:num(r.base),cuota:num(r.cuota),factura:r.factura,tercero:r.tercero,asiento:r.asiento||'',ffac:fes(r.ffac||''),nif:r.nif||'',src:r.src||(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',mov:!!r.mov,orig:r.orig||''})):

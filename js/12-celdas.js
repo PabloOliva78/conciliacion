@@ -34,7 +34,7 @@ function editarLibro(t,e){
  else if(k==='base'||k==='cuota'){r[k]=r2(num(v))}
  else if(k==='pct'){r.cuota=r2(num(r.base)*num(v)/100)}
  else if(k==='rec'){if(v==='')delete r.rec;else r.rec=r2(num(v))}
- else if(k==='codigo'){r.codigo=v.toUpperCase()}
+ else if(k==='codigo'){r.codigo=v.toUpperCase();if(!r.origM){r.libro=ladoDe(r);r.mov=r.src==='R'&&r.libro==='S'}}
  else if(k==='pais'){const q=v.toUpperCase().match(/^[A-Z]{2,3}/),pp=q&&paisDeSiglas(q[0]);if(v==='')delete r.pais;else if(pp)r.pais=pp.c;else return render()}
  else if(k==='exen'){if(v==='')delete r.exenc;else r.exenc=v}
  else if(k==='clasif'){if(v==='')delete r.clasif;else r.clasif=v}
