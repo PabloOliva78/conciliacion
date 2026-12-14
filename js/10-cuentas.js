@@ -83,7 +83,7 @@ function vCta(e){
 const MODS={Empresas:{t:['Lista','Ejecutar tareas','Configurar']},Datos:{t:['Mayor','Códigos D365','Nóminas']},'Nóminas':{t:['Cargar','Resumen anual']},'Libros IVA':{t:['Repercutido','Soportado','Dif. códigos']},'Libros agregados SII':{t:['Emitidas y recibidas']},'Conciliación':{t:['IVA','Por mes','Retenciones','Cuadro anual','SII frente a libros']},'Cuentas contables':{t:['Cuentas']},Autoliquidaciones:{t:['111','115','123','200','202','303','349','583','592']},Presentados:{t:['Importes','Documentos PDF']},Informativas:{t:['180','190','193','232','A22','Intrastat']},'Auditoría':{t:['Materialidad','Pruebas y muestra','Conclusión']},Ajustes:{t:['General']}};
 const selCtas=e=>cfgOf(e).ctas.filter(a=>a.sel!==false&&a.n);
 const tabsOf=e=>ui.mod==='Cuentas contables'?(e?selCtas(e).map(a=>a.n):[]):MODS[ui.mod].t;
-const RTIPOS=['','Debe','Haber','Suma','Resta','Saldo cuenta','Saldo del mes','Acumulado','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 202','Modelo 583','Modelo 592','Fórmula del mes'],RNOM={dev:'Total devengado',liq:'Líquido',ss:'Total Seguridad Social'};
+const RTIPOS=['','Debe','Haber','Suma','Resta','Saldo cuenta','Saldo del mes','Acumulado','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 202','Modelo 202 a devolver','Modelo 202 a pagar','Modelo 583','Modelo 592','Fórmula del mes'],RNOM={dev:'Total devengado',liq:'Líquido',ss:'Total Seguridad Social'};
 const FORM_OK=/^[+-]?C\d+([+-]C\d+)*$/;
 const evalF=(f,v)=>{f=String(f||'').toUpperCase().replace(/\s+/g,'');if(!FORM_OK.test(f))return null;let t=0;for(const m of f.matchAll(/([+-]?)C(\d+)/g))t+=(m[1]==='-'?-1:1)*(v[+m[2]-1]||0);return Math.round(t*100)/100};
 const anioSig=p=>String(p).replace(/^\d{4}/,y=>String(+y+1));
@@ -107,7 +107,8 @@ function ctaRes(e,a){
    if(t==='Acumulado')return null;
    if(t==='Acumulado_old'){acc[i]=(acc[i]||0)+sum(pool,net);return acc[i]}
    if(t==='Importe de nómina'){const x=nomG(pm);return x&&c.nomi?x[c.nomi]:null}
-   if(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar'||MODOP[t])return modG(t,pm); // a compensar (resultado negativo) y a pagar (positivo)
+   if(t==='Modelo 202 a devolver'||t==='Modelo 202 a pagar'){const v=modG('Modelo 202',pm);return v==null?null:t==='Modelo 202 a pagar'?(v>0?v:0):(v<0?-v:0)} // 202: positivo = a pagar, negativo = a devolver
+    if(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar'||MODOP[t])return modG(t,pm); // a compensar (resultado negativo) y a pagar (positivo)
    
    return null});
   cols.forEach((c,i)=>{if(c.tipo==='Fórmula del mes'){const v=evalF(c.form,vals);vals[i]=v}});
@@ -126,7 +127,7 @@ function vResCfg(e,a,ci){
  <div class="mut">Siglas: prefijo del número de asiento (vacío = todos). Suma = debe + haber; Resta = −(debe + haber). Saldo cuenta y Acumulado van sumando mes a mes según la naturaleza de la cuenta. Saldo del mes = movimiento neto del mes con el mismo signo que Saldo cuenta (acreedora: haber − debe; deudora: debe − haber). Fórmula: C1+C2-C3 con las columnas del mismo mes.</div></details>`}
 function vResTabla(e,a){
  const R=ctaRes(e,a);if(!R.cols.length)return'<div class="empty">Añade columnas con «+ columna» en «Columnas del resumen».</div>';
- const tot=R.cols.map((c,i)=>['Debe','Haber','Suma','Resta','Saldo del mes','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 202','Modelo 583','Modelo 592','Fórmula del mes'].includes(c.tipo)?sum(R.rows,r=>r.vals[i]||0):null);
+ const tot=R.cols.map((c,i)=>['Debe','Haber','Suma','Resta','Saldo del mes','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 202','Modelo 202 a devolver','Modelo 202 a pagar','Modelo 583','Modelo 592','Fórmula del mes'].includes(c.tipo)?sum(R.rows,r=>r.vals[i]||0):null);
  /* zonas de color por tipo de columna: Debe naranja, Haber azul, Saldo del mes verde (solo relleno), Saldo cuenta y Acumulado amarillo, Modelo rojo; columnas seguidas del mismo tipo forman un solo cuadro */
   const zn=R.cols.map(c=>/^Modelo /.test(c.tipo)?'m':({'Debe':'d','Haber':'h','Saldo del mes':'s','Saldo cuenta':'c','Acumulado':'a'})[c.tipo]||''),zc=(i,ri)=>{const z=zn[i];return z?' z z'+z+(zn[i-1]!==z?' zf':'')+(zn[i+1]!==z?' zl':'')+(ri===0?' zt':'')+(ri===R.rows.length-1?' zb':''):''};
  return`<table class="res"><tr><th class="l">Periodo</th>${R.cols.map((c,i)=>`<th>${esc(c.nom||'Col. '+(i+1))}</th>`).join('')}</tr>
