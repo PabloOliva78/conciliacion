@@ -136,9 +136,9 @@ function ajustarLibros(e){
   const g=(idx.get(r.asiento+'|'+r.factura+'|'+(r.codigo==='S.NC.ISP.A'?'S.NC.ISP':'S.'+r.codigo.slice(2)))||[]).find(x=>Math.abs(Math.abs(num(x.base))-Math.abs(num(r.base)))<0.015);if(!g)continue;
   const b=num(r.base),q=num(r.cuota),sb=num(g.base)<0?-1:1,sq=num(g.cuota)!==0?(num(g.cuota)<0?-1:1):sb,b2=sb*Math.abs(b),q2=sq*Math.abs(q);
   if(b2!==b||q2!==q){r.base=b2;r.cuota=q2;n++}}
- return n}/* REGLA (14/12/2026, para ahora y para el futuro): en las cuentas 4720.0, 4722.0 y 4722.1, todo importe en el haber cuyo asiento no tenga el formato HER-números (HER- y dígitos; los de tus datos llevan 9) pasa al debe con el signo cambiado (haber 100 -> debe -100). El saldo no cambia; cambia la columna. Se aplica al cargar y al arrancar sobre lo ya guardado. */
+ return n}/* REGLA (14/12/2026, para ahora y para el futuro): en las cuentas 4720.0, 4722.0 y 4722.1, todo importe en el haber cuyo asiento no tenga el formato HER-xxxx (HER- y exactamente cuatro dígitos; confirmado por el usuario) pasa al debe con el signo cambiado (haber 100 -> debe -100). El saldo no cambia; cambia la columna. Se aplica al cargar y al arrancar sobre lo ya guardado. */
 const esCta472H=c=>/^472[02]/.test(String(c||'').replace(/\D/g,''));
-const reglaHaber472=r=>{if(!esCta472H(r.cuenta)||!num(r.haber)||/^HER-\d+$/i.test(String(r.asiento||'').trim()))return false;r.debe=Math.round((num(r.debe)-num(r.haber))*100)/100;r.haber=0;return true};
+const reglaHaber472=r=>{if(!esCta472H(r.cuenta)||!num(r.haber)||/^HER-\d{4}$/i.test(String(r.asiento||'').trim()))return false;r.debe=Math.round((num(r.debe)-num(r.haber))*100)/100;r.haber=0;return true};
 function ajustarMayor(e){let n=0;for(const r of e.mayor||[])if(reglaHaber472(r))n++;return n}
 function limpiarFilas(kind,rows){return kind==='libro'?rows.map(r=>({fecha:fes(r.fecha),libro:(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',codigo:r.codigo,base:num(r.base),cuota:num(r.cuota),factura:r.factura,tercero:r.tercero,asiento:r.asiento||'',ffac:fes(r.ffac||''),nif:r.nif||'',src:r.src||(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',mov:!!r.mov,orig:r.orig||''})):
   rows.map(r=>{const o={fecha:fes(r.fecha),cuenta:r.cuenta,debe:num(r.debe),haber:num(r.haber),asiento:r.asiento,concepto:r.concepto};reglaHaber472(o);return o})}
