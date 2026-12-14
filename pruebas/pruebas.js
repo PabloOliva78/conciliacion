@@ -194,6 +194,16 @@ prueba('códigos de impuesto: ninguna clase repite un código',Object.keys(CLASE
 prueba('códigos de impuesto: todo autorrepercutido o servicio intracomunitario de repercutidos tiene signo de autorrepercutido',Object.keys(CODES).filter(c=>CODES[c].l==='R'&&(CODES[c].g==='Autorrepercutido'||CODES[c].g==='Servicios intracomunitarios'&&CODES[c].t>0)&&!CodigoImp.es('autorrepR',c)),[]);
 prueba('códigos de impuesto: toda adquisición intracomunitaria está en el 349 (bienes A o servicios I)',Object.keys(CODES).filter(c=>CODES[c].g==='Adquisiciones intracomunitarias'&&!CodigoImp.es('aib',c)&&!CodigoImp.es('srvAdqUE',c)),[]);
 prueba('códigos de impuesto: S.UE.NR.S y S.UE.RD.S cuentan en el 303 (36/37), en el 349 I y en la 472.2',['S.UE.NR.S','S.UE.RD.S'].map(c=>casillas303({codigo:c,libro:'S',base:100,cuota:21},[]).map(x=>x[0]).join('+')+'|'+CodigoImp.es('srvAdqUE',c)+'|'+CodigoImp.es('c4722',c)),['c36+c37|true|true','c36+c37|true|true']);
+// --- reparto entre libros: solo los códigos de repercutidos (más autorrepercutidos y R.I.*) se quedan en el repercutido; lo demás, soportado
+{const rows=[['R.NC.NR','R'],['R.UE.S','R'],['R.NAC.NS','R'],['R.UE.NR','S'],['R.UE.SR.SR','S'],['S.NC.ISP.A','S'],['I.ALQ','S'],['R.I.ALQ','S'],['I.PR.GN','R'],['S.NC.NR','R']];
+ const e0={libro:rows.map(([c,t],i)=>({fecha:'05/03/2026',libro:'R',orig:t,src:'R',codigo:c,base:100,cuota:21,factura:'F'+i,asiento:'A'+i}))};ajustarLibros(e0);
+ prueba('reparto: código→libro',e0.libro.map(r=>[r.codigo,ladoDe(r)]),[['R.NC.NR','R'],['R.UE.S','R'],['R.NAC.NS','R'],['R.UE.NR','R'],['R.UE.SR.SR','S'],['S.NC.ISP.A','S'],['I.ALQ','S'],['R.I.ALQ','R'],['I.PR.GN','S'],['S.NC.NR','S']]);
+ prueba('reparto: libro y mov coherentes',e0.libro.map(r=>[r.libro,r.mov]),e0.libro.map(r=>[ladoDe(r),ladoDe(r)==='S']));
+ const e1={libro:[{fecha:'05/03/2026',libro:'S',orig:'S',src:'S',codigo:'S.UE.NR',base:-100,cuota:-21,factura:'F1',asiento:'A1'},{fecha:'05/03/2026',libro:'R',orig:'S',src:'R',codigo:'R.UE.NR',base:100,cuota:21,factura:'F1',asiento:'A1'},
+  {fecha:'05/03/2026',libro:'S',orig:'S',src:'S',codigo:'S.ISP.RD',base:50,cuota:5,factura:'F2',asiento:'A2'},{fecha:'05/03/2026',libro:'R',orig:'S',src:'R',codigo:'R.ISP.RD',base:-50,cuota:-5,factura:'F2',asiento:'A2'}]};ajustarLibros(e1);
+ prueba('autorrepercutidos: base y cuota con el signo de su homónimo',e1.libro.filter(r=>r.src==='R').map(r=>[r.codigo,r.base,r.cuota]),[['R.UE.NR',-100,-21],['R.ISP.RD',50,5]]);
+ const e2={libro:[{fecha:'05/03/2026',libro:'S',orig:'S',origM:1,src:'R',codigo:'I.ALQ',base:1,cuota:1,factura:'F',asiento:'A'}]};ajustarLibros(e2);
+ prueba('lo cambiado a mano no se mueve',ladoDe(e2.libro[0]),'S');}
 `);
 
 {const L=(txt,x,y)=>({t:txt,x,y,w:30,h:9}),pgs=(...f)=>[f.map(([a,b,c])=>L(a,b,c))];

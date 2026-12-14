@@ -175,7 +175,7 @@ prueba('centros de coste: se puede quitar',await nC(),cc0);
    prueba('modelo 190 sin la línea de totales ni los avisos de arriba; el 180 los conserva',await q.evaluate(()=>{const g=[db.emp,db.sel,ui.mod,ui.tab];db.emp=[{id:'t',nombre:'Prueba',libro:[{fecha:'15/03/2026',ffac:'',libro:'S',orig:'S',src:'S',codigo:'I.ALQ',base:1000,cuota:-190,factura:'S2',tercero:'ARRENDADOR',asiento:'A93',nif:'B1111111'}],mayor:[],nom:{},cfg:{tipo:'gran',ctas:[]}}];db.sel='t';
     const r=['180','190'].map(k=>{ui.mod='Informativas';ui.tab=MODS.Informativas.t.indexOf(k);render();const t=document.getElementById('mn').innerText;return t.includes('Base de retenciones')||t.includes('se agrupan por NIF')});[db.emp,db.sel,ui.mod,ui.tab]=g;render();return r}),[true,false]);
    prueba('libros IVA: botón «Esker» en las líneas de soportado y «D365» en las de repercutido, con nº de factura',await q.evaluate(()=>{const g=[db.emp,db.sel,ui.mod,ui.tab,ui.per];const L=(l,c,f)=>({fecha:'05/03/2026',ffac:'05/03/2026',libro:l,orig:l,src:l,codigo:c,base:100,cuota:21,factura:f,tercero:'TERCERO',asiento:'A1',nif:'B1111111'});
-    db.emp=[{id:'t',nombre:'Prueba',libro:[L('R','R.NAC.GN','FV-1'),L('S','S.NAC.GN','PF-2')],mayor:[],nom:{},cfg:{tipo:'gran',sigla:'EJE',ctas:[]}}];db.sel='t';ui.per='';
+    db.emp=[{id:'t',nombre:'Prueba',libro:[L('R','R.NC.NR','FV-1'),L('S','S.NAC.GN','PF-2')],mayor:[],nom:{},cfg:{tipo:'gran',sigla:'EJE',ctas:[]}}];db.sel='t';ui.per='';
     const r=[0,1].map(t=>{ui.mod='Libros IVA';ui.tab=t;render();return[...document.querySelectorAll('button.lbf')].map(b=>b.textContent+':'+b.dataset.lado)});[db.emp,db.sel,ui.mod,ui.tab,ui.per]=g;render();return r}),[['D365:R'],['Esker:S']]);
   await q.click('#navVolver');await q.waitForTimeout(250);
  await q.close()}
