@@ -1,3 +1,4 @@
+prueba('390: los códigos fuera del catálogo no entran ni en filas ni en totales',(()=>{const D={ps:['2026-03'],n:[1],otros:{rep:new Set(['ZZ.TT']),sop:new Set()},m:[{K:{'R.NC.NR':{base:100,cuota:21}},O:{rep:{base:50,cuota:10},sop:{base:0,cuota:0}},R:null}]};const F=filas390(D);return[F.some(r=>r.cod==='…'),F.find(r=>r.txt==='TOTAL IVA DEVENGADO').g(D.m[0]).cuota]})(),[false,21]);
 // Pruebas de la app «Conciliación». Solo datos INVENTADOS: nunca pongas aquí datos reales.
 // Uso: node pruebas\pruebas.js   (o doble clic en Pasar-Pruebas.cmd)
 const fs=require('fs'),path=require('path');

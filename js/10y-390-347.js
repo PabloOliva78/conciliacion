@@ -52,7 +52,7 @@ function calc390(e,y){const ps=perList(e,y),out={ps,n:[],m:[],avisos:[],otros:{r
   out.n.push(L.length);
   let R=null;if(L.length){const c={...deLibros(e,'m303',p),...((e.cas&&e.cas.m303&&e.cas.m303[p])||{})},X=cas303(c),v=n=>num(c['c'+n]);R={c46:X['46'],c66:X['66'],c77:v('77'),c110:v('110'),c78:v('78'),c87:X['87'],c69:X['69']}}
   out.m.push({K,O,R})});
- ['rep','sop'].forEach(s=>{if(out.otros[s].size)out.avisos.push('Códigos del '+(s==='rep'?'repercutido':'soportado')+' que no están en el catálogo (van en «Otros códigos»): '+[...out.otros[s]].join(', '))});
+ ['rep','sop'].forEach(s=>{if(out.otros[s].size)out.avisos.push('Códigos del '+(s==='rep'?'repercutido':'soportado')+' fuera del catálogo, NO incluidos en el 390: '+[...out.otros[s]].join(', '))});
  const conD=out.n.filter(x=>x).length;if(conD<ps.length)out.avisos.push('Hay datos de '+conD+' de '+ps.length+(ps.length===4?' trimestres':' meses')+'. Carga el libro de IVA del resto.');
  out.avisos.push('El 390 suma las líneas por su código de impuestos tal como vienen (base = Base imponible, cuota = Cuota).');
  return out}
@@ -60,7 +60,7 @@ function filas390(D){const F=[],tot={};let blq=[];
  CAT390.forEach(it=>{
   if(it.sec){F.push({sec:it.sec});return}
   if(it.grp){it.codes.forEach(([k,t],i)=>{const r={txt:i===0?it.grp:'',cod:k,tipo:t,g:x=>x.K[k]||{base:0,cuota:0}};F.push(r);blq.push(r)});return}
-  if(it.otros){const s=it.otros;if(!D.otros[s].size){tot['OTROS_'+s]=null;return}const r={txt:'OTROS CÓDIGOS (fuera del catálogo)',cod:'…',tipo:null,g:x=>x.O[s]};F.push(r);tot['OTROS_'+s]=[r];return}
+  if(it.otros){tot['OTROS_'+it.otros]=null;return} // los códigos fuera del catálogo NO entran en el 390 (regla del usuario, 14/12/2026): ni fila ni totales
   if(it.sub){const rs=blq;blq=[];tot[it.id]=rs;F.push({txt:it.sub,sub:true,g:x=>{let b=0,q=0;rs.forEach(r=>{const v=r.g(x);b+=v.base;q+=v.cuota});return{base:ngR(b),cuota:ngR(q)}}});return}
   if(it.verde&&it.de){const rs=it.de.flatMap(k=>tot[k]||[]);tot[it.id]=rs;F.push({txt:it.verde,verde:true,g:x=>({base:null,cuota:ngR(rs.reduce((s,r)=>s+r.g(x).cuota,0))})});return}
   if(it.verde&&it.resta){const [a,b]=it.resta.map(k=>tot[k]||[]);F.push({txt:it.verde,verde:true,dif:true,g:x=>({base:null,cuota:ngR(a.reduce((s,r)=>s+r.g(x).cuota,0)-b.reduce((s,r)=>s+r.g(x).cuota,0))})});return}
