@@ -61,7 +61,7 @@ function filas390(D){const F=[],tot={};let blq=[];
   if(it.sec){F.push({sec:it.sec});return}
   if(it.grp){it.codes.forEach(([k,t],i)=>{const r={txt:i===0?it.grp:'',cod:k,tipo:t,g:x=>x.K[k]||{base:0,cuota:0}};F.push(r);blq.push(r)});return}
   if(it.otros){tot['OTROS_'+it.otros]=null;return} // los códigos fuera del catálogo NO entran en el 390 (regla del usuario, 14/12/2026): ni fila ni totales
-  if(it.sub){const rs=blq;blq=[];tot[it.id]=rs;F.push({txt:it.sub,sub:true,g:x=>{let b=0,q=0;rs.forEach(r=>{const v=r.g(x);b+=v.base;q+=v.cuota});return{base:ngR(b),cuota:ngR(q)}}});return}
+  if(it.sub){const rs=blq;blq=[];tot[it.id]=rs;F.push({txt:it.sub,sub:true,tot:true,g:x=>{let b=0,q=0;rs.forEach(r=>{const v=r.g(x);b+=v.base;q+=v.cuota});return{base:ngR(b),cuota:ngR(q)}}});return}
   if(it.verde&&it.de){const rs=it.de.flatMap(k=>tot[k]||[]);tot[it.id]=rs;F.push({txt:it.verde,verde:true,g:x=>({base:null,cuota:ngR(rs.reduce((s,r)=>s+r.g(x).cuota,0))})});return}
   if(it.verde&&it.resta){const [a,b]=it.resta.map(k=>tot[k]||[]);F.push({txt:it.verde,verde:true,dif:true,g:x=>({base:null,cuota:ngR(a.reduce((s,r)=>s+r.g(x).cuota,0)-b.reduce((s,r)=>s+r.g(x).cuota,0))})});return}
   if(it.cmp)F.push({txt:it.cmp,cmp:true,g:x=>({base:null,cuota:(x.R&&x.R.c46)||0})})});
@@ -80,16 +80,18 @@ function tabla390(D,F,ver){const trim=D.ps.length===4,todos=D.ps.map((_,i)=>i),
  cols=grupos.concat([{t:'Año '+D.y,idx:todos,ano:true}]),dif=F.find(r=>r.dif),
  val=(r,idx)=>{const L=idx.filter(i=>D.n[i]);if(!L.length)return null;if(r.saldo)return r.g(D.m[r.saldo==='ini'?L[0]:L[L.length-1]]);let b=null,q=0;L.forEach(i=>{const v=r.g(D.m[i]);if(v.base!==null&&v.base!==undefined)b=(b===null?0:b)+(v.base||0);q+=v.cuota||0});return{base:b===null?null:ngR(b),cuota:ngR(q)}},
  num0=v=>v==null||Math.abs(v)<.005?'-':fmt(v),
- VD='background:#e4f5ec;border-top:2px solid #188038;border-bottom:2px solid #188038;font-weight:700;',SB='font-weight:700;background:#f4f7fb;',CM='background:#fff6cf;border-top:2px solid #f2c200;border-bottom:2px solid #f2c200;',
+ VD='background:#e4f5ec;border-top:2px solid #188038;border-bottom:2px solid #188038;font-weight:700;',SB='font-weight:700;background:#f4f7fb;',TR='font-weight:700;background:#fdecea;border-top:2px solid #d93025;border-bottom:2px solid #d93025;',CM='background:#fff6cf;border-top:2px solid #f2c200;border-bottom:2px solid #f2c200;',
  ncol=3+cols.length*2;
  const cuerpo=F.map(r=>{
   if(r.sec)return'<tr><td class="l" colspan="'+ncol+'" style="font-weight:700;background:#e8f0fe;border:1px solid #1a73e8">'+esc(r.sec)+'</td></tr>';
-  const st=r.verde?VD:r.cmp?CM:r.sub?SB:'',
+  const st=r.verde?VD:r.cmp?CM:r.tot?TR:r.sub?SB:'',
   celdas=cols.map(g=>{const v=val(r,g.idx),zb=g.ano?'border-left:2px solid #1a73e8;':'';
    if(r.cmp){const d=v===null?null:ngR(val(dif,g.idx).cuota-v.cuota);
     return'<td style="'+st+zb+'"></td><td style="'+st+'">'+(v===null?'-':Math.abs(d)<=1?'<span style="color:#188038;font-weight:700">✓ '+fmt(v.cuota)+'</span>':'<span style="color:#d93025;font-weight:700" title="Diferencia con el cálculo por códigos: '+fmt(d)+'">✖ '+fmt(v.cuota)+'</span>')+'</td>'}
    return'<td style="'+st+zb+'">'+(v===null?'-':v.base===null?'':num0(v.base))+'</td><td style="'+st+'">'+(v===null?'-':num0(v.cuota))+'</td>'}).join('');
-  return'<tr><td class="l" style="'+st+'">'+esc(r.txt)+'</td><td class="l" style="'+st+'">'+esc(r.cod||'')+'</td><td style="'+st+'">'+(r.tipo==null?'':String(r.tipo).replace('.',','))+'</td>'+celdas+'</tr>'}).join('');
+  let fila='<tr><td class="l" style="'+st+'">'+esc(r.txt)+'</td><td class="l" style="'+st+'">'+esc(r.cod||'')+'</td><td style="'+st+'">'+(r.tipo==null?'':String(r.tipo).replace('.',','))+'</td>'+celdas+'</tr>';
+  if(r.tot){fila=fila.replace('<td class="l" style="','<td class="l" style="border-left:2px solid #d93025;');const k=fila.lastIndexOf('<td style="');fila=fila.slice(0,k)+'<td style="border-right:2px solid #d93025;'+fila.slice(k+'<td style="'.length)}
+  return fila}).join('');
  return'<table class="res"><tr><th class="l" rowspan="2">Concepto</th><th class="l" rowspan="2">Código</th><th rowspan="2">%</th>'+cols.map(g=>'<th colspan="2" style="text-align:center'+(g.ano?';border-left:2px solid #1a73e8':'')+'">'+esc(g.t)+'</th>').join('')+'</tr><tr>'+cols.map(g=>'<th'+(g.ano?' style="border-left:2px solid #1a73e8"':'')+'>'+(grupos.length?'Base':'Base imponible')+'</th><th>Cuota</th>').join('')+'</tr>'+cuerpo+'</table>'}
 function v390(e){const y=presYear(e),D=calc390(e,y);D.y=y;
  if(!D.n.some(x=>x))return ngTop(e,'MODELO 390','Resumen anual del IVA')+ngNota('Sin datos: carga los libros de IVA (repercutido y soportado) de '+y+'.')+'</div>';
