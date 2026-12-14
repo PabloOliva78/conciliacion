@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-14)
 
 ## Corpus Check
-- 54 files · ~57,048 words
+- 54 files · ~57,117 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 722 nodes · 1271 edges · 48 communities (34 shown, 14 thin omitted)
+- 723 nodes · 1273 edges · 48 communities (34 shown, 14 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 39 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -86,7 +86,7 @@
 
 ### Community 0 - "10-cuentas.js"
 Cohesion: 0.07
-Nodes (46): inP(), ACRE, AM_N, anioSig(), aplicarISP(), cfgNew(), cfgOf(), CONTRA (+38 more)
+Nodes (47): inP(), ACRE, AM_N, anioSig(), aplicarISP(), cfgNew(), cfgOf(), CONTRA (+39 more)
 
 ### Community 1 - "10m-intrastat.js"
 Cohesion: 0.10
@@ -231,7 +231,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Are the 4 inferred relationships involving `ngR()` (e.g. with `cf303()` and `cfSiiDatos()`) actually correct?**
   _`ngR()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `10-cuentas.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06887755102040816 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06775510204081632 - nodes in this community are weakly interconnected._
 - **Why does `vModelos()` connect `07-modelos.js` to `10-cuentas.js`?**
   _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `10m-intrastat.js` be split into smaller, more focused modules?**
