@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-14)
 
 ## Corpus Check
-- 54 files · ~56,054 words
+- 54 files · ~56,095 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 707 nodes · 1240 edges · 49 communities (35 shown, 14 thin omitted)
+- 708 nodes · 1243 edges · 48 communities (34 shown, 14 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 39 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -15,10 +15,10 @@
 - 10-cuentas.js
 - 07-modelos.js
 - 10g-nuevos.js
+- 05b-linea.js
 - 04-cargas.js
 - 10j-contables.js
 - 10u-laboral.js
-- 05b-linea.js
 - 10t-inicio.js
 - 10c-tareas.js
 - 10h-concfiscal.js
@@ -35,7 +35,6 @@
 - 10i-terceros.js
 - 10y-390-347.js
 - 02-almacen.js
-- 08-datos.js
 - 10x-certificados.js
 - 00s-acceso-ui.js
 - 10r-efdatos.js
@@ -83,7 +82,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (49 total, 14 thin omitted)
+## Communities (48 total, 14 thin omitted)
 
 ### Community 0 - "10m-intrastat.js"
 Cohesion: 0.10
@@ -95,7 +94,7 @@ Nodes (43): AUT_V, borrador232(), calc202(), calc232(), calc349(), calc583(), ca
 
 ### Community 2 - "10-cuentas.js"
 Cohesion: 0.07
-Nodes (41): inP(), ACRE, AM_N, cfgNew(), cfgOf(), CONTRA, ctaCalc(), ctaRes() (+33 more)
+Nodes (42): inP(), ACRE, AM_N, cfgNew(), cfgOf(), CONTRA, ctaCalc(), ctaRes() (+34 more)
 
 ### Community 3 - "07-modelos.js"
 Cohesion: 0.10
@@ -105,21 +104,21 @@ Nodes (40): btnLib(), CAMPO_RET, CAS, cas303(), casR(), comp110(), CTA_L, ctaLin
 Cohesion: 0.11
 Nodes (33): cargarCenso(), CEN_NOMBRE, CEN_PROV, cenDom(), cenFil(), cenIso(), cenKV(), cenLeer() (+25 more)
 
-### Community 5 - "04-cargas.js"
+### Community 5 - "05b-linea.js"
+Cohesion: 0.09
+Nodes (27): casillas303(), CLASIF, esUE(), EXEN_OPC, exenDe(), exenSel(), exenV(), FORMA_PAIS (+19 more)
+
+### Community 6 - "04-cargas.js"
 Cohesion: 0.10
 Nodes (29): ACEPTA_R, AL, cargarNominas(), claveFila(), guardaMesNom(), importD365(), importNominas(), inflate() (+21 more)
 
-### Community 6 - "10j-contables.js"
+### Community 7 - "10j-contables.js"
 Cohesion: 0.15
 Nodes (28): CC_C4720, CC_C4722, CC_C47221, CC_C4770, CC_LADOS, CC_TXT, ccClave(), ccConciliar() (+20 more)
 
-### Community 7 - "10u-laboral.js"
+### Community 8 - "10u-laboral.js"
 Cohesion: 0.15
 Nodes (25): FU_FECHA(), FU_ISO(), fuCargar(), fuFilas(), fuLeer(), fuLeerPdf(), fuNif(), LAB_CUENTAS (+17 more)
-
-### Community 8 - "05b-linea.js"
-Cohesion: 0.15
-Nodes (19): casillas303(), CLASIF, esUE(), EXEN_OPC, exenDe(), exenSel(), exenV(), FORMA_PAIS (+11 more)
 
 ### Community 9 - "10t-inicio.js"
 Cohesion: 0.17
@@ -185,43 +184,39 @@ Nodes (12): calc347(), calc390(), CAT390, COD390, f347Nif(), f347Sa(), filas390(
 Cohesion: 0.27
 Nodes (11): Almacen, db, dbVacia(), demoraGuardar(), guardarYa(), HINT_SET, horaGuardado(), marcaGuardado() (+3 more)
 
-### Community 25 - "08-datos.js"
-Cohesion: 0.26
-Nodes (8): cargarLibros(), dTab(), empDe(), kindLibro(), normN(), resLibros(), vDatos(), vLibro()
-
-### Community 26 - "10x-certificados.js"
+### Community 25 - "10x-certificados.js"
 Cohesion: 0.32
 Nodes (11): CERT_MES, certBajar(), certCargarJs(), certEjDividendo(), certLim(), certLineas(), certPagador(), certPdf() (+3 more)
 
-### Community 27 - "00s-acceso-ui.js"
+### Community 26 - "00s-acceso-ui.js"
 Cohesion: 0.29
 Nodes (8): abrirCopia(), aviso(), avisoLectura(), colocarLogos(), overlay(), pedirAdopcion(), pintarLogin(), sinCripto()
 
-### Community 28 - "10r-efdatos.js"
+### Community 27 - "10r-efdatos.js"
 Cohesion: 0.20
 Nodes (8): EF_BAL, EF_FALLBACK_ACR, EF_FALLBACK_DEU, EF_FALLBACK_PYG, EF_ND, EF_PYG, PGC_GR, PGC_SUB
 
-### Community 29 - "12-celdas.js"
+### Community 28 - "12-celdas.js"
 Cohesion: 0.27
 Nodes (4): diferirRender(), editarMayor(), selCelda(), txtMayor()
 
-### Community 30 - "10l-anuales.js"
+### Community 29 - "10l-anuales.js"
 Cohesion: 0.36
 Nodes (8): RA, RA_INM, raDatos(), raFilas(), raInmueble(), raNorm(), raPresentado(), vAnual()
 
-### Community 31 - "01-codigos.js"
+### Community 30 - "01-codigos.js"
 Cohesion: 0.29
 Nodes (4): CLASES_COD, CODES, CodigoImp, RETG
 
-### Community 32 - "08b-filtros.js"
+### Community 31 - "08b-filtros.js"
 Cohesion: 0.52
 Nodes (6): COL_ES, filtroClave(), filtroLimpiar(), filtroOpciones(), filtroPasa(), filtroV()
 
-### Community 33 - "10o-codigos.js"
+### Community 32 - "10o-codigos.js"
 Cohesion: 0.43
 Nodes (6): aplicarCodigos(), CODES_BASE, compCodigos(), tiDef(), TIPOS_IMP, vCodigos()
 
-### Community 34 - "01b-paises.js"
+### Community 33 - "01b-paises.js"
 Cohesion: 0.40
 Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
 
@@ -231,7 +226,7 @@ Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `inP()` connect `10-cuentas.js` to `07-modelos.js`, `11-pantalla.js`, `05-calculo.js`, `09-sii.js`, `08-datos.js`?**
+- **Why does `inP()` connect `10-cuentas.js` to `07-modelos.js`, `05b-linea.js`, `11-pantalla.js`, `05-calculo.js`, `09-sii.js`?**
   _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `ngR()` (e.g. with `cf303()` and `cfSiiDatos()`) actually correct?**
   _`ngR()` has 4 INFERRED edges - model-reasoned connections that need verification._
@@ -241,7 +236,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Should `10p-formularios.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10338164251207729 - nodes in this community are weakly interconnected._
-- **Why does `vLibro()` connect `08-datos.js` to `05b-linea.js`, `10-cuentas.js`?**
+- **Why does `vLibro()` connect `05b-linea.js` to `10-cuentas.js`?**
   _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Should `10-cuentas.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07399577167019028 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07373737373737374 - nodes in this community are weakly interconnected._

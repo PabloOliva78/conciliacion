@@ -58,6 +58,8 @@ function vCfg(e){
 }
 /* líneas del libro de IVA del periodo elegido: con ~100.000 líneas, filtrarlas en cada cuenta y cada mes costaba segundos; se guardan mientras no cambien los datos, el nº de líneas ni el periodo */
 const LIB_P=new WeakMap();const libroP=e=>{const k=VER_DATOS+'|'+(e.libro||[]).length+'|'+(ui.per||'');let c=LIB_P.get(e);if(!c||c.k!==k){c={k,L:(e.libro||[]).filter(inP)};LIB_P.set(e,c)}return c.L};
+/* Modelo 303 en las cuentas de IVA con HP: si sale a compensar (negativo) va a la deudora (470.01, en positivo); si sale a ingresar (positivo) va a la acreedora (4750.01); en la otra cuenta queda 0 */
+const por303=(e,a,v)=>{if(v==null||a.contra!=='m303')return v;return cuenta(e,a).ac?(v>0?v:0):(v<0?-v:0)};
 const MOV_P=new WeakMap();const movP=all=>{const k=VER_DATOS+'|'+all.length+'|'+(ui.per||'');let c=MOV_P.get(all);if(!c||c.k!==k){c={k,M:all.filter(inP)};MOV_P.set(all,c)}return c.M};
 function ctaCalc(e,c){
  const C=cuenta(e,c),M=movP(C.all);let of,L;
@@ -67,7 +69,7 @@ function ctaCalc(e,c){
  if(c.contra==='no')return{M,sc,of:null,dif:null}; // «No concilia»: solo se ve el saldo contable
  if(c.contra==='ivaR')of=calc(e,L,[]).rep;else if(c.contra==='ivaS')of=calc(e,L,[]).sop;
  else if(SOPG[c.contra])of=sopGrupo(L,SOPG[c.contra]);
- else if(MODEL_KEYS.includes(c.contra)){const ps=ui.per?[ui.per]:meses(e).filter(p=>p!=='sin fecha'),X=ps.map(p=>modelAmount(e,c.contra,p).oficial).filter(v=>v!=null);of=X.length?sum(X,v=>v):((c.man||{})[ui.per||'todo']??null)}
+ else if(MODEL_KEYS.includes(c.contra)){const ps=ui.per?[ui.per]:meses(e).filter(p=>p!=='sin fecha'),X=ps.map(p=>por303(e,c,modelAmount(e,c.contra,p).oficial)).filter(v=>v!=null);of=X.length?sum(X,v=>v):((c.man||{})[ui.per||'todo']??null)}
  else{const v=(c.man||{})[ui.per||'todo'];of=v==null?null:v}
  if(NOMK[c.contra]&&e.nom){const k=NOMK[c.contra],X=Object.entries(e.nom).filter(([p])=>!ui.per||perK(p)===ui.per);if(X.length)of=sum(X,([,x])=>x[k]||0)}
  return{M,sc,of,dif:of==null?null:sc-of}}
@@ -100,7 +102,7 @@ function ctaRes(e,a){
    if(t==='Acumulado')return null;
    if(t==='Acumulado_old'){acc[i]=(acc[i]||0)+sum(pool,net);return acc[i]}
    if(t==='Importe de nómina'){const x=nomP(e,pm);return x&&c.nomi?x[c.nomi]:null}
-   if(MODOP[t])return modelAmount(e,MODOP[t],pm).oficial;
+   if(MODOP[t])return MODOP[t]==='m303'?por303(e,a,modelAmount(e,'m303',pm).oficial):modelAmount(e,MODOP[t],pm).oficial;
    return null});
   cols.forEach((c,i)=>{if(c.tipo==='Fórmula del mes'){const v=evalF(c.form,vals);vals[i]=v}});
   cols.forEach((c,i)=>{if(c.tipo==='Acumulado'){let s=cols.findIndex((x,j)=>j!==i&&/^dif/i.test(x.nom||''));if(s<0)s=i-1;acc[i]=(acc[i]||0)+(s>=0?(vals[s]||0):0);vals[i]=acc[i]}});
@@ -140,7 +142,7 @@ function vCtaOne(e,a){
  ui.per=sp;const R=ctaCalc(e,a);
  return`${vResCfg(e,a,cfgOf(e).ctas.indexOf(a))}<div class="mar"><div class="mtop"><b>${esc(a.n)} · ${esc(a.nom)}</b><span>Concilia contra: ${CONTRA[a.contra]}</span><span class="mtag">${sp?perName(sp):'Todo el periodo'}</span></div>
  ${man&&R.of==null?'<div class="mut" style="margin:6px 4px">Importe oficial manual del periodo: <input data-cman="${cfgOf(e).ctas.indexOf(a)}" value="" style="width:110px;text-align:right"></div>':''}
- <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px"><div style="flex:1 1 0;min-width:0"><div class="mkt">EXTRACTO</div><div class="mk" style="margin:0"><div><small>SALDO CONTABLE</small><b>${fmt(R.sc)}</b></div><div><small>IMPORTE OFICIAL</small><b>${R.of==null?'—':fmt(R.of)}</b></div><div class="${fuera(R.dif)?'bad':''}"><small>DIFERENCIA</small><b>${R.dif==null?'—':fmt(R.dif)}</b></div></div></div><div style="flex:1 1 0;min-width:0"><div class="mkt">RESUMEN POR PERIODO</div><div class="mk" style="margin:0"><div><small>SALDO CONTABLE</small><b>${fmt(R.sc)}</b></div><div><small>IMPORTE OFICIAL</small><b>${R.of==null?'—':fmt(R.of)}</b></div><div class="${fuera(R.dif)?'bad':''}"><small>DIFERENCIA</small><b>${R.dif==null?'—':fmt(R.dif)}</b></div></div></div></div>
+ <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px"><div style="flex:1 1 0;min-width:0"><div class="mkt">EXTRACTO</div><div class="mk" style="margin:0"><div><small>SALDO CONTABLE</small><b>${fmt(cuenta(e,a).saldo(R.M))}</b></div><div><small>DEBE</small><b>${fmt(sum(R.M,r=>+r.debe||0))}</b></div><div><small>HABER</small><b>${fmt(sum(R.M,r=>+r.haber||0))}</b></div></div></div><div style="flex:1 1 0;min-width:0"><div class="mkt">RESUMEN POR PERIODO</div><div class="mk" style="margin:0"><div><small>SALDO CONTABLE</small><b>${fmt(R.sc)}</b></div><div><small>IMPORTE OFICIAL</small><b>${R.of==null?'—':fmt(R.of)}</b></div><div class="${fuera(R.dif)?'bad':''}"><small>DIFERENCIA</small><b>${R.dif==null?'—':fmt(R.dif)}</b></div></div></div></div>
  <div class="dos dosc"><div class="mc fixh"><h4>Extracto (${R.M.length})</h4>${extracto(e,a,R)}</div>
  <div class="mc fixh"><h4>Resumen por periodo</h4>${vResTabla(e,a)}</div></div>
 </div>
