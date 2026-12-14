@@ -2,7 +2,7 @@
 /* menú lateral por grupos de color: cada grupo lleva borde y relleno tenue de su color */
 const MENU_G=[['Datos','az',['Inicio','Empresas','Nóminas','Libros IVA','Libros agregados SII','Cuentas contables','Estados financieros']],['Impuestos','am',['Autoliquidaciones','Presentados','Informativas','Retenciones']],['Conciliaciones','ve',['Conciliaciones fiscales','Conciliaciones contables','Conciliación laboral','Análisis']],['Externos','ro',['Terceros']],['Acceso','az',['Usuarios']]];
 MODS.Usuarios={t:['Mi cuenta','Usuarios']}; // pantalla de usuarios y roles (00-seguridad.js)
-const APP_VERSION='2026.12.14-32';
+const APP_VERSION='2026.12.14-33';
 const AREAS=['Fiscal-Contable','Registro Mercantil'];
 function menuRM(){return '<div class="nvh nvh-az">Registro Mercantil</div><div class="nv nv-az '+(ui.mod==='Registro Mercantil'?'on':'')+'" data-m="Registro Mercantil">Inicio</div>'+(MODS.Usuarios?'<div class="nvh nvh-az">Acceso</div><div class="nv nv-az '+(ui.mod==='Usuarios'?'on':'')+'" data-m="Usuarios">Usuarios</div>':'')}
 function menuAgrupado(vis){const usados=new Set(MENU_G.flatMap(g=>g[2])),resto=vis.filter(k=>!usados.has(k));
@@ -63,6 +63,7 @@ document.addEventListener('click',ev=>{const t=ev.target;
   else{const k=i+1,usa=a.cols.some((c,j)=>j!==i&&c.form&&new RegExp('C'+k+'(?!\\d)').test(c.form));if(!confirm('¿Quitar la columna C'+k+' «'+(a.cols[i].nom||'sin nombre')+'»?'+(usa?'\n\nHay fórmulas que la usan: se quitará esa parte de la fórmula.':'')+'\nLas demás columnas se renumeran y sus fórmulas se ajustan.'))return;
    a.cols.splice(i,1);a.cols.forEach(c=>{if(c.form)c.form=c.form.replace(new RegExp('[+-]?C'+k+'(?!\\d)','g'),'').replace(/C(\d+)/g,(m,n)=>+n>k?'C'+(+n-1):m).replace(/^\+/,'')})}
   save();return render()}
+ if(t.dataset.ispgen!==undefined){const e=E(),a=cfgOf(e).ctas[+t.dataset.ispgen],P=planISP(e,a);if(!P.falta.length){alert('No falta ningún asiento ISP del libro de IVA en '+a.n+'.');return}if(!confirm('Se van a crear en la cuenta '+a.n+':\n· '+P.falta.length+' líneas ISP en el debe ('+fmt(P.total)+') en '+P.meses+' meses\n· '+P.liqs.length+' liquidaciones en el haber, con el asiento de liquidación de cada mes'+(P.sinLiq.length?'\n\nOJO: '+P.sinLiq.length+' meses no tienen liquidación en la cuenta y se quedarán sin saldar: '+P.sinLiq.join(', '):'')+'\n\n¿Crearlas?'))return;aplicarISP(e,a);save('mayor');return render()}
  if(t.dataset.rcadd!==undefined||t.dataset.rcdel!==undefined){const a=cfgOf(E()).ctas[+(t.dataset.rcadd??t.dataset.rcdel)];a.cols??=[];if(t.dataset.rcadd!==undefined)a.cols.push({nom:'',sig:'',tipo:'',mov:'',nomi:'',form:''});else a.cols.pop();save();return render()}
  {const e=E();if(e&&(t.dataset.ctipo||t.dataset.cper||t.dataset.csii!==undefined||t.dataset.cdel!==undefined||t.id==='cfgGo'||t.id==='ctaAdd'||t.id==='ctaCat')){readCfg(e);const c=cfgOf(e);
   if(t.id==='ctaCat')defCtas().forEach(d=>{if(!c.ctas.some(a=>a.n===d.n))c.ctas.push(d)});
