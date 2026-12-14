@@ -56,8 +56,12 @@ function vCfg(e){
  ${centrosCard(e,c)}</div><div class="cfgc">${presCard(c)}</div></div>
  <div class="card"><b>Notas</b><textarea id="cfgNot" rows="3" style="width:100%">${esc(c.notas)}</textarea></div><button class="p" id="cfgGo">Guardar</button>`;
 }
+/* líneas del libro de IVA del periodo elegido: con ~100.000 líneas, filtrarlas en cada cuenta y cada mes costaba segundos; se guardan mientras no cambien los datos, el nº de líneas ni el periodo */
+const LIB_P=new WeakMap();const libroP=e=>{const k=VER_DATOS+'|'+(e.libro||[]).length+'|'+(ui.per||'');let c=LIB_P.get(e);if(!c||c.k!==k){c={k,L:(e.libro||[]).filter(inP)};LIB_P.set(e,c)}return c.L};
+const MOV_P=new WeakMap();const movP=all=>{const k=VER_DATOS+'|'+all.length+'|'+(ui.per||'');let c=MOV_P.get(all);if(!c||c.k!==k){c={k,M:all.filter(inP)};MOV_P.set(all,c)}return c.M};
 function ctaCalc(e,c){
- const C=cuenta(e,c),M=C.all.filter(inP),sc=C.saldo(M),L=e.libro.filter(inP);let of;
+ const C=cuenta(e,c),M=movP(C.all),sc=C.saldo(M);let of,L;
+ if(c.contra!=='no')L=libroP(e);
  if(c.contra==='no')return{M,sc,of:null,dif:null}; // «No concilia»: solo se ve el saldo contable
  if(c.contra==='ivaR')of=calc(e,L,[]).rep;else if(c.contra==='ivaS')of=calc(e,L,[]).sop;
  else if(SOPG[c.contra])of=sopGrupo(L,SOPG[c.contra]);
@@ -118,12 +122,13 @@ function vResTabla(e,a){
  ${R.rows.map((r,ri)=>`<tr class="rw" ${ui.per===r.p?'style="outline:2px solid #1a73e8"':''}><td class="l">${perName(r.p)}</td>${r.vals.map((v,i)=>{const k=MODOP[R.cols[i].tipo],pm=R.cols[i].mov==='sig'?mesSig(r.p):r.p,cz=zc(i,ri),cl=cz?' class="'+cz.trim()+'"':'';return k?`<td${cl} contenteditable="true" spellcheck="false" data-mod="${k}|${pm}">${v==null?'—':fmt(v)}</td>`:`<td${cl}>${v==null?'—':fmt(v)}</td>`}).join('')}</tr>`).join('')||'<tr><td colspan="9" class="mut">Sin periodos cargados</td></tr>'}
  <tr class="tt"><td class="l"><b>Total</b></td>${tot.map(v=>`<td><b>${v==null?'—':fmt(v)}</b></td>`).join('')}</tr></table>`}
 const fkey=f=>{const m=String(f).match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0'):'0'};
+const IX_M=new WeakMap();const ixMayor=e=>{const k=VER_DATOS+'|'+e.mayor.length;let c=IX_M.get(e);if(!c||c.k!==k){c={k,m:new Map(e.mayor.map((r,i)=>[r,i]))};IX_M.set(e,c)}return c.m};
 function extracto(e,a,R){
  const C=cuenta(e,a),net=C.net;
  let s=ui.per?sum(C.all.filter(r=>mes(r.fecha)!=='sin fecha'&&perK(mes(r.fecha))<ui.per),net):0;
- const M=R.M.map((m,i)=>[m,i]).sort((x,y)=>fkey(x[0].fecha).localeCompare(fkey(y[0].fecha))||x[1]-y[1]).map(x=>x[0]),ini=s;
- const ix=new Map(e.mayor.map((r,i)=>[r,i])),ed=(m,k,v,c)=>`<td${c?' class="'+c+'"':''} contenteditable="true" spellcheck="false" data-ed="${ix.get(m)}|${k}">${v}</td>`;
- const filas=M.map(m=>{s+=net(m);return`<tr>${ed(m,'fecha',esc(fes(m.fecha)))}${ed(m,'asiento',esc(m.asiento))}${ed(m,'concepto',esc(m.concepto),'l')}${ed(m,'debe',fmt(m.debe))}${ed(m,'haber',fmt(m.haber))}<td data-sdo="1" title="Doble clic para poder quitar este asiento">${fmt(s)}</td><td class="c-x"><button data-mrx="${ix.get(m)}" title="Quitar este asiento del extracto">✕</button></td></tr>`});
+ const M=R.M.map((m,i)=>[m,i,fkey(m.fecha)]).sort((x,y)=>x[2]<y[2]?-1:x[2]>y[2]?1:x[1]-y[1]).map(x=>x[0]),ini=s; // la clave de fecha se calcula una vez por asiento, no en cada comparación
+ const ix=ixMayor(e),ed=(m,k,v,c)=>`<td${c?' class="'+c+'"':''} contenteditable="true" spellcheck="false" data-ed="${ix.get(m)}|${k}">${v}</td>`;
+ const lim=ui.tablaTodo&&ui.tablaTodo['ext-'+a.n]?Infinity:200;const filas=M.map((m,ii)=>{s+=net(m);if(ii>=lim)return'';return`<tr>${ed(m,'fecha',esc(fes(m.fecha)))}${ed(m,'asiento',esc(m.asiento))}${ed(m,'concepto',esc(m.concepto),'l')}${ed(m,'debe',fmt(m.debe))}${ed(m,'haber',fmt(m.haber))}<td data-sdo="1" title="Doble clic para poder quitar este asiento">${fmt(s)}</td><td class="c-x"><button data-mrx="${ix.get(m)}" title="Quitar este asiento del extracto">✕</button></td></tr>`});
  const T=Tabla.tope('ext-'+a.n,filas,200);
  const pie=`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px">${T.nota.replace('margin:0 0 6px','margin:0')}<button data-addm="${cfgOf(e).ctas.indexOf(a)}" title="Añade una línea a mano a esta cuenta; luego se edita como las demás">Añadir línea</button></div>`;
  return`<table class="ext xoc"><tr><th>Fecha</th><th>Asiento</th><th class="l">Concepto</th><th>Debe</th><th>Haber</th><th>Saldo</th><th></th></tr>${ui.per?`<tr><td colspan="5" class="l mut">Saldo inicial (periodos anteriores)</td><td>${fmt(ini)}</td><td class="c-x"></td></tr>`:''}${T.filas.join('')||'<tr><td colspan="7" class="mut">Sin asientos en el periodo</td></tr>'}</table>${pie}`}
