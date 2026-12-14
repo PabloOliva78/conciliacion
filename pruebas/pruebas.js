@@ -25,8 +25,8 @@ prueba('descripción de Intrastat',!!MODDESC.Intrastat,true);
 // --- cuentas 472: nacional, intracomunitario y DUA con el libro soportado
 {const L=[{libro:'S',codigo:'S.NC.NR',base:1000,cuota:210},{libro:'S',codigo:'S.NC.ISP',base:100,cuota:21},{libro:'S',codigo:'IN.NR',base:50,cuota:10.5},
  {libro:'S',codigo:'S.UE.NR',base:200,cuota:42},{libro:'S',codigo:'DUA',base:300,cuota:63},{libro:'S',codigo:'I.ALQ',base:1000,cuota:-190},{libro:'R',codigo:'R.NC.NR',base:500,cuota:105}];
- prueba('472 nacional (incluye ISP e inversión)',sopGrupo(L,SOPG.ivaSN),220.5);
- prueba('4722.00 intracomunitario e ISP',sopGrupo(L,SOPG.ivaSI),63);
+ prueba('472 nacional (incluye ISP e inversión)',sopGrupo(L,SOPG.ivaSN),241.5);
+ prueba('4722.00 intracomunitario',sopGrupo(L,SOPG.ivaSI),42);
  prueba('4722.01 DUA',sopGrupo(L,SOPG.ivaSD),63);
  prueba('nacional + intracomunitario + DUA = soportado total',sopGrupo(L,SOPG.ivaSN)+sopGrupo(L,SOPG.ivaSI)+sopGrupo(L,SOPG.ivaSD),calc({},L,[]).sop);
  const ee={cfg:{tipo:'pyme',ctas:[{n:'4720.0',nom:'x',contra:'ivaS'},{n:'4722.00',nom:'',contra:'man'},{n:'4722.01',nom:'',contra:'man',man:{todo:5}}]}};cfgOf(ee);
@@ -215,7 +215,7 @@ prueba('códigos de impuesto: S.UE.NR.S y S.UE.RD.S cuentan en el 303 (36/37), e
 {const e=E(),c0=e.cas;e.cas={m303:{'2026-03':{c29:300,c77:50},'2026-04':{c152:400,c77:20}}};VER_DATOS++;prueba('303 a compensar/a pagar = casilla 46 + 77',[m303Neto(e,'2026-03'),m303Neto(e,'2026-04'),m303Neto(e,'2026-09')],[-250,420,null]);e.cas=c0;VER_DATOS++;const p0=e.pres;e.pres={'303':{'2025-09':{res:-65241.44,adu:7850.48,liq:-57390.96}}};prueba('303 presentado: casillas 46 + 77',m303Neto(e,'2025-09'),-57390.96);e.pres=p0;}
 {const M=[];for(const y of [2024,2025])for(let m=1;m<=12;m++)M.push({fecha:'15/'+String(m).padStart(2,'0')+'/'+y,cuenta:'470.01',debe:100+m,haber:0,asiento:'A'+y+m,concepto:'x'});const col=(t,mov)=>({nom:t,sig:'',tipo:t,mov:mov||'',nomi:'',form:''});const e={nombre:'P',libro:[],mayor:M,nom:{},cfg:{tipo:E().cfg.tipo,ctas:[]}},a={n:'470.01',nom:'H',contra:'m303',nat:'D',cols:[col('Debe'),col('Debe','ano')]};const r=g=>{a.rper=g;const R=ctaRes(e,a);return R.rows.map(x=>x.p+':'+x.vals.join('/')).join(' ')};prueba('resumen por años',r('ano'),'2024:1278/1278 2025:1278/0');prueba('resumen por trimestres',r('trim').split(' ').slice(0,2).join(' '),'2024-T1:306/306 2024-T2:315/315');a.contra='m202';prueba('202 no cambia de periodo (sigue el de la empresa)',r('ano').split(' ')[0],'2024-T1:306/306');}
 prueba('RTIPOS incluye 202 a devolver y a pagar',RTIPOS.includes('Modelo 202 a devolver')&&RTIPOS.includes('Modelo 202 a pagar'),true);
-{const mk=(c,q,lb)=>({fecha:'10/03/2025',libro:lb||'S',codigo:c,base:q*5,cuota:q,cuenta:'x'});const e={nombre:'P',mayor:[],nom:{},libro:[mk('S.NC.NR',100),mk('S.UE.NR',10),mk('S.ISP.NR',20),mk('DUA',5)],cfg:{tipo:'gran',ctas:[]}};const col=t=>({nom:t,sig:'',tipo:t,mov:'',nomi:'',form:''});const a={n:'1',nom:'x',contra:'no',nat:'D',cols:['Libro IVA soportado nacional','Libro IVA soportado intracom.','Libro IVA soportado DUAs'].map(col)};const R=ctaRes(e,a);prueba('operaciones de libros IVA soportado',R.rows[0].vals.join('/'),'100/30/5')}
+{const mk=(c,q,lb)=>({fecha:'10/03/2025',libro:lb||'S',codigo:c,base:q*5,cuota:q,cuenta:'x'});const e={nombre:'P',mayor:[],nom:{},libro:[mk('S.NC.NR',100),mk('S.UE.NR',10),mk('S.ISP.NR',20),mk('DUA',5)],cfg:{tipo:'gran',ctas:[]}};const col=t=>({nom:t,sig:'',tipo:t,mov:'',nomi:'',form:''});const a={n:'1',nom:'x',contra:'no',nat:'D',cols:['Libro IVA soportado nacional','Libro IVA soportado intracom.','Libro IVA soportado DUAs'].map(col)};const R=ctaRes(e,a);prueba('operaciones de libros IVA soportado',R.rows[0].vals.join('/'),'120/10/5')}
  prueba('390: .S y .SR suman en la misma fila',m&&[m.K['S.UE.NR.SR'].base,m.K['S.UE.NR.SR'].n,!!m.K['S.UE.NR.S']],[200,2,false]);}`);
 
 {const L=(txt,x,y)=>({t:txt,x,y,w:30,h:9}),pgs=(...f)=>[f.map(([a,b,c])=>L(a,b,c))];

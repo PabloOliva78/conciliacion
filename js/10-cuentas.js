@@ -19,7 +19,7 @@ function importMayorXlsx(rows){
  const dt=x=>typeof x==='number'?serF(x):/^\d{5}$/.test(String(x).trim())?serF(+x):String(x??'').trim();
  return rows.slice(ini).filter(r=>r[iC]!==undefined&&r[iC]!==''&&dt(r[iF])).map(r=>({fecha:dt(r[iF]),cuenta:String(r[iC]).split('-')[0].trim(),debe:num(r[iDeb]),haber:num(r[iCre]),asiento:String(r[iA]??'').trim(),concepto:String(r[iD]??'').trim()})).filter(r=>r.debe||r.haber)}
 // IVA soportado por grupo: nacional (incluye ISP e inversión) = todo salvo intracomunitario y DUA; intracomunitario; DUA (IVA diferido)
-const SOPG={ivaSN:g=>g!=='Adquisiciones intracomunitarias'&&g!=='Inversión sujeto pasivo'&&g!=='IVA diferido (DUA)',ivaSI:g=>g==='Adquisiciones intracomunitarias'||g==='Inversión sujeto pasivo',ivaSD:g=>g==='IVA diferido (DUA)'}; /* nacional = soportado sin autorrepercutidas (intracom. e ISP) ni DUAs; intracom. = solo intracom. e ISP; DUAs = solo DUAs */
+const SOPG={ivaSN:g=>g!=='Adquisiciones intracomunitarias'&&g!=='IVA diferido (DUA)',ivaSI:g=>g==='Adquisiciones intracomunitarias',ivaSD:g=>g==='IVA diferido (DUA)'}; /* nacional = soportado con ISP, sin intracom. ni DUAs; intracom. = solo intracom. (no ISP); DUAs = solo DUAs */
 const LIBOP={'Libro IVA soportado nacional':'ivaSN','Libro IVA soportado intracom.':'ivaSI','Libro IVA soportado DUAs':'ivaSD','Libro IVA repercutido':'ivaR'};
 const sopGrupo=(L,f)=>sum(L.filter(r=>r.libro==='S'&&!isRet(r.codigo)&&!(CODES[r.codigo]?.t<0)&&f(CODES[r.codigo]?.g)),r=>r.cuota);
 const cfgOf=e=>{(e.cfg?.ctas||[]).forEach(a=>{if(a.contra==='ret')a.contra='m111';
