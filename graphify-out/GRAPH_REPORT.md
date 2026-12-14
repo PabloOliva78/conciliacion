@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-14)
 
 ## Corpus Check
-- 54 files · ~56,653 words
+- 54 files · ~56,728 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 715 nodes · 1257 edges · 48 communities (34 shown, 14 thin omitted)
+- 718 nodes · 1263 edges · 48 communities (34 shown, 14 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 39 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -14,8 +14,8 @@
 - 10m-intrastat.js
 - 10p-formularios.js
 - 07-modelos.js
-- 10g-nuevos.js
 - 04-cargas.js
+- 10g-nuevos.js
 - 05b-linea.js
 - 10j-contables.js
 - 10u-laboral.js
@@ -100,13 +100,13 @@ Nodes (43): AUT_V, borrador232(), calc202(), calc232(), calc349(), calc583(), ca
 Cohesion: 0.10
 Nodes (41): btnLib(), CAMPO_RET, CAS, cas303(), casR(), comp110(), CTA_L, ctaLineas() (+33 more)
 
-### Community 4 - "10g-nuevos.js"
+### Community 4 - "04-cargas.js"
+Cohesion: 0.09
+Nodes (35): ACEPTA_R, ACEPTA_S, ajustarLibros(), ajustarMayor(), AL, cargarNominas(), claveFila(), esCta472H() (+27 more)
+
+### Community 5 - "10g-nuevos.js"
 Cohesion: 0.11
 Nodes (33): cargarCenso(), CEN_NOMBRE, CEN_PROV, cenDom(), cenFil(), cenIso(), cenKV(), cenLeer() (+25 more)
-
-### Community 5 - "04-cargas.js"
-Cohesion: 0.09
-Nodes (32): ACEPTA_R, ACEPTA_S, ajustarLibros(), AL, cargarNominas(), claveFila(), guardaMesNom(), importD365() (+24 more)
 
 ### Community 6 - "05b-linea.js"
 Cohesion: 0.09
@@ -227,7 +227,7 @@ Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `inP()` connect `10-cuentas.js` to `07-modelos.js`, `05b-linea.js`, `11-pantalla.js`, `05-calculo.js`, `09-sii.js`?**
-  _High betweenness centrality (0.047) - this node is a cross-community bridge._
+  _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `ngR()` (e.g. with `cf303()` and `cfSiiDatos()`) actually correct?**
   _`ngR()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `10-cuentas.js` be split into smaller, more focused modules?**
