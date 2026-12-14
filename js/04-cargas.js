@@ -11,11 +11,11 @@ function parseCSV(text,cols){
 }
 /* REPARTO ENTRE LIBROS (regla del usuario, 14/12/2026): en el libro de repercutidos solo pueden estar los códigos de REP_BASE, los retenciones R.I.ALQ y R.I.INT
    y los autorrepercutidos de SIGNO_R (que vienen con libro soportado y se suman al repercutido, con el mismo signo que su homónimo S.*). Todo lo demás va al libro de soportados. */
-const REP_BASE=['R.UE','R.UE.S','R.EX','R.EX.S','R.ISP','R.NAC.NS','R.NC.NR','R.NC.RD','R.NC.SR','R.NC.RDN','R.NC.SRN','R.RC.NR','R.RC.RD','R.RC.SR'];
+const REP_BASE=['R.UE','R.UE.S','R.EX','R.EX.S','R.ISP','R.NAC.NS','R.NC.NR','R.NC.RD','R.NC.SR','R.NC.RDN','R.NC.SRN','R.RC.NR','R.RC.RD','R.RC.SR','R.NC.EX'];
 const SIGNO_R=new Set(['S.NC.ISP.A','R.ISP.NR','R.ISP.RD','R.UE.NR','R.UE.NR.S','R.UE.NR.SR','R.UE.RD','R.UE.RD.S','R.UE.RD.SR','R.UE.SR','R.UE.SR.S']);
 const ACEPTA_R=new Set([...REP_BASE,...SIGNO_R,'R.I.ALQ','R.I.INT']);
 // Libro de soportados: solo estos códigos (regla tajante del usuario, 14/12/2026). Lo que no encaje en su libro va a la pestaña «Dif. códigos» para codificarlo bien.
-const ACEPTA_S=new Set(['S.NC.NR','S.NC.RD','S.NC.RDN','S.NC.SR','S.NC.SRN','IN.NR','IN.RD','IN.SR','S.EX.NR','S.EX.RD','S.EX.SR','DUA','DUARED','DUALCNR','DUALCRED','S.UE.NR','S.UE.NR.SR','S.UE.NR.S','S.UE.RD','S.UE.RD.SR','S.UE.RD.S','S.UE.SR.SR','S.UE.SR.S','S.ISP.NR','S.ISP.RD','S.NC.ISP','I.ALQ','I.INT','I.DV','I.DV.E','I.PR.PRA','I.PR.GN','I.PR.SR']);
+const ACEPTA_S=new Set(['S.NC.NR','S.NC.RD','S.NC.RDN','S.NC.SR','S.NC.SRN','IN.NR','IN.RD','IN.SR','S.EX.NR','S.EX.RD','S.EX.SR','DUA','DUARED','DUALCNR','DUALCRED','S.UE.NR','S.UE.NR.SR','S.UE.NR.S','S.UE.RD','S.UE.RD.SR','S.UE.RD.S','S.UE.SR.SR','S.UE.SR.S','S.ISP.NR','S.ISP.RD','S.NC.ISP','S.NAC.NS','S.NC.EX','I.ALQ','I.INT','I.DV','I.DV.E','I.PR.PRA','I.PR.GN','I.PR.SR']);
 const serF=n=>{const d=new Date(Math.round((n-25569)*86400000));return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear()};
 async function inflate(u8){const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
 async function readXlsx(buf,all){
