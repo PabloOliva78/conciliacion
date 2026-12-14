@@ -6,15 +6,27 @@ const Almacen=(()=>{
  const abrir=()=>abierta??=new Promise((ok,ko)=>{const r=indexedDB.open('conc',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
  const tx=async(modo,fn)=>{const d=await abrir();return new Promise((ok,ko)=>{const t=d.transaction('kv',modo),r=fn(t.objectStore('kv'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)})};
  const viejo=()=>{try{return JSON.parse(localStorage.getItem('conc_db')||'null')}catch(e){return null}};
- async function guardarIDB(d){
-  const ids=d.emp.map(e=>e.id),meta=JSON.stringify({sel:d.sel,aj:d.aj,ids}),cambios=[];
-  for(const e of d.emp){const s=JSON.stringify(e);if(visto[e.id]!==s)cambios.push([e.id,e,s])}
-  const borrar=Object.keys(visto).filter(k=>k!=='__meta'&&!ids.includes(k));
-  if(!cambios.length&&!borrar.length&&visto.__meta===meta)return;
-  const enc=typeof Seg!=='undefined'&&Seg.cifrando(),filas=[];for(const[id,e,s]of cambios)filas.push([id,enc?await Seg.cifrar(s):e]);const metaV=enc?await Seg.cifrar(meta):JSON.parse(meta); // con usuarios, lo que se escribe va cifrado
-  await tx('readwrite',s=>{for(const[id,v]of filas)s.put(v,'emp:'+id);for(const id of borrar)s.delete('emp:'+id);s.put(metaV,'meta')});
-  cambios.forEach(([id,,s])=>visto[id]=s);borrar.forEach(id=>delete visto[id]);visto.__meta=meta}
- return{
+ /* Cada empresa se guarda en varias filas: la ficha base ('emp:ID') y un bloque por cada dato grande ('emp:ID:mayor', 'libro', 'sii', 'siiL').
+    Así, al editar un asiento solo se cifra y escribe el bloque del mayor y no los 100 MB de la empresa. Todo se escribe en UNA transacción: o entra entero o no entra nada.
+    Las fichas antiguas (enteras, sin bloques) se leen igual y se pasan al formato nuevo en el primer guardado completo. */
+ const PARTES=['mayor','libro','sii','siiL'],nuevoFmt=new Set();
+ const partir=e=>{const base={},partes={};for(const k of Object.keys(e)){if(PARTES.includes(k)&&e[k]!==undefined)partes[k]=e[k];else base[k]=e[k]}base.__partes=Object.keys(partes);return{base,partes}};
+ async function guardarIDB(d,hint){
+  const ids=d.emp.map(e=>e.id),meta=JSON.stringify({sel:d.sel,aj:d.aj,ids}),cambios=[],borrarK=[],vistoNuevo=[];
+  for(const e of d.emp){
+   const h=hint&&nuevoFmt.has(e.id)?hint:null;if(hint&&h&&e.id!==d.sel)continue; // con aviso de qué se tocó, solo se mira la empresa abierta y esos bloques
+   const{base,partes}=partir(e);
+   if(!h||h.has('base')){const s=JSON.stringify(base);if(visto[e.id+'|b']!==s)cambios.push(['emp:'+e.id,base,s,e.id+'|b'])}
+   for(const k of base.__partes){if(h&&!h.has(k))continue;const s=JSON.stringify(partes[k]);if(visto[e.id+'|'+k]!==s)cambios.push(['emp:'+e.id+':'+k,partes[k],s,e.id+'|'+k])}
+   if(!h)for(const k of PARTES)if(!base.__partes.includes(k)&&visto[e.id+'|'+k]!==undefined){borrarK.push('emp:'+e.id+':'+k);vistoNuevo.push([e.id+'|'+k,undefined])}
+  }
+  const idsVistos=[...new Set(Object.keys(visto).filter(k=>k!=='__meta').map(k=>k.split('|')[0]))],borrar=idsVistos.filter(k=>!ids.includes(k));
+  if(!cambios.length&&!borrar.length&&!borrarK.length&&visto.__meta===meta)return;
+  const enc=typeof Seg!=='undefined'&&Seg.cifrando(),filas=[];for(const[clave,v,s]of cambios)filas.push([clave,enc?await Seg.cifrar(s):v]);const metaV=enc?await Seg.cifrar(meta):JSON.parse(meta); // con usuarios, lo que se escribe va cifrado
+  await tx('readwrite',s=>{for(const[clave,v]of filas)s.put(v,clave);for(const id of borrar){s.delete('emp:'+id);for(const k of PARTES)s.delete('emp:'+id+':'+k)}for(const c of borrarK)s.delete(c);s.put(metaV,'meta')});
+  cambios.forEach(([clave,,s,vk])=>{visto[vk]=s;nuevoFmt.add(vk.split('|')[0])});
+  borrar.forEach(id=>{for(const k of Object.keys(visto))if(k!=='__meta'&&k.split('|')[0]===id)delete visto[k];nuevoFmt.delete(id)});
+  vistoNuevo.forEach(([k])=>delete visto[k]);visto.__meta=meta} return{
   asincrono:hay,
   /* archivos grandes (PDF) en el mismo almacén local, con clave propia: no entran en las fichas ni en las copias JSON */
   async guardarArchivo(id,buf){if(!hay){mem.set(id,buf);return}if(typeof Seg!=='undefined'&&Seg.soloLectura())return;const v=typeof Seg!=='undefined'&&Seg.cifrando()?await Seg.cifrarBuf(buf):buf;await tx('readwrite',s=>s.put(v,'pdf:'+id))},
@@ -36,16 +48,21 @@ const Almacen=(()=>{
   async cargar0(){
    const rd=async k=>{const v=await tx('readonly',s=>s.get(k));return typeof Seg!=='undefined'?await Seg.abrir(v):v};
    const meta=await rd('meta');
-   if(meta){const emp=[];for(const id of meta.ids){const e=await rd('emp:'+id);if(e){emp.push(e);visto[id]=JSON.stringify(e)}}return{emp,sel:meta.sel,aj:meta.aj}}
+   if(meta){const emp=[];for(const id of meta.ids){const e=await rd('emp:'+id);if(!e)continue;
+    if(Array.isArray(e.__partes)){const lista=e.__partes;delete e.__partes;for(const k of lista){const v=await rd('emp:'+id+':'+k);if(v===undefined||v===null)throw new Error('falta el bloque «'+k+'» de la empresa '+id+'; no se carga para no perder datos');e[k]=v}
+     const{base,partes}=partir(e);visto[id+'|b']=JSON.stringify(base);for(const k of base.__partes)visto[id+'|'+k]=JSON.stringify(partes[k]);nuevoFmt.add(id)}
+    emp.push(e)}return{emp,sel:meta.sel,aj:meta.aj}}
    const d=viejo()||dbVacia();await guardarIDB(d);return d},
-  guardar(d){if(hay&&!listo)return Promise.resolve();if(typeof Seg!=='undefined'&&(Seg.soloLectura()||(Seg.activo()&&!Seg.sesion())))return Promise.resolve();if(!hay){try{localStorage.setItem('conc_db',JSON.stringify(d))}catch(e){alert('No cabe en el almacenamiento del navegador. Exporte una copia y elimine datos.')}return Promise.resolve()}
-   cola=cola.then(()=>guardarIDB(d)).catch(x=>{alert('No se pudo guardar en el almacén local: '+(x&&x.message||x)+'. Exporte una copia de seguridad.')});return cola}}})();
+  guardar(d,hint){if(hay&&!listo)return Promise.resolve();if(typeof Seg!=='undefined'&&(Seg.soloLectura()||(Seg.activo()&&!Seg.sesion())))return Promise.resolve();if(!hay){try{localStorage.setItem('conc_db',JSON.stringify(d))}catch(e){alert('No cabe en el almacenamiento del navegador. Exporte una copia y elimine datos.')}return Promise.resolve()}
+   cola=cola.then(()=>guardarIDB(d,hint)).catch(x=>{alert('No se pudo guardar en el almacén local: '+(x&&x.message||x)+'. Exporte una copia de seguridad.')});return cola}}})();
 let db=Almacen.inicial();
 let ui={mod:'Conciliación',tab:0,per:'',open:{}};
 let tGuardar=null,ULT_GUARDADO=0;const marcaGuardado=()=>{ULT_GUARDADO=Date.now();if(typeof document!=='undefined'&&document.getElementById){const h=document.getElementById('segHora');if(h)h.textContent=horaGuardado()}};const horaGuardado=()=>ULT_GUARDADO?'Guardado a las '+new Date(ULT_GUARDADO).toLocaleTimeString('es-ES'):'Guardado automático'
 let VER_DATOS=0;
 /* con muchos asientos o líneas, guardar cifra y escribe toda la empresa (segundos con la pantalla parada): se espera a que dejes de editar */
 const demoraGuardar=()=>{try{const e=db.emp.find(x=>x.id===db.sel);return e&&((e.mayor?e.mayor.length:0)+(e.libro?e.libro.length:0))>20000?3000:300}catch(x){return 300}};
-const save=()=>{if(typeof Seg!=='undefined'&&Seg.soloLectura()){Seg.avisoLectura();return}VER_DATOS++;if(!Almacen.asincrono){Almacen.guardar(db);marcaGuardado();return}clearTimeout(tGuardar);tGuardar=setTimeout(()=>{tGuardar=null;Almacen.guardar(db);marcaGuardado();if(typeof Copia!=='undefined')Copia.programar()},demoraGuardar())};
-const guardarYa=()=>{if(tGuardar){clearTimeout(tGuardar);tGuardar=null;Almacen.guardar(db);marcaGuardado()}};
+let HINT_TODO=false;const HINT_SET=new Set();const tomaAviso=()=>{const h=HINT_TODO||!HINT_SET.size?null:new Set(HINT_SET);HINT_TODO=false;HINT_SET.clear();return h};
+/* save('mayor'): avisa de que solo ha cambiado ese bloque (mayor, libro, sii, siiL); save() sin nada = puede haber cambiado cualquier cosa */
+const save=parte=>{if(typeof Seg!=='undefined'&&Seg.soloLectura()){Seg.avisoLectura();return}VER_DATOS++;if(parte===undefined)HINT_TODO=true;else HINT_SET.add(parte);if(!Almacen.asincrono){tomaAviso();Almacen.guardar(db);marcaGuardado();return}clearTimeout(tGuardar);tGuardar=setTimeout(()=>{tGuardar=null;Almacen.guardar(db,tomaAviso());marcaGuardado();if(typeof Copia!=='undefined')Copia.programar()},demoraGuardar())};
+const guardarYa=()=>{if(tGuardar){clearTimeout(tGuardar);tGuardar=null;Almacen.guardar(db,tomaAviso());marcaGuardado()}};
 if(typeof addEventListener==='function'){addEventListener('pagehide',guardarYa);addEventListener('beforeunload',guardarYa)}

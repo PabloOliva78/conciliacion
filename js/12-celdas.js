@@ -4,26 +4,26 @@ const celdaDe=t=>t&&t.dataset?(t.dataset.lb!==undefined?'lb':t.dataset.sl!==unde
 const guardarCelda=(e,ruta,v)=>Celdas.guardar(e,ruta,v);
 /* Editar una celda del extracto: la celda se actualiza al instante y el repintado completo (que con muchos asientos tarda segundos) se aplaza hasta que dejas de escribir,
    así se puede pasar a otra celda sin esperar. El guardado también espera unos segundos (ver save en 02-almacen.js). */
-let tRend=null;
-const diferirRender=()=>{clearTimeout(tRend);const f=()=>{const a=document.activeElement;if(a&&a.isContentEditable){tRend=setTimeout(f,700);return}tRend=null;render()};tRend=setTimeout(f,900)};
+let tRend=null,rendPend=false;
+const diferirRender=()=>{rendPend=true;clearTimeout(tRend);const f=()=>{const a=document.activeElement;if(a&&a.isContentEditable){tRend=setTimeout(f,700);return}tRend=null;rendPend=false;render()};tRend=setTimeout(f,900)};
 const txtMayor=(m,k)=>k==='fecha'?fes(m.fecha):k==='debe'||k==='haber'?fmt(m[k]):String(m[k]||'');
 function editarMayor(t,e){
  const[i,k]=t.dataset.ed.split('|'),m=e.mayor[+i];if(!m)return;
  const v=t.textContent.replace(/\s+/g,' ').trim();
  const fin=cambio=>{t.textContent=txtMayor(m,k);const f=ui.focoLb;ui.focoLb=null;
   if(f&&!ui.__rt){const x=document.querySelector(f);if(x){x.focus({preventScroll:true});const g=document.createRange();g.selectNodeContents(x);const s=getSelection();s.removeAllRanges();s.addRange(g)}}
-  if(cambio)diferirRender()};
+  if(cambio||rendPend)diferirRender()};
  if(t.dataset.esc){delete t.dataset.esc;return fin(false)}
  if(k==='fecha'){if(!/^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}$/.test(v))return fin(false);const[d,mo,y]=v.split(/[\/\-.]/);const f=d.padStart(2,'0')+'/'+mo.padStart(2,'0')+'/'+y;if(f===m.fecha)return fin(false);m.fecha=f}
- else if(k==='debe'||k==='haber'){const n=Math.round(num(v)*100)/100;if(n===m[k])return fin(false);m[k]=n}
+ else if(k==='debe'||k==='haber'){const v2=v.replace(/[\u2212\u2013\u2012]/g,'-').replace(/^-\s*-+/,'-').replace(/^\((.*)\)$/,'-$1'),n=Math.round(num(v2)*100)/100;if(n===m[k])return fin(false);m[k]=n}
  else{if(v===(m[k]||''))return fin(false);m[k]=v}
- save();fin(true)}
+ save('mayor');fin(true)}
 function editarSii(t,e){
  const[tp,ri,ci]=t.dataset.sl.split('|'),q=e.siiL?.[tp]?.r[+ri];if(!q)return;
  if(t.dataset.esc){delete t.dataset.esc;return render()}
  let v=t.textContent.replace(/\s+/g,' ').trim();const kd=siiKind(e.siiL[tp].h[+ci]),ant=q.v[+ci]||'';
   if((kd==='imp'||kd==='pct')&&v!==''){if(/^-?[\d.,]+\s*%?$/.test(v)){if(Math.abs(num(v)-num(ant))<1e-9&&/^-?\d[\d.,]*$/.test(ant)){return render()}v=String(Math.round(num(v)*100)/100).replace('.',',')}else return render()}
-  if(v!==ant){q.v[+ci]=v;save()}render()}
+  if(v!==ant){q.v[+ci]=v;save('siiL')}render()}
 function editarLibro(t,e){
  const[i,k]=t.dataset.lb.split('|'),r=e.libro[+i];if(!r)return;
  if(t.dataset.esc){delete t.dataset.esc;return render()}
@@ -39,7 +39,9 @@ function editarLibro(t,e){
  else if(k==='orig'){const x=/^s/i.test(v)?'S':/^r/i.test(v)?'R':null;if(!x)return render();r.orig=x;r.origM=1;r.libro=x;r.mov=false}
  else if(k==='tercero'||k==='factura'||k==='nif'||k==='asiento'){r[k]=v}
  else return;
- save();render()}
+ save('libro');render()}
+/* al entrar en un Debe/Haber del extracto que muestra el guion de «cero», se selecciona para escribir encima (si no, «-» y luego «-500» daba «--500») */
+document.addEventListener('focusin',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.ed&&/\|(debe|haber)$/.test(t.dataset.ed)&&t.textContent.trim()==='-'){const g=document.createRange();g.selectNodeContents(t);const q=getSelection();q.removeAllRanges();q.addRange(g)}});
 document.addEventListener('keydown',ev=>{const k=celdaDe(ev.target);if(!k)return;
  // Navegación común a todas las tablas editables (libros, casillas, modelos, presentados, mayor): Tab/Mayús+Tab recorren la fila y saltan a la siguiente; Intro baja a la misma columna.
  if((ev.key==='Tab'||ev.key==='Enter')&&ev.target.tagName==='TD'){ev.preventDefault();const td=ev.target,tr=td.parentElement,fila=[...tr.querySelectorAll(CELDAS_SEL)],i=fila.indexOf(td),de=x=>x.querySelectorAll(CELDAS_SEL);let sig=null;
