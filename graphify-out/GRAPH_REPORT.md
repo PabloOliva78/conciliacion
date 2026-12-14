@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-14)
 
 ## Corpus Check
-- 54 files · ~55,889 words
+- 54 files · ~55,923 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 701 nodes · 1229 edges · 48 communities (34 shown, 14 thin omitted)
+- 701 nodes · 1230 edges · 48 communities (34 shown, 14 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 38 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -197,8 +197,8 @@ Cohesion: 0.20
 Nodes (8): EF_BAL, EF_FALLBACK_ACR, EF_FALLBACK_DEU, EF_FALLBACK_PYG, EF_ND, EF_PYG, PGC_GR, PGC_SUB
 
 ### Community 28 - "12-celdas.js"
-Cohesion: 0.24
-Nodes (3): diferirRender(), editarMayor(), txtMayor()
+Cohesion: 0.27
+Nodes (4): diferirRender(), editarMayor(), selCelda(), txtMayor()
 
 ### Community 29 - "10l-anuales.js"
 Cohesion: 0.36

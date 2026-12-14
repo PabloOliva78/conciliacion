@@ -5,12 +5,14 @@ const guardarCelda=(e,ruta,v)=>Celdas.guardar(e,ruta,v);
 /* Editar una celda del extracto: la celda se actualiza al instante y el repintado completo (que con muchos asientos tarda segundos) se aplaza hasta que dejas de escribir,
    así se puede pasar a otra celda sin esperar. El guardado también espera unos segundos (ver save en 02-almacen.js). */
 let tRend=null,rendPend=false;
-const diferirRender=()=>{rendPend=true;clearTimeout(tRend);const f=()=>{const a=document.activeElement;if(a&&a.isContentEditable){tRend=setTimeout(f,700);return}tRend=null;rendPend=false;render()};tRend=setTimeout(f,900)};
+/* el repintado espera a que no estés escribiendo (celda con texto sin confirmar); si el cursor está en una celda sin tocar, repinta y le devuelve el cursor */
+document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.dataset&&t.isContentEditable)t.dataset.sucia='1'});
+const diferirRender=()=>{rendPend=true;clearTimeout(tRend);const f=()=>{const a=document.activeElement;if(a&&a.isContentEditable){if(a.dataset.sucia){tRend=setTimeout(f,500);return}const at=['lb','cas','mod','prs','ed','sl'].find(x=>a.dataset[x]!==undefined);if(at)ui.focoLb=selCelda(a)}tRend=null;rendPend=false;render()};tRend=setTimeout(f,350)};
 const txtMayor=(m,k)=>k==='fecha'?fes(m.fecha):k==='debe'||k==='haber'?fmt(m[k]):String(m[k]||'');
 function editarMayor(t,e){
  const[i,k]=t.dataset.ed.split('|'),m=e.mayor[+i];if(!m)return;
  const v=t.textContent.replace(/\s+/g,' ').trim();
- const fin=cambio=>{t.textContent=txtMayor(m,k);const f=ui.focoLb;ui.focoLb=null;
+ const fin=cambio=>{delete t.dataset.sucia;t.textContent=txtMayor(m,k);const f=ui.focoLb;ui.focoLb=null;
   if(f&&!ui.__rt){const x=document.querySelector(f);if(x){x.focus({preventScroll:true});const g=document.createRange();g.selectNodeContents(x);const s=getSelection();s.removeAllRanges();s.addRange(g)}}
   if(cambio||rendPend)diferirRender()};
  if(t.dataset.esc){delete t.dataset.esc;return fin(false)}
