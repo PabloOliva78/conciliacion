@@ -2,7 +2,7 @@
 /* menú lateral por grupos de color: cada grupo lleva borde y relleno tenue de su color */
 const MENU_G=[['Datos','az',['Inicio','Empresas','Nóminas','Libros IVA','Libros agregados SII','Cuentas contables','Estados financieros']],['Impuestos','am',['Autoliquidaciones','Presentados','Informativas','Retenciones']],['Conciliaciones','ve',['Conciliaciones fiscales','Conciliaciones contables','Conciliación laboral','Análisis']],['Externos','ro',['Terceros']],['Acceso','az',['Usuarios']]];
 MODS.Usuarios={t:['Mi cuenta','Usuarios']}; // pantalla de usuarios y roles (00-seguridad.js)
-const APP_VERSION='2026.12.14-21';
+const APP_VERSION='2026.12.14-22';
 const AREAS=['Fiscal-Contable','Registro Mercantil'];
 function menuRM(){return '<div class="nvh nvh-az">Registro Mercantil</div><div class="nv nv-az '+(ui.mod==='Registro Mercantil'?'on':'')+'" data-m="Registro Mercantil">Inicio</div>'+(MODS.Usuarios?'<div class="nvh nvh-az">Acceso</div><div class="nv nv-az '+(ui.mod==='Usuarios'?'on':'')+'" data-m="Usuarios">Usuarios</div>':'')}
 function menuAgrupado(vis){const usados=new Set(MENU_G.flatMap(g=>g[2])),resto=vis.filter(k=>!usados.has(k));
@@ -101,7 +101,8 @@ document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.cpres!==u
  if(t.dataset.nomper!==undefined){ui.nomPer=t.value;return render()}
  if(t.dataset.nomanio!==undefined){ui.nomAnio=t.value;return render()}
  if(t.dataset.nomas!==undefined){const x=(E().nom||{})[ui.nomPer];if(x){x.asiento=t.value.trim();save();render()}return}
- if(t.dataset.rc!==undefined){const[ci,i,k]=t.dataset.rc.split('|'),c=cfgOf(E()).ctas[+ci].cols[+i];c[k]=t.value;if(k==='form')c.form=t.value.toUpperCase().replace(/\s+/g,'');save();return render()}
+ if(t.dataset.rper!==undefined){cfgOf(E()).ctas[+t.dataset.rper].rper=t.value;save();return render()}
+  if(t.dataset.rc!==undefined){const[ci,i,k]=t.dataset.rc.split('|'),c=cfgOf(E()).ctas[+ci].cols[+i];c[k]=t.value;if(k==='form')c.form=t.value.toUpperCase().replace(/\s+/g,'');save();return render()}
  if(t.dataset.csel!==undefined){cfgOf(E()).ctas[+t.dataset.csel].sel=t.checked;save();return}
  if(t.dataset.cn!==undefined){cfgOf(E()).ctas[+t.dataset.cn].n=t.value.trim();save();return}
  if(t.dataset.cnom!==undefined){cfgOf(E()).ctas[+t.dataset.cnom].nom=t.value.trim();save();return}

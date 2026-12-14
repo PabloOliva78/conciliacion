@@ -86,37 +86,43 @@ const tabsOf=e=>ui.mod==='Cuentas contables'?(e?selCtas(e).map(a=>a.n):[]):MODS[
 const RTIPOS=['','Debe','Haber','Suma','Resta','Saldo cuenta','Saldo del mes','Acumulado','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 202','Modelo 583','Modelo 592','Fórmula del mes'],RNOM={dev:'Total devengado',liq:'Líquido',ss:'Total Seguridad Social'};
 const FORM_OK=/^[+-]?C\d+([+-]C\d+)*$/;
 const evalF=(f,v)=>{f=String(f||'').toUpperCase().replace(/\s+/g,'');if(!FORM_OK.test(f))return null;let t=0;for(const m of f.matchAll(/([+-]?)C(\d+)/g))t+=(m[1]==='-'?-1:1)*(v[+m[2]-1]||0);return Math.round(t*100)/100};
-const mesSig=p=>{let q=p.match(/^(\d{4})-T(\d)$/);if(q){let y=+q[1],n=+q[2]+1;if(n>4){n=1;y++}return y+'-T'+n}let[y,m]=p.split('-').map(Number);m++;if(m>12){m=1;y++}return y+'-'+String(m).padStart(2,'0')};
+const anioSig=p=>String(p).replace(/^\d{4}/,y=>String(+y+1));
+const mesSig=p=>{if(/^\d{4}$/.test(p))return String(+p+1);let q=p.match(/^(\d{4})-T(\d)$/);if(q){let y=+q[1],n=+q[2]+1;if(n>4){n=1;y++}return y+'-T'+n}let[y,m]=p.split('-').map(Number);m++;if(m>12){m=1;y++}return y+'-'+String(m).padStart(2,'0')};
 function ctaRes(e,a){
  const cols=a.cols||[],C=cuenta(e,a),all=C.all;
- const ps=meses(e).filter(p=>p!=='sin fecha'),pref=r=>String(r.asiento||'').toUpperCase(),acc={},sal={};
+ const nat=e.cfg&&e.cfg.tipo==='gran'?'mes':'trim',G=(a.contra==='m202'?'':a.rper)||nat,kOf=G==='ano'?m=>m.slice(0,4):G==='trim'?m=>m.slice(0,4)+'-T'+Math.ceil(+m.slice(5)/3):m=>m,keyR=G===nat?(r=>perK(mes(r.fecha))):(r=>{const m=mes(r.fecha);return m==='sin fecha'?m:kOf(m)});
+  let ps;if(G===nat)ps=meses(e).filter(p=>p!=='sin fecha');else{const S=new Set();for(const r of e.mayor||[])S.add(mes(r.fecha));for(const r of e.libro||[])S.add(mes(r.fecha));Object.keys(e.nom||{}).forEach(k=>S.add(k));ps=[...new Set([...S].filter(m=>/^\d{4}-\d{2}$/.test(m)).map(kOf))].sort()}
+  const nomG=k=>{const X=Object.entries(e.nom||{}).filter(([p])=>(G===nat?perK(p):kOf(p))===k);return X.length?{dev:sum(X,([,x])=>x.dev),ss:sum(X,([,x])=>x.ss),liq:sum(X,([,x])=>x.liq||0)}:null};
+  const nkeys=meses(e).filter(p=>p!=='sin fecha'),modG=(t,pm)=>{const f=(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar')?(q=>{const v=m303Neto(e,q);return v==null?null:t==='Modelo 303 a pagar'?(v>0?v:0):(v<0?-v:0)}):(q=>modelAmount(e,MODOP[t],q).oficial);if(G===nat)return f(pm);if(G==='mes')return null;const L=nkeys.filter(nk=>(G==='ano'?String(nk).slice(0,4):kOf(String(nk)))===pm).map(f).filter(v=>v!=null);return L.length?L.reduce((s,v)=>s+v,0):null};
+  const pref=r=>String(r.asiento||'').toUpperCase(),acc={},sal={};
  const net=C.net;
  const smI=cols.findIndex(x=>x.tipo==='Saldo del mes'),smJ=smI>=0?smI:cols.findIndex(x=>/(saldo.*(mes|mensual))|(mensual)/i.test(x.nom||'')&&x.tipo!=='Saldo cuenta'),smK=smJ>=0?smJ:(()=>{const sc=cols.findIndex(x=>x.tipo==='Saldo cuenta');return sc>0&&['Fórmula del mes','Saldo del mes'].includes(cols[sc-1].tipo)?sc-1:-1})();
  const rows=ps.map(p=>{const vals=cols.map((c,i)=>{
-   const sg=String(c.sig||'').toUpperCase().split(/[\s,;]+/).filter(Boolean),pm=c.mov==='sig'?mesSig(p):p,
-   pool=all.filter(r=>enPeriodo(r,pm)&&(!sg.length||sg.some(s=>pref(r).startsWith(s)))),d=sum(pool,r=>r.debe),h=sum(pool,r=>r.haber),t=c.tipo;
+   const sg=String(c.sig||'').toUpperCase().split(/[\s,;]+/).filter(Boolean),pm=c.mov==='sig'?mesSig(p):c.mov==='ano'?anioSig(p):p,
+   pool=all.filter(r=>keyR(r)===pm&&(!sg.length||sg.some(s=>pref(r).startsWith(s)))),d=sum(pool,r=>r.debe),h=sum(pool,r=>r.haber),t=c.tipo;
    if(t==='Debe')return d;if(t==='Haber')return h;if(t==='Suma')return d+h;if(t==='Resta')return-(d+h);
    if(t==='Saldo del mes')return sum(pool,net);
    if(t==='Saldo cuenta'&&smK>=0)return null;
-   if(t==='Saldo cuenta'){sal[i]=(sal[i]??sum(all.filter(r=>perK(mes(r.fecha))<ps[0]),net))+sum(pool,net);return sal[i]}
+   if(t==='Saldo cuenta'){sal[i]=(sal[i]??sum(all.filter(r=>keyR(r)<ps[0]),net))+sum(pool,net);return sal[i]}
    if(t==='Acumulado')return null;
    if(t==='Acumulado_old'){acc[i]=(acc[i]||0)+sum(pool,net);return acc[i]}
-   if(t==='Importe de nómina'){const x=nomP(e,pm);return x&&c.nomi?x[c.nomi]:null}
-   if(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar'){const v=m303Neto(e,pm);return v==null?null:t==='Modelo 303 a pagar'?(v>0?v:0):(v<0?-v:0)} // a compensar (resultado negativo) y a pagar (positivo)
-   if(MODOP[t])return modelAmount(e,MODOP[t],pm).oficial;
+   if(t==='Importe de nómina'){const x=nomG(pm);return x&&c.nomi?x[c.nomi]:null}
+   if(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar'||MODOP[t])return modG(t,pm); // a compensar (resultado negativo) y a pagar (positivo)
+   
    return null});
   cols.forEach((c,i)=>{if(c.tipo==='Fórmula del mes'){const v=evalF(c.form,vals);vals[i]=v}});
   cols.forEach((c,i)=>{if(c.tipo==='Acumulado'){let s=cols.findIndex((x,j)=>j!==i&&/^dif/i.test(x.nom||''));if(s<0)s=i-1;acc[i]=(acc[i]||0)+(s>=0?(vals[s]||0):0);vals[i]=acc[i]}});
   if(smK>=0)cols.forEach((c,i)=>{if(c.tipo==='Saldo cuenta'){sal[i]=(sal[i]||0)+(vals[smK]||0);vals[i]=sal[i]}});
   return{p,vals}});
- return{cols,rows}}
+ return{cols,rows,G,nat}}
 function vResCfg(e,a,ci){
  const cols=a.cols||[];
  const fld=(i,k,h)=>`<input data-rc="${ci}|${i}|${k}" value="${esc(cols[i][k]||'')}" placeholder="${h}" style="width:100%">`;
  return`<details class="card" data-rcd="1" ${ui.rcOpen?'open':''}><summary><b>Columnas del resumen</b> <span class="mut">· ${cols.length} columna${cols.length===1?'':'s'}</span></summary>
  <div style="overflow-x:auto;margin-top:6px"><table style="min-width:640px"><tr><th class="l">Col.</th><th class="l">Nombre</th><th class="l">Siglas de los asientos</th><th class="l">Operación</th><th class="l">Mes de los movimientos</th><th class="l">Nómina / fórmula</th></tr>
- ${cols.map((c,i)=>`<tr><td class="l" style="white-space:nowrap">C${i+1} <button data-rcins="${ci}|${i}|0" title="Insertar una columna nueva ENCIMA de esta">+↑</button><button data-rcins="${ci}|${i}|1" title="Insertar una columna nueva DEBAJO de esta">+↓</button><button class="d" data-rcrm="${ci}|${i}" title="Quitar esta columna">×</button></td><td class="l">${fld(i,'nom','Nombre')}</td><td class="l">${fld(i,'sig','Todas')}</td><td class="l"><select data-rc="${ci}|${i}|tipo">${RTIPOS.map(t=>`<option ${c.tipo===t?'selected':''}>${t}</option>`).join('')}</select></td><td class="l"><select data-rc="${ci}|${i}|mov"><option value="">el mismo mes</option><option value="sig" ${c.mov==='sig'?'selected':''}>el mes siguiente</option></select></td><td class="l">${c.tipo==='Importe de nómina'?`<select data-rc="${ci}|${i}|nomi"><option value=""></option>${Object.entries(RNOM).map(([k,v])=>`<option value="${k}" ${c.nomi===k?'selected':''}>${v}</option>`).join('')}</select>`:c.tipo==='Fórmula del mes'?fld(i,'form','C1+C2-C3'):'<span class="mut">—</span>'}</td></tr>`).join('')}</table>
- </div><div class="row"><button data-rcadd="${ci}">+ columna</button><button class="d" data-rcdel="${ci}" ${cols.length?'':'disabled'}>− columna</button></div>
+ ${cols.map((c,i)=>`<tr><td class="l" style="white-space:nowrap">C${i+1} <button data-rcins="${ci}|${i}|0" title="Insertar una columna nueva ENCIMA de esta">+↑</button><button data-rcins="${ci}|${i}|1" title="Insertar una columna nueva DEBAJO de esta">+↓</button><button class="d" data-rcrm="${ci}|${i}" title="Quitar esta columna">×</button></td><td class="l">${fld(i,'nom','Nombre')}</td><td class="l">${fld(i,'sig','Todas')}</td><td class="l"><select data-rc="${ci}|${i}|tipo">${RTIPOS.map(t=>`<option ${c.tipo===t?'selected':''}>${t}</option>`).join('')}</select></td><td class="l"><select data-rc="${ci}|${i}|mov"><option value="">el mismo mes</option><option value="sig" ${c.mov==='sig'?'selected':''}>el mes siguiente</option><option value="ano" ${c.mov==='ano'?'selected':''}>el año siguiente</option></select></td><td class="l">${c.tipo==='Importe de nómina'?`<select data-rc="${ci}|${i}|nomi"><option value=""></option>${Object.entries(RNOM).map(([k,v])=>`<option value="${k}" ${c.nomi===k?'selected':''}>${v}</option>`).join('')}</select>`:c.tipo==='Fórmula del mes'?fld(i,'form','C1+C2-C3'):'<span class="mut">—</span>'}</td></tr>`).join('')}</table>
+ </div>${a.contra==='m202'?'':`<div class="row" style="margin:6px 0"><label><b>Periodo del resumen</b> <select data-rper="${ci}"><option value=""${a.rper?'':' selected'}>Según la empresa (${e.cfg&&e.cfg.tipo==='gran'?'meses':'trimestres'})</option><option value="mes"${a.rper==='mes'?' selected':''}>Meses</option><option value="trim"${a.rper==='trim'?' selected':''}>Trimestres</option><option value="ano"${a.rper==='ano'?' selected':''}>Años</option></select></label></div>`}
+  <div class="row"><button data-rcadd="${ci}">+ columna</button><button class="d" data-rcdel="${ci}" ${cols.length?'':'disabled'}>− columna</button></div>
  <div class="mut">Siglas: prefijo del número de asiento (vacío = todos). Suma = debe + haber; Resta = −(debe + haber). Saldo cuenta y Acumulado van sumando mes a mes según la naturaleza de la cuenta. Saldo del mes = movimiento neto del mes con el mismo signo que Saldo cuenta (acreedora: haber − debe; deudora: debe − haber). Fórmula: C1+C2-C3 con las columnas del mismo mes.</div></details>`}
 function vResTabla(e,a){
  const R=ctaRes(e,a);if(!R.cols.length)return'<div class="empty">Añade columnas con «+ columna» en «Columnas del resumen».</div>';
@@ -124,7 +130,7 @@ function vResTabla(e,a){
  /* zonas de color por tipo de columna: Debe naranja, Haber azul, Saldo del mes verde (solo relleno), Saldo cuenta y Acumulado amarillo, Modelo rojo; columnas seguidas del mismo tipo forman un solo cuadro */
   const zn=R.cols.map(c=>/^Modelo /.test(c.tipo)?'m':({'Debe':'d','Haber':'h','Saldo del mes':'s','Saldo cuenta':'c','Acumulado':'a'})[c.tipo]||''),zc=(i,ri)=>{const z=zn[i];return z?' z z'+z+(zn[i-1]!==z?' zf':'')+(zn[i+1]!==z?' zl':'')+(ri===0?' zt':'')+(ri===R.rows.length-1?' zb':''):''};
  return`<table class="res"><tr><th class="l">Periodo</th>${R.cols.map((c,i)=>`<th>${esc(c.nom||'Col. '+(i+1))}</th>`).join('')}</tr>
- ${R.rows.map((r,ri)=>`<tr class="rw${/-(12|T4)$/.test(r.p)?' fa':''}" ${ui.per===r.p?'style="outline:2px solid #1a73e8"':''}><td class="l">${perName(r.p)}</td>${r.vals.map((v,i)=>{const k=MODOP[R.cols[i].tipo],pm=R.cols[i].mov==='sig'?mesSig(r.p):r.p,cz=zc(i,ri),cl=cz?' class="'+cz.trim()+'"':'';return k?`<td${cl} contenteditable="true" spellcheck="false" data-mod="${k}|${pm}">${v==null?'—':fmt(v)}</td>`:`<td${cl}>${v==null?'—':fmt(v)}</td>`}).join('')}</tr>`).join('')||'<tr><td colspan="9" class="mut">Sin periodos cargados</td></tr>'}
+ ${R.rows.map((r,ri)=>`<tr class="rw${/-(12|T4)$/.test(r.p)?' fa':''}" ${ui.per===r.p?'style="outline:2px solid #1a73e8"':''}><td class="l">${perName(r.p)}</td>${r.vals.map((v,i)=>{const k=MODOP[R.cols[i].tipo],pm=R.cols[i].mov==='sig'?mesSig(r.p):R.cols[i].mov==='ano'?anioSig(r.p):r.p,cz=zc(i,ri),cl=cz?' class="'+cz.trim()+'"':'';return k&&R.G===R.nat?`<td${cl} contenteditable="true" spellcheck="false" data-mod="${k}|${pm}">${v==null?'—':fmt(v)}</td>`:`<td${cl}>${v==null?'—':fmt(v)}</td>`}).join('')}</tr>`).join('')||'<tr><td colspan="9" class="mut">Sin periodos cargados</td></tr>'}
  <tr class="tt"><td class="l"><b>Total</b></td>${tot.map(v=>`<td><b>${v==null?'—':fmt(v)}</b></td>`).join('')}</tr></table>`}
 const fkey=f=>{const m=String(f).match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0'):'0'};
 const IX_M=new WeakMap();const ixMayor=e=>{const k=VER_DATOS+'|'+e.mayor.length;let c=IX_M.get(e);if(!c||c.k!==k){c={k,m:new Map(e.mayor.map((r,i)=>[r,i]))};IX_M.set(e,c)}return c.m};

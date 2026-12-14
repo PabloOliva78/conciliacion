@@ -3,7 +3,7 @@ const perK=m=>{if(!m||m==='sin fecha')return m;if(typeof m!=='string'){if(!/^\d{
  const e=typeof E==='function'?E():null,C=e&&e.cfg&&e.cfg.tipo==='gran'?PK_C.g:PK_C.t,c=C.get(m);if(c!==undefined)return c;
  let r=m;if(/^\d{4}-\d{2}$/.test(m))r=C===PK_C.g?m:m.slice(0,4)+'-T'+Math.ceil(+m.slice(5)/3);if(C.size>5000)C.clear();C.set(m,r);return r};
 const ORD=['','1.er','2.º','3.er','4.º'];
-const perName=k=>{k=String(k||'');let m=k.match(/^(\d{4})-(\d{2})$/);if(m){const n=MESES_ES[+m[2]-1]||m[2];return n.charAt(0).toUpperCase()+n.slice(1)+' '+m[1]}m=k.match(/^(\d{4})-T(\d)$/);return m?ORD[+m[2]]+' trimestre '+m[1]:k};
+const perName=k=>{k=String(k||'');if(/^\d{4}$/.test(k))return 'Año '+k;let m=k.match(/^(\d{4})-(\d{2})$/);if(m){const n=MESES_ES[+m[2]-1]||m[2];return n.charAt(0).toUpperCase()+n.slice(1)+' '+m[1]}m=k.match(/^(\d{4})-T(\d)$/);return m?ORD[+m[2]]+' trimestre '+m[1]:k};
 const fes=f=>{f=String(f??'').trim();let m=f.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];m=f.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3]:f};
 const nomP=(e,k)=>{const X=Object.entries(e.nom||{}).filter(([p])=>perK(p)===k);return X.length?{dev:sum(X,([,x])=>x.dev),ss:sum(X,([,x])=>x.ss),liq:sum(X,([,x])=>x.liq||0)}:null};
 const enPeriodo=(r,p)=>perK(mes(r.fecha))===p;
