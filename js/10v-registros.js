@@ -84,8 +84,8 @@ Acc.on('change',async ev=>{const t=ev.target;if(!t||!t.dataset)return;const e=E(
  if(t.id==='rgPaisF'){ui.rgPais=t.value;render()}});
 
 /* ================= Información tributaria (lo que falta de ContaGestión) ================= */
-const INFO_TRIB=['Liquidaciones a presentar','Pagos domiciliados','Calendario fiscal','Avisos de vencimientos','Impuestos locales','DUA-H1','Checking fiscal','Alertas de umbrales','Otros documentos'];
-nuevoMod('Información tributaria',INFO_TRIB,(e,t)=>[e=>vRgLista(e,'liq'),e=>vRgLista(e,'venc'),vCalFiscal,vAvisos,e=>vRgLista(e,'iloc'),e=>vRgLista(e,'dua'),e=>vObl(e,['fiscal'],'CHECKING FISCAL','Obligaciones, plazos y límites'),vUmbrales,e=>vRgLista(e,'otros')][t](e));
+const INFO_TRIB=['Liquidaciones a presentar','Pagos domiciliados','Calendario fiscal','Avisos de vencimientos','Otros documentos'];
+nuevoMod('Información tributaria',INFO_TRIB,(e,t)=>[e=>vRgLista(e,'liq'),e=>vRgLista(e,'venc'),vCalFiscal,vAvisos,e=>vRgLista(e,'otros')][t](e));
 
 /* ================= Registro Mercantil: las pestañas de ContaGestión ================= */
 const RM_TABS=['Datos registrales','Titularidad real','Organigrama','Cuentas anuales','Escrituras','Actas','Socios','Libros','Plazos registrales'];
