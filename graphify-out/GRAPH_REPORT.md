@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-15)
 
 ## Corpus Check
-- 59 files · ~65,358 words
+- 59 files · ~65,353 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 924 nodes · 1699 edges · 51 communities (37 shown, 14 thin omitted)
+- 926 nodes · 1701 edges · 51 communities (37 shown, 14 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 70 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -19,12 +19,12 @@
 - 07-modelos.js
 - 04-cargas.js
 - 10g-nuevos.js
+- 10v3-concil.js
 - 05b-linea.js
-- 09-sii.js
 - 10j-contables.js
 - 10u-laboral.js
 - 10t-inicio.js
-- 10v3-concil.js
+- 11-pantalla.js
 - 10h-concfiscal.js
 - 10c-tareas.js
 - 10f-pdfimportes.js
@@ -32,7 +32,7 @@
 - 05-calculo.js
 - 10e-pdftexto.js
 - 10k-analisis.js
-- 03-utiles.js
+- 09-sii.js
 - 10d-pdfs.js
 - 10i-terceros.js
 - 10y-390-347.js
@@ -123,13 +123,13 @@ Nodes (38): ACEPTA_R, ACEPTA_S, ajustarLibros(), ajustarMayor(), AL, cargarNomin
 Cohesion: 0.11
 Nodes (33): cargarCenso(), CEN_NOMBRE, CEN_PROV, cenDom(), cenFil(), cenIso(), cenKV(), cenLeer() (+25 more)
 
-### Community 9 - "05b-linea.js"
+### Community 9 - "10v3-concil.js"
+Cohesion: 0.11
+Nodes (30): badgeConc(), cls(), dc(), esc(), estadoConc(), fmt(), fuera(), MES_C (+22 more)
+
+### Community 10 - "05b-linea.js"
 Cohesion: 0.09
 Nodes (27): casillas303(), CLASIF, esUE(), EXEN_OPC, exenDe(), exenSel(), exenV(), FORMA_PAIS (+19 more)
-
-### Community 10 - "09-sii.js"
-Cohesion: 0.10
-Nodes (29): vIVA(), vRet(), cruzar(), dsc(), libroInv(), libroKey(), normF(), parseSII() (+21 more)
 
 ### Community 11 - "10j-contables.js"
 Cohesion: 0.15
@@ -143,9 +143,9 @@ Nodes (25): FU_FECHA(), FU_ISO(), fuCargar(), fuFilas(), fuLeer(), fuLeerPdf(), 
 Cohesion: 0.17
 Nodes (21): ini583Toca(), INI_IR, INI_OCULTAS, INI_Z, iniCalc(), iniCard(), iniFlag(), iniG() (+13 more)
 
-### Community 14 - "10v3-concil.js"
-Cohesion: 0.23
-Nodes (21): C3_COL, C3_FN, C3_TABS, C3_TIPOS, c3Hoy(), c3Iso(), c3N(), c3NifN() (+13 more)
+### Community 14 - "11-pantalla.js"
+Cohesion: 0.14
+Nodes (18): vIVA(), vRet(), AREA_MOD, AREAS, body(), CELDAS, colorear(), dl() (+10 more)
 
 ### Community 15 - "10h-concfiscal.js"
 Cohesion: 0.21
@@ -175,9 +175,9 @@ Nodes (15): pdfAnchos(), pdfCMap(), pdfDict(), pdfInflar(), pdfItems(), pdfL1(),
 Cohesion: 0.23
 Nodes (15): AN_MODS, anCausa(), anFilas(), EX_MODS(), exAbrir(), exCerrar(), exClave(), exDossier() (+7 more)
 
-### Community 22 - "03-utiles.js"
-Cohesion: 0.20
-Nodes (9): badgeConc(), cls(), dc(), esc(), estadoConc(), fmt(), fuera(), MES_C (+1 more)
+### Community 22 - "09-sii.js"
+Cohesion: 0.26
+Nodes (13): cruzar(), dsc(), libroInv(), libroKey(), normF(), parseSII(), pct(), rawSII() (+5 more)
 
 ### Community 23 - "10d-pdfs.js"
 Cohesion: 0.26
@@ -241,12 +241,12 @@ Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `inP()` connect `10-cuentas.js` to `05b-linea.js`, `09-sii.js`, `05-calculo.js`, `07-modelos.js`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+- **Why does `inP()` connect `10-cuentas.js` to `07-modelos.js`, `05b-linea.js`, `11-pantalla.js`, `05-calculo.js`, `09-sii.js`?**
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **Should `10w-cbam.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06720321931589537 - nodes in this community are weakly interconnected._
 - **Why does `vModelos()` connect `07-modelos.js` to `10-cuentas.js`?**
-  _High betweenness centrality (0.013) - this node is a cross-community bridge._
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `10v2-plazos.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06949152542372881 - nodes in this community are weakly interconnected._
 - **Why does `vLibro()` connect `05b-linea.js` to `10-cuentas.js`?**
