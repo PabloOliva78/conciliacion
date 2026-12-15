@@ -236,6 +236,7 @@ prueba('RTIPOS incluye 202 a devolver y a pagar',RTIPOS.includes('Modelo 202 a d
  ed('2026-05','dev','900');prueba('nóminas a mano: total devengado fija el T. devengado',[eN.nom['2026-05'].td,nomVal(eN.nom['2026-05'],'dev')],[2134.56,900]);
  ed('2026-03','irpf','80');prueba('nóminas a mano: mes cargado del Excel también se edita',[eN.nom['2026-03'].irpf,!!eN.nom['2026-03'].cen],[80,true]);
  ed('2026-05','dietas','—');ed('2026-05','tss','');ed('2026-05','dto','');ed('2026-05','dev','');prueba('nóminas a mano: vaciar todo quita el mes',Object.keys(eN.nom),['2026-03'])}
+ prueba('conciliación 303: la cuota cuadra con ±0,90 €',[cfTolQ(0.02),cfTolQ(-0.9),cfTolQ(0.9),cfTolQ(0.91),cfTolQ(-1.5)],[false,false,false,true,true]);
  prueba('390: .S y .SR suman en la misma fila',m&&[m.K['S.UE.NR.SR'].base,m.K['S.UE.NR.SR'].n,!!m.K['S.UE.NR.S']],[200,2,false]);}`);
 
 {const L=(txt,x,y)=>({t:txt,x,y,w:30,h:9}),pgs=(...f)=>[f.map(([a,b,c])=>L(a,b,c))];

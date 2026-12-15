@@ -46,7 +46,7 @@ function vInicio(e){const y=presYear(e),ps=perList(e,y),p=iniPer(e,y),per=perNam
   try{const f=cfRetDatos(e,m,y).filas.find(x=>x.p===p);if(f&&f.hayP){const ds=f.c.map((c,j)=>ngR(c-f.k[j])),mal=ds.some(d=>cfTol(d));st=mal?iniKo():iniOk();col=mal?'r':'v';if(mal)dif=iniS('Diferencia mayor: '+iniG(ds.reduce((a,d)=>Math.abs(d)>Math.abs(a)?d:a,0))+' €')}}catch(x){}
   conc.push(iniCard('Conciliaciones fiscales|'+['111','115','123'].indexOf(m),'Conciliación '+m,iniS(st)+dif,col))});
  {let st=iniNd(),col='z',det='';
-  try{const D=cf303(e,y);let mal=[],hay=false;['E','R'].forEach(t=>{const f=D[t].find(x=>x.p===p);if(!f)return;if(f.s[0]||f.s[1]||f.k[0]||f.k[1])hay=true;const d=[ngR(f.s[0]-f.k[0]),ngR(f.s[1]-f.k[1])];if(d.some(v=>cfTol(v)))mal.push((t==='E'?'emitidas':'recibidas')+' SII−libro '+iniG(d[1]))});
+  try{const D=cf303(e,y);let mal=[],hay=false;['E','R'].forEach(t=>{const f=D[t].find(x=>x.p===p);if(!f)return;if(f.s[0]||f.s[1]||f.k[0]||f.k[1])hay=true;const d=[ngR(f.s[0]-f.k[0]),ngR(f.s[1]-f.k[1])];if(cfTolQ(d[1]))mal.push((t==='E'?'emitidas':'recibidas')+' SII−libro '+iniG(d[1]))});
    if(hay){st=mal.length?iniKo():iniOk();col=mal.length?'r':'v';det=mal.map(x=>iniS(esc(x))).join('')}}catch(x){}
   conc.push(iniCard('Conciliaciones fiscales|'+NUEVOS['Conciliaciones fiscales'].t.indexOf('303'),'Conciliación 303',iniS(st)+det,col))}
   /* conciliación SII: facturas emitidas y recibidas cruzadas una a una con el libro (pestañas «SII emitidas» y «SII recibidas») */

@@ -1,7 +1,9 @@
 /* ===== Conciliaciones fiscales (copiadas de ContaGestión): 111, 115, 123, 303 y SII frente a la contabilidad, y plazo de envío al SII ===== */
 const cfTol=d=>fuera(d);
+/* Conciliación 303 (SII frente a libro): lo que cuenta es la cuota; se da por buena con ±0,90 € (la base solo se muestra) */
+const CF303_TOL=0.9,cfTolQ=d=>d!=null&&Math.abs(d)>CF303_TOL+1e-9;
 /* celda de diferencia: verde si cuadra, ámbar si el mes no cuadra pero el total del ejercicio sí (se compensa en otro mes), rojo si difiere */
-function cfDif(d,totalOk){const ok=!cfTol(d);return '<td class="'+(ok?'gn':totalOk?'':'rd')+'"'+(!ok&&totalOk?' style="font-weight:700;color:#8a5a00;background:#fff3cd" title="Se compensa con otro mes: el total del ejercicio cuadra"':' style="font-weight:700"')+'>'+(Math.abs(d)<.005?'0,00':fmt(d))+'</td>'}
+function cfDif(d,totalOk,neutra,tol){const ok=!(tol||cfTol)(d);return '<td class="'+(ok?'gn':neutra?'':totalOk?'':'rd')+'"'+(!ok&&totalOk&&!neutra?' style="font-weight:700;color:#8a5a00;background:#fff3cd" title="Se compensa con otro mes: el total del ejercicio cuadra"':' style="font-weight:700"')+'>'+(Math.abs(d)<.005?'0,00':fmt(d))+'</td>'}
 const cfEstado=(hay,ok)=>!hay?'':'<span class="bd '+(ok?'g':'r')+'" style="margin-left:auto">'+(ok?'Cuadra':'Difiere')+'</span>';
 /* datos de un modelo de retenciones: por periodo, lo presentado y lo que sale de la contabilidad (nóminas y libro de IVA soportado) */
 function cfRetDatos(e,m,y){
@@ -43,12 +45,12 @@ function cf303(e,y){const ps=perList(e,y),old=ui.per,out={E:[],R:[]};
  try{for(const p of ps){ui.per=p;const L={E:cfSumBk(libroInv(e,'E')),R:cfSumBk(libroInv(e,'R'))};for(const t of['E','R']){const s=cfSumSii(e.sii?.[t]||[],p);out[t].push({p,l:perName(p).replace(' '+y,''),s,k:L[t]})}}}finally{ui.per=old}
  for(const t of['E','R']){const T={l:'TOTAL',tot:true,s:[0,0],k:[0,0]};out[t].forEach(f=>{T.s[0]+=f.s[0];T.s[1]+=f.s[1];T.k[0]+=f.k[0];T.k[1]+=f.k[1]});T.s=T.s.map(ngR);T.k=T.k.map(ngR);out[t].push(T)}return out}
 function vConc303(e){const y=presYear(e),D=cf303(e,y);
- const bloque=(t,tit)=>{const F=D[t],T=F[F.length-1],hay=F.some(f=>f.s[0]||f.s[1]||f.k[0]||f.k[1]),ok=hay&&!cfTol(ngR(T.s[0]-T.k[0]))&&!cfTol(ngR(T.s[1]-T.k[1]));
+ const bloque=(t,tit)=>{const F=D[t],T=F[F.length-1],hay=F.some(f=>f.s[0]||f.s[1]||f.k[0]||f.k[1]),ok=hay&&!cfTolQ(ngR(T.s[1]-T.k[1]));
   const cab=[['Periodo','l'],'Base · SII','Base · libro','Diferencia','Cuota · SII','Cuota · libro','Diferencia'];
-  const filas=F.map(f=>{const db_=ngR(f.s[0]-f.k[0]),dq=ngR(f.s[1]-f.k[1]);return '<tr'+(f.tot?' class="tt"':'')+'><td class="l">'+esc(f.l)+'</td><td>'+fmt(f.s[0])+'</td><td>'+fmt(f.k[0])+'</td>'+cfDif(db_,!f.tot&&!cfTol(ngR(T.s[0]-T.k[0])))+'<td>'+fmt(f.s[1])+'</td><td>'+fmt(f.k[1])+'</td>'+cfDif(dq,!f.tot&&!cfTol(ngR(T.s[1]-T.k[1])))+'</tr>'}).join('');
+  const filas=F.map(f=>{const db_=ngR(f.s[0]-f.k[0]),dq=ngR(f.s[1]-f.k[1]);return '<tr'+(f.tot?' class="tt"':'')+'><td class="l">'+esc(f.l)+'</td><td>'+fmt(f.s[0])+'</td><td>'+fmt(f.k[0])+'</td>'+cfDif(db_,!f.tot&&!cfTol(ngR(T.s[0]-T.k[0])),1)+'<td>'+fmt(f.s[1])+'</td><td>'+fmt(f.k[1])+'</td>'+cfDif(dq,!f.tot&&!cfTolQ(ngR(T.s[1]-T.k[1])),0,cfTolQ)+'</tr>'}).join('');
   return ngCaja(tit+' · '+y+'<span style="float:right">'+cfEstado(hay,ok)+'</span>',hay?tablaRes(cab,filas):'<div class="mut">Sin datos: carga el libro de IVA y el CSV del SII ('+(t==='E'?'emitidas':'recibidas')+') en '+y+'.</div>','flex:1 1 560px;min-width:0')};
  return ngTop(e,'CONCILIACIÓN · MODELO 303','SII frente a libros de IVA')
-  +ngNota('Compara lo declarado en el SII con el libro de IVA, periodo a periodo. Del libro de emitidas ya no cuentan las autorrepercutidas, las retenciones ni el recargo, igual que en el cruce de «Libros agregados SII».')+'<div style="display:flex;flex-wrap:wrap;align-items:flex-start">'+bloque('E','Facturas emitidas · IVA repercutido')+bloque('R','Facturas recibidas · IVA soportado')+'</div></div>'}
+  +ngNota('Compara lo declarado en el SII con el libro de IVA, periodo a periodo. Cuadra si la cuota difiere como mucho ±0,90 €; la base se muestra pero no decide. Del libro de emitidas ya no cuentan las autorrepercutidas, las retenciones ni el recargo, igual que en el cruce de «Libros agregados SII».')+'<div style="display:flex;flex-wrap:wrap;align-items:flex-start">'+bloque('E','Facturas emitidas · IVA repercutido')+bloque('R','Facturas recibidas · IVA soportado')+'</div></div>'}
 
 /* SII emitidas / recibidas: totales, descuadre por código y listas A (solo libro), B (solo SII) y C (importes distintos) */
 const cfTopeSii=200;
