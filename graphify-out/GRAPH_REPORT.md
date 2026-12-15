@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-15)
 
 ## Corpus Check
-- 54 files · ~57,249 words
+- 54 files · ~57,348 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 724 nodes · 1274 edges · 48 communities (34 shown, 14 thin omitted)
+- 728 nodes · 1281 edges · 48 communities (34 shown, 14 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 39 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -26,11 +26,11 @@
 - 10f-pdfimportes.js
 - 10s-estados.js
 - 05-calculo.js
+- 10b-nominas.js
 - 10e-pdftexto.js
 - 10k-analisis.js
 - 09-sii.js
 - 03-utiles.js
-- 10b-nominas.js
 - 10d-pdfs.js
 - 10i-terceros.js
 - 10y-390-347.js
@@ -102,7 +102,7 @@ Nodes (41): btnLib(), CAMPO_RET, CAS, cas303(), casR(), comp110(), CTA_L, ctaLin
 
 ### Community 4 - "04-cargas.js"
 Cohesion: 0.08
-Nodes (37): ACEPTA_R, ACEPTA_S, ajustarLibros(), ajustarMayor(), AL, cargarNominas(), claveFila(), esCta472H() (+29 more)
+Nodes (38): ACEPTA_R, ACEPTA_S, ajustarLibros(), ajustarMayor(), AL, cargarNominas(), claveFila(), esCta472H() (+30 more)
 
 ### Community 5 - "10g-nuevos.js"
 Cohesion: 0.11
@@ -148,25 +148,25 @@ Nodes (17): efCarga(), efCtx(), efEstados(), efFila(), efG(), efLeerHoja(), efLi
 Cohesion: 0.15
 Nodes (9): enPeriodo(), libroPer(), LP_C, meses(), MESES_C, nomP(), ORD, perK() (+1 more)
 
-### Community 16 - "10e-pdftexto.js"
+### Community 16 - "10b-nominas.js"
+Cohesion: 0.19
+Nodes (14): cenOf(), centrosCard(), codCentro(), NOM_ALIAS, NOM_ANUAL, NOM_CC, NOM_HOJA, nomAsiento() (+6 more)
+
+### Community 17 - "10e-pdftexto.js"
 Cohesion: 0.26
 Nodes (15): pdfAnchos(), pdfCMap(), pdfDict(), pdfInflar(), pdfItems(), pdfL1(), pdfLineas(), pdfLineasDe() (+7 more)
 
-### Community 17 - "10k-analisis.js"
+### Community 18 - "10k-analisis.js"
 Cohesion: 0.23
 Nodes (15): AN_MODS, anCausa(), anFilas(), EX_MODS(), exAbrir(), exCerrar(), exClave(), exDossier() (+7 more)
 
-### Community 18 - "09-sii.js"
+### Community 19 - "09-sii.js"
 Cohesion: 0.26
 Nodes (13): cruzar(), dsc(), libroInv(), libroKey(), normF(), parseSII(), pct(), rawSII() (+5 more)
 
-### Community 19 - "03-utiles.js"
+### Community 20 - "03-utiles.js"
 Cohesion: 0.20
 Nodes (8): badgeConc(), cls(), dc(), estadoConc(), fmt(), fuera(), MES_C, NF_ES
-
-### Community 20 - "10b-nominas.js"
-Cohesion: 0.24
-Nodes (12): cenOf(), centrosCard(), codCentro(), NOM_ALIAS, NOM_ANUAL, NOM_CC, NOM_HOJA, nomAsiento() (+4 more)
 
 ### Community 21 - "10d-pdfs.js"
 Cohesion: 0.26
@@ -227,7 +227,7 @@ Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `inP()` connect `10-cuentas.js` to `07-modelos.js`, `05b-linea.js`, `11-pantalla.js`, `05-calculo.js`, `09-sii.js`?**
-  _High betweenness centrality (0.048) - this node is a cross-community bridge._
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `ngR()` (e.g. with `cf303()` and `cfSiiDatos()`) actually correct?**
   _`ngR()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `10-cuentas.js` be split into smaller, more focused modules?**
