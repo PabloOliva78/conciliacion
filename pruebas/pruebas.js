@@ -237,6 +237,19 @@ prueba('RTIPOS incluye 202 a devolver y a pagar',RTIPOS.includes('Modelo 202 a d
  ed('2026-03','irpf','80');prueba('nóminas a mano: mes cargado del Excel también se edita',[eN.nom['2026-03'].irpf,!!eN.nom['2026-03'].cen],[80,true]);
  ed('2026-05','dietas','—');ed('2026-05','tss','');ed('2026-05','dto','');ed('2026-05','dev','');prueba('nóminas a mano: vaciar todo quita el mes',Object.keys(eN.nom),['2026-03'])}
  prueba('conciliación 303: la cuota cuadra con ±0,90 €',[cfTolQ(0.02),cfTolQ(-0.9),cfTolQ(0.9),cfTolQ(0.91),cfTolQ(-1.5)],[false,false,false,true,true]);
+ prueba('ContaGestión: país por NIF',[rgPaisNif('B12345678'),rgPaisNif('FR12345678901'),rgPaisNif('EL123456789'),rgPaisNif('')],['ES','FR','GR','']);
+ prueba('ContaGestión: módulos nuevos con sus pestañas',[NUEVOS['Registro Mercantil'].t.length,NUEVOS['Seguridad Social'].t.length,NUEVOS['Proveedores'].t.length,NUEVOS['Información tributaria'].t.length],[8,4,2,5]);
+ {const uE=ui.eje;ui.eje='2026';try{const eR={id:'e8',nombre:'Registros S.L.',cfg:{},libro:[],reg:[{id:'r1',tp:'liq',ej:2026,d:{modelo:'303',importe:10,estado:'Pendiente'}},{id:'r2',tp:'liq',ej:2025,d:{modelo:'111'}},{id:'r3',tp:'otros',ej:null,d:{nombre:'Escritura'}}]};
+  db.emp.push(eR);prueba('registros a mano: solo el ejercicio, y los sin ejercicio siempre',[rgFilas('liq',eR).map(x=>x.r.id),rgFilas('otros',eR).map(x=>x.r.id)],[['r1'],['r3']]);
+  prueba('registros a mano: la lista dibuja su formulario',[vRgLista(eR,'liq').includes('data-rg="guardar"'),vRgLista(eR,'liq').includes('Registros S.L.')],[true,true]);
+  eR.rmdatos={nif:'B00000000'};eR.rgdoc={'rmca|2026':{cuentas:{id:'a1',nombre:'c.pdf',tam:10}}};
+  Almacen.guardar(db);const vuelta=Almacen.inicial().emp.find(x=>x.id==='e8');
+  prueba('registros a mano: se guardan y se recuperan',[vuelta.reg.length,vuelta.rmdatos.nif,vuelta.rgdoc['rmca|2026'].cuentas.nombre],[3,'B00000000','c.pdf']);
+  prueba('documentos por ejercicio: muestra el archivo subido',vRgDocs(eR,'rmca').includes('c.pdf'),true);
+  const eN={id:'e7',nombre:'Nóminas S.L.',cfg:{},libro:[],nom:{'2026-01':{dev:1000,ind:0,irpf:150,tss:300,dto:60,td:1000},'2026-02':{dev:1000,ind:0,irpf:150,tss:300,dto:60,td:1000}},pres:{'111':{'2026-T1':{base:2000,retN:300}},'190':{'2026':{base:2000,retN:300}}}};
+  const h=vCnom(eN);prueba('control de nóminas: cuadra con el 111 y el 190',[(h.match(/bd g.>✓/g)||[]).length,h.includes('Alertas')],[4,false]);
+  eN.pres['111']['2026-T1'].retN=100;prueba('control de nóminas: avisa de diferencia',vCnom(eN).includes('class="rd"'),true);
+  db.emp=db.emp.filter(x=>x.id!=='e8')}finally{ui.eje=uE}}
  prueba('390: .S y .SR suman en la misma fila',m&&[m.K['S.UE.NR.SR'].base,m.K['S.UE.NR.SR'].n,!!m.K['S.UE.NR.S']],[200,2,false]);}`);
 
 {const L=(txt,x,y)=>({t:txt,x,y,w:30,h:9}),pgs=(...f)=>[f.map(([a,b,c])=>L(a,b,c))];

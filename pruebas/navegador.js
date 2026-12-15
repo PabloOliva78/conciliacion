@@ -184,5 +184,11 @@ prueba('sin errores de JavaScript en la página',errores,[]);
 await p.evaluate(()=>{db.emp=[{id:'n',nombre:'Prueba',libro:[],mayor:[],cfg:{tipo:'gran',ctas:[]},nom:{'2026-02':{td:1000,km:0,ind:0,dto:50,tss:300,liq:700,dev:1000,ss:350}}}];db.sel='n';ui.mod='Nóminas';ui.tab=1;ui.nomAnio='2026';render()});
 {const sel='td[data-nom="2026-04|irpf"]';await p.click(sel);await p.keyboard.press('Control+A');await p.keyboard.type('1234,5');await p.keyboard.press('Tab');await p.waitForTimeout(400);
 prueba('nóminas · resumen anual: se escribe a mano en un mes sin nómina',await p.evaluate(()=>[db.emp[0].nom['2026-04']&&db.emp[0].nom['2026-04'].irpf,document.querySelector('td[data-nom="2026-04|irpf"]').textContent.trim()]),[1234.5,'1.234,50'])}
+// Información tributaria: se añade un registro a mano con el formulario y queda en la lista y en la ficha
+await p.evaluate(()=>{db.emp=[{id:'r',nombre:'Prueba',libro:[],mayor:[],cfg:{tipo:'gran',ctas:[]}}];db.sel='r';ui.mod='Información tributaria';ui.tab=0;ui.eje='2026';render()});
+{await p.selectOption('#rgForm [data-rgf="modelo"]','303');await p.fill('#rgForm [data-rgf="importe"]','123.45');await p.click('button[data-rg="guardar"]');await p.waitForTimeout(400);
+prueba('información tributaria: añadir un registro a mano',await p.evaluate(()=>[db.emp[0].reg.length,db.emp[0].reg[0].d.modelo,db.emp[0].reg[0].d.importe,[...document.querySelectorAll('table.res')].some(x=>x.textContent.includes('123,45'))]),[1,'303',123.45,true]);
+await p.evaluate(()=>{db.area='Registro Mercantil';ui.mod='Registro Mercantil';ui.tab=0;render()});await p.fill('#rgForm [data-rgf="nif"]','B00000000');await p.click('button[data-rg="ficha"]');await p.waitForTimeout(300);
+prueba('registro mercantil: guardar los datos registrales',await p.evaluate(()=>db.emp[0].rmdatos.nif),'B00000000')}
 await b.close();
 console.log(mal.length?'FALLAN '+mal.length+' prueba(s) de navegador:\n'+mal.join('\n'):'Todas las pruebas de navegador pasan ('+ok+').');process.exit(mal.length?1:0)})().catch(e=>{console.error('Error:',e.message);process.exit(2)});
