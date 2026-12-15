@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-15)
 
 ## Corpus Check
-- 59 files · ~65,353 words
+- 59 files · ~65,355 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 926 nodes · 1701 edges · 51 communities (37 shown, 14 thin omitted)
+- 927 nodes · 1703 edges · 51 communities (37 shown, 14 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 70 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -23,8 +23,8 @@
 - 05b-linea.js
 - 10j-contables.js
 - 10u-laboral.js
-- 10t-inicio.js
 - 11-pantalla.js
+- 10t-inicio.js
 - 10h-concfiscal.js
 - 10c-tareas.js
 - 10f-pdfimportes.js
@@ -139,13 +139,13 @@ Nodes (28): CC_C4720, CC_C4722, CC_C47221, CC_C4770, CC_LADOS, CC_TXT, ccClave()
 Cohesion: 0.15
 Nodes (25): FU_FECHA(), FU_ISO(), fuCargar(), fuFilas(), fuLeer(), fuLeerPdf(), fuNif(), LAB_CUENTAS (+17 more)
 
-### Community 13 - "10t-inicio.js"
+### Community 13 - "11-pantalla.js"
+Cohesion: 0.13
+Nodes (19): vIVA(), vRet(), AREA_MOD, areaDe(), AREAS, body(), CELDAS, colorear() (+11 more)
+
+### Community 14 - "10t-inicio.js"
 Cohesion: 0.17
 Nodes (21): ini583Toca(), INI_IR, INI_OCULTAS, INI_Z, iniCalc(), iniCard(), iniFlag(), iniG() (+13 more)
-
-### Community 14 - "11-pantalla.js"
-Cohesion: 0.14
-Nodes (18): vIVA(), vRet(), AREA_MOD, AREAS, body(), CELDAS, colorear(), dl() (+10 more)
 
 ### Community 15 - "10h-concfiscal.js"
 Cohesion: 0.21
