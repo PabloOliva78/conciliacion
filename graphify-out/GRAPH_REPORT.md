@@ -1,12 +1,12 @@
 # Graph Report - js  (2026-12-15)
 
 ## Corpus Check
-- 58 files · ~64,346 words
+- 59 files · ~65,326 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 912 nodes · 1674 edges · 50 communities (36 shown, 14 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 68 edges (avg confidence: 0.85)
+- 924 nodes · 1699 edges · 51 communities (37 shown, 14 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 70 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -38,6 +38,7 @@
 - 10y-390-347.js
 - 02-almacen.js
 - 10x-certificados.js
+- 10x-sociedades.js
 - 00s-acceso-ui.js
 - 10r-efdatos.js
 - 12-celdas.js
@@ -84,7 +85,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (50 total, 14 thin omitted)
+## Communities (51 total, 14 thin omitted)
 
 ### Community 0 - "10w-cbam.js"
 Cohesion: 0.07
@@ -198,35 +199,39 @@ Nodes (11): Almacen, db, dbVacia(), demoraGuardar(), guardarYa(), HINT_SET, hora
 Cohesion: 0.32
 Nodes (11): CERT_MES, certBajar(), certCargarJs(), certEjDividendo(), certLim(), certLineas(), certPagador(), certPdf() (+3 more)
 
-### Community 28 - "00s-acceso-ui.js"
+### Community 28 - "10x-sociedades.js"
+Cohesion: 0.38
+Nodes (11): calc200IS(), IS_FJ(), isEj(), isInp(), isMan(), isPres(), isPres202(), isRetMayor() (+3 more)
+
+### Community 29 - "00s-acceso-ui.js"
 Cohesion: 0.29
 Nodes (8): abrirCopia(), aviso(), avisoLectura(), colocarLogos(), overlay(), pedirAdopcion(), pintarLogin(), sinCripto()
 
-### Community 29 - "10r-efdatos.js"
+### Community 30 - "10r-efdatos.js"
 Cohesion: 0.20
 Nodes (8): EF_BAL, EF_FALLBACK_ACR, EF_FALLBACK_DEU, EF_FALLBACK_PYG, EF_ND, EF_PYG, PGC_GR, PGC_SUB
 
-### Community 30 - "12-celdas.js"
+### Community 31 - "12-celdas.js"
 Cohesion: 0.27
 Nodes (4): diferirRender(), editarMayor(), selCelda(), txtMayor()
 
-### Community 31 - "10l-anuales.js"
+### Community 32 - "10l-anuales.js"
 Cohesion: 0.36
 Nodes (8): RA, RA_INM, raDatos(), raFilas(), raInmueble(), raNorm(), raPresentado(), vAnual()
 
-### Community 32 - "01-codigos.js"
+### Community 33 - "01-codigos.js"
 Cohesion: 0.25
 Nodes (5): CLASES_COD, CODES, CodigoImp, EQUIV_COD, RETG
 
-### Community 33 - "08b-filtros.js"
+### Community 34 - "08b-filtros.js"
 Cohesion: 0.52
 Nodes (6): COL_ES, filtroClave(), filtroLimpiar(), filtroOpciones(), filtroPasa(), filtroV()
 
-### Community 34 - "10o-codigos.js"
+### Community 35 - "10o-codigos.js"
 Cohesion: 0.43
 Nodes (6): aplicarCodigos(), CODES_BASE, compCodigos(), tiDef(), TIPOS_IMP, vCodigos()
 
-### Community 35 - "01b-paises.js"
+### Community 36 - "01b-paises.js"
 Cohesion: 0.40
 Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
 
@@ -237,11 +242,11 @@ Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `inP()` connect `10-cuentas.js` to `05b-linea.js`, `09-sii.js`, `05-calculo.js`, `07-modelos.js`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **Should `10w-cbam.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06720321931589537 - nodes in this community are weakly interconnected._
 - **Why does `vModelos()` connect `07-modelos.js` to `10-cuentas.js`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **Should `10v2-plazos.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06949152542372881 - nodes in this community are weakly interconnected._
 - **Why does `vLibro()` connect `05b-linea.js` to `10-cuentas.js`?**
