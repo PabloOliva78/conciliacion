@@ -115,7 +115,7 @@ const SS_TABS=['Nóminas','Resumen anual','Conciliación laboral','Control de n�
 function vCnom(e){const y=presYear(e),PL=perList(e,y),mm=i=>y+'-'+String(i+1).padStart(2,'0'),N=Array.from({length:12},(_,i)=>(e.nom||{})[mm(i)]||null),hay=N.some(Boolean);
  const g=(x,k)=>x?(nomVal(x,k)||0):0,base=x=>x?g(x,'dev')+g(x,'ind'):null,r=ngR;
  const n=v=>v==null||isNaN(v)?'—':fmt(r(v)),pc=v=>v==null||!isFinite(v)?'—':(v*100).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
- const dd=(a,b)=>a==null||b==null?'<td class="mut">—</td>':Math.abs(a-b)<=0.9?'<td><span class="bd g">✓</span></td>':'<td class="rd">'+fmt(r(a-b))+'</td>';
+ const dd=(a,b)=>a==null||b==null?'<td class="mut">—</td>':cuadra(a-b,'nominas')?'<td><span class="bd g">✓</span></td>':'<td class="rd">'+fmt(r(a-b))+'</td>';
  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
  const pers=PL.map(p=>{const m=/-T(\d)$/.exec(p);return{p,l:perName(p),ix:m?[0,1,2].map(i=>(+m[1]-1)*3+i):[+p.slice(5)-1]}});
  let f1='';for(const{p,l,ix}of pers){const xs=ix.map(i=>N[i]).filter(Boolean),b=xs.length?r(xs.reduce((s,x)=>s+base(x),0)):null,rr=xs.length?r(xs.reduce((s,x)=>s+g(x,'irpf'),0)):null,pb=presV(e,'111',p,'base'),pr=presV(e,'111',p,'retN');
@@ -129,7 +129,7 @@ function vCnom(e){const y=presYear(e),PL=perList(e,y),mm=i=>y+'-'+String(i+1).pa
    if(a.coste&&Math.abs(q.coste-a.coste)/a.coste>0.2)al.push(q.m+': el coste de personal varía '+pc((q.coste-a.coste)/a.coste)+' frente a '+a.m+' ('+n(a.coste)+' → '+n(q.coste)+')')}});
  const f4=R.map(q=>'<tr><td class="l">'+esc(q.m)+'</td><td>'+pc(q.tI)+'</td><td>'+pc(q.tS)+'</td><td>'+pc(q.sT)+'</td><td>'+n(q.coste)+'</td></tr>').join('');
  return ngTop(e,'CONTROL DE NÓMINAS','Cuadrante · 111 · 190 · ratios')
-  +ngNota('Control de lo cargado en Nóminas frente al 111 y al 190 de Presentados. Base sujeta = devengado − kilometraje − dietas (exentos); las indemnizaciones se toman como sujetas. ✓ = cuadra (±0,90 €).'+(hay?'':' <b>No hay nóminas de '+y+': cárgalas en Nóminas.</b>'))
+  +ngNota('Control de lo cargado en Nóminas frente al 111 y al 190 de Presentados. Base sujeta = devengado − kilometraje − dietas (exentos); las indemnizaciones se toman como sujetas. ✓ = cuadra ('+margenTxt('nominas')+').'+(hay?'':' <b>No hay nóminas de '+y+': cárgalas en Nóminas.</b>'))
   +ngCaja('1 · Cuadrante frente al modelo 111 (rendimientos del trabajo) · '+y,f1?tablaRes([[pers.length===4?'Trimestre':'Mes','l'],'Base cuadrante','111 percepciones [02+05]','Dif.','IRPF cuadrante','111 retenciones [03+06]','Dif.','Tipo medio'],f1):'<div class="mut">Sin datos.</div>')
   +ngCaja('2 · Cuadrante frente al modelo 190 · '+y,tablaRes([['Concepto','l'],'Cuadrante + profesionales 111','Modelo 190','Dif.'],'<tr><td class="l">Percepciones</td><td>'+n(hay?bEsp:null)+'</td><td>'+n(b190)+'</td>'+dd(hay?bEsp:null,b190)+'</tr><tr><td class="l">Retenciones</td><td>'+n(hay?rEsp:null)+'</td><td>'+n(r190)+'</td>'+dd(hay?rEsp:null,r190)+'</tr>'))
   +ngCaja('3 · Ratios del cuadrante',f4?tablaRes([['Mes','l'],'Tipo medio IRPF','SS empresa / salario','SS trabajador / salario','Coste de personal'],f4):'<div class="mut">Sin datos.</div>')

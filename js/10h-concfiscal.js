@@ -1,7 +1,7 @@
 /* ===== Conciliaciones fiscales (copiadas de ContaGestión): 111, 115, 123, 303 y SII frente a la contabilidad, y plazo de envío al SII ===== */
 const cfTol=d=>fuera(d);
 /* Conciliación 303 (SII frente a libro): lo que cuenta es la cuota; se da por buena con ±0,90 € (la base solo se muestra) */
-const CF303_TOL=0.9,cfTolQ=d=>d!=null&&Math.abs(d)>CF303_TOL+1e-9;
+const cfTolQ=d=>d!=null&&!cuadra(d,'c303');
 /* celda de diferencia: verde si cuadra, ámbar si el mes no cuadra pero el total del ejercicio sí (se compensa en otro mes), rojo si difiere */
 function cfDif(d,totalOk,neutra,tol){const ok=!(tol||cfTol)(d);return '<td class="'+(ok?'gn':neutra?'':totalOk?'':'rd')+'"'+(!ok&&totalOk&&!neutra?' style="font-weight:700;color:#8a5a00;background:#fff3cd" title="Se compensa con otro mes: el total del ejercicio cuadra"':' style="font-weight:700"')+'>'+(Math.abs(d)<.005?'0,00':fmt(d))+'</td>'}
 const cfEstado=(hay,ok)=>!hay?'':'<span class="bd '+(ok?'g':'r')+'" style="margin-left:auto">'+(ok?'Cuadra':'Difiere')+'</span>';

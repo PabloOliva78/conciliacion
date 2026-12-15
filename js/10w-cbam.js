@@ -217,7 +217,7 @@ function ttDeCG(j){const f=(j&&j.datos&&j.datos.filas)||(j&&j.filas)||(Array.isA
 function ttMezclarCG(L,N){const ks=new Set(L.filter(x=>x.t==='l').map(x=>x.k)),pc=new Set(L.filter(x=>x.t==='p').map(x=>x.cod)),ci=new Set(L.filter(x=>x.t==='c').map(x=>x.id));return L.concat(N.filter(x=>x.t==='l'?!ks.has(x.k):x.t==='p'?!pc.has(x.cod):!ci.has(x.id)))}
 function ttCsv(e){const L=e.tprov||[],pn=new Map(L.filter(x=>x.t==='p').map(p=>[p.cod,p.nombre||'']));
  return [['Proveedor','Nombre','Fecha','Asiento','Factura','Descripción','Vencimiento','Débito','Crédito','Estado','Nota','Detectada','Subsanada']].concat(L.filter(x=>x.t==='l').map(x=>[x.cod,pn.get(x.cod),ttFd(x.f),x.asiento,x.factura,x.desc,ttFd(x.vto),x.deb,x.cre,x.desap&&x.estado!=='sub'?'Por confirmar como saldada':ttNEst(x.estado),x.nota||'',ttFd(x.pri),ttFd(x.fres)])).map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(';')).join('\r\n')}
-{const nf=NUEVOS['Proveedores'],v0=nf.v;nf.t.push('Transacciones');nf.v=(e,t)=>nf.t[t]==='Transacciones'?vTrans(e):v0(e,t)}
+anadirTab('Proveedores','Transacciones',e=>vTrans(e));
 Acc.on('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-tt]');if(!t||/^(INPUT|SELECT)$/.test(t.tagName))return;const e=E();if(!e)return;const p=t.dataset.tt.split('|'),a=p[0],k=p.slice(1).join('|'),d=ttHoy();
  if(a==='abre'){const s=ui.ttAbre||(ui.ttAbre=new Set());s.has(k)?s.delete(k):s.add(k);render()}
  else if(a==='conf')ttCambiar(e,k,x=>ttPoner(x,'sub',d,'Confirmada como saldada en el ERP (ya no salía en el listado)'));

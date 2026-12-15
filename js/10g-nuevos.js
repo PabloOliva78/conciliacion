@@ -3,7 +3,13 @@
 const NUEVOS={};
 const INFO_V={};
 function nuevoMod(nombre,tabs,fn){NUEVOS[nombre]={t:tabs,v:fn};const aj=MODS.Ajustes;delete MODS.Ajustes;MODS[nombre]={t:tabs};if(aj)MODS.Ajustes=aj}
-const ngR=x=>Math.round((+x||0)*100)/100+0;
+/* Pieza PANTALLAS: añadir una pestaña a un módulo que ya existe, en un solo sitio (antes, siete envoltorios copiados en seis ficheros).
+   anadirTab(módulo, nombre, vista, despuesDe?) · vista(e) dibuja la pestaña · va detrás de «despuesDe» o, si no se dice, al final.
+   Las pestañas de antes conservan su vista y se localizan por su nombre, no por su posición. */
+function anadirTab(modulo,nombre,vista,despuesDe){const nf=NUEVOS[modulo];if(!nf)throw new Error('Módulo sin registrar: '+modulo);
+ if(!nf.mias){nf.mias={};const v0=nf.v,orig=nf.t.slice();nf.v=(e,t)=>{const n=nf.t[t];return nf.mias[n]?nf.mias[n](e):v0(e,orig.indexOf(n))}}
+ nf.mias[nombre]=vista;const i=despuesDe?nf.t.indexOf(despuesDe):-1;if(i>=0)nf.t.splice(i+1,0,nombre);else nf.t.push(nombre)}
+/* ngR ahora vive en 03-utiles.js */
 const ngN=v=>v==null?'—':fmt(v);
 const ngTop=(e,tit,desc)=>'<div class="mar"><div class="mtop"><b>'+esc(tit)+'</b><span>'+esc(desc)+' · '+esc(e.nombre)+'</span><span class="mtag">Ejercicio '+presYear(e)+'</span></div>';
 const ngNota=t=>'<div class="mut" style="margin:0 18px 10px">'+t+'</div>';

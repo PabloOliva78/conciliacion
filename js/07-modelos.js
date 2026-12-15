@@ -47,13 +47,15 @@ function modelAmount(e,k,p){
  return{presentado:pres,libro:lib,oficial:pres??lib}}
 // Resultado del 303 para «a compensar» / «a pagar»: casilla 46 + casilla 77 (regla del usuario, 14/12/2026). Negativo = a compensar, positivo = a pagar. null si no hay datos del periodo.
 function m303Neto(e,p){const pr=presV(e,'303',p,'res');if(pr!=null)return Math.round((num(pr)+num(presV(e,'303',p,'adu')))*100)/100; // si el 303 está presentado: sus casillas 46 + 77
- const L=libroPer(e,p),cc=e.cas&&e.cas.m303&&e.cas.m303[p];if(!L.length&&!(cc&&Object.keys(cc).length))return null;const c={...deLibros(e,'m303',p),...(cc||{})};return Math.round((cas303(c)['46']+num(c.c77))*100)/100}
+ const L=libroPer(e,p),cc=e.cas&&e.cas.m303&&e.cas.m303[p];if(!L.length&&!(cc&&Object.keys(cc).length))return null;const c=Cifras.casillas(e,'m303',p);return Math.round((cas303(c)['46']+num(c.c77))*100)/100}
 // Las líneas del mayor de cada cuenta se calculan una vez por cambio de datos (save() sube VER_DATOS): con ~100.000 líneas del mayor y 20 cuentas, repetirlo en cada pantalla tardaba segundos.
 const CTA_L=new WeakMap();
 function ctaLineas(e,n){const sig=VER_DATOS+'|'+(e.mayor||[]).length;let c=CTA_L.get(e);if(!c||c.sig!==sig){c={sig,m:new Map()};CTA_L.set(e,c)}let v=c.m.get(n);if(!v){v=(e.mayor||[]).filter(r=>acctMatch(r.cuenta,n));c.m.set(n,v)}return v}
 function cuenta(e,a){const ac=a.nat==='A'||a.nat==='I'?true:a.nat==='D'||a.nat==='G'?false:natAcre(a.n),net=r=>ac?r.haber-r.debe:r.debe-r.haber,all=ctaLineas(e,a.n);return{ac,net,all,delPeriodo:p=>all.filter(r=>enPeriodo(r,p)),saldo:rows=>sum(rows,net)}}
 // Casillas de un modelo en un periodo: lo escrito a mano (c0), lo que sale de los libros (cl) y lo que se muestra (c = libros, con lo manual encima).
 // fl(campo) marca la celda cuyo valor viene de los libros y no se ha tecleado.
+/* Pieza CIFRAS: las casillas de un modelo en un periodo = lo que sale de los libros con lo escrito a mano encima. Antes esta mezcla estaba escrita a mano en cuatro sitios (m303Neto, el 303, el 390 y ctxCas). */
+const Cifras={casillas:(e,k,pk,prof=0)=>({...deLibros(e,k,pk,prof),...(e.cas?.[k]?.[pk]||{})})};
 function ctxCas(e,k,pk){const c0=e.cas?.[k]?.[pk]||{},cl=deLibros(e,k,pk);return{c0,cl,c:{...cl,...c0},fl:f=>c0[f]==null&&cl[f]!=null?' data-fl="1" title="Sale de los libros de IVA; escribe encima para fijar otro importe"':''}}
 const tdCas=(k,pk,f,v,fl,esNum)=>`<td contenteditable="true" spellcheck="false"${fl||''} data-cas="${k}|${pk}|${f}">${v==null?'—':(esNum?String(v):fmt(v))}</td>`;
 function vCas(e,k){
@@ -107,7 +109,7 @@ const S303=[
  {x:'Resultado de la autoliquidación (66 + 77 − 78 + 68 + 108)',q:'69',k:'69'},{x:'Resultado a ingresar de la anterior autoliquidación (rectificativa)',q:'70'},
  {x:'Devoluciones acordadas por la Agencia Tributaria',q:'109'},{x:'Pago a cuenta de entregas de gasolinas, gasóleos y biocarburantes',q:'112'},
  {x:'Resultado (69 − 70 + 109 − 112)',q:'71',k:'71'}];
-function cas303(c){const v=n=>(c&&c['c'+n])||0,r2=x=>Math.round(x*100)/100,o={};
+function cas303(c){const v=n=>(c&&c['c'+n])||0,r2=ngR,o={};
  const dev=['152','167','03','155','06','09','11','13','15','158','170','18','21','24','26'],ded=['29','31','33','35','37','39','41','42','43','44'];
  o['27']=r2(sum(dev,n=>v(n)));o['45']=r2(sum(ded,n=>v(n)));o['46']=r2(o['27']-o['45']);o['64']=r2(o['46']+v('58')+v('76'));
  o['66']=r2(o['64']*((c&&c.c65!=null)?c.c65:100)/100);o['87']=r2(v('110')-v('78'));o['69']=r2(o['66']+v('77')-v('78')+v('68')+v('108'));o['71']=r2(o['69']-v('70')+v('109')-v('112'));return o}
@@ -120,7 +122,7 @@ const perPrev=p=>{let m=/^(\d{4})-(\d{2})$/.exec(p);if(m)return+m[2]>1?m[1]+'-'+
 // Si no hay periodo anterior con datos, se usa la 110 de Presentados del propio periodo.
 function comp110(e,pk,prof){const pv=perPrev(pk),pres=e.pres?.['303']||{};
  if(pv&&prof<36&&(meses(e).includes(pv)||e.cas?.m303?.[pv]||pres[pv])){
-  const c={...deLibros(e,'m303',pv,prof+1),...(e.cas?.m303?.[pv]||{})},O=cas303(c);
+  const c=Cifras.casillas(e,'m303',pv,prof+1),O=cas303(c);
   const v87=presV(e,'303',pv,'c87')??O['87'],v71=presV(e,'303',pv,'liq')??O['71'];
   return v87+(v71<0?-v71:0)}
  return presV(e,'303',pk,'comp')}
@@ -137,7 +139,7 @@ const MOTOR_LIBROS={
  retenciones:(k,L,add,o)=>{const nifs={};
   for(const r of L){if(CODES[r.codigo]?.g!==GRUPO_RET[k])continue;const f=CAMPO_RET[k](r);add(f+'_i',num(r.base));add(f+'_r',-num(r.cuota));(nifs[f]??=new Set()).add(String(r.nif||r.tercero||r.asiento))}
   for(const f in nifs)o[f+'_n']=nifs[f].size}};
-const r2=x=>Math.round(x*100)/100;
+const r2=ngR;
 function deLibros(e,k,pk,prof=0){const L=libroPer(e,pk),o={},add=(f,x)=>{o[f]=r2((o[f]||0)+x)};
  if(k==='m303')MOTOR_LIBROS.m303(e,L,pk,prof,add,o);else if(GRUPO_RET[k])MOTOR_LIBROS.retenciones(k,L,add,o);
  return o}

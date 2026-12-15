@@ -40,9 +40,9 @@ const TIPO_R={0.21:['07','09'],0.1:['04','06'],0.04:['01','03'],0.05:['150','152
 const REG303={
  // IVA devengado (libro repercutido)
  devengado:[
-  [x=>x.G==='Régimen general'&&TIPO_R[x.g.t],x=>[TIPO_R[x.g.t],x.g.t===0.05?'151':x.g.t===0.02?'154':null]],
-  [x=>x.G==='Recargo de equivalencia'&&TIPO_RC[x.g.t],x=>[TIPO_RC[x.g.t]]],
-  [x=>x.G==='Autorrepercutido'||(x.G==='Servicios intracomunitarios'&&x.g.t),x=>[x.ue?['10','11']:['12','13']]]],
+  [x=>x.G===GR.rg&&TIPO_R[x.g.t],x=>[TIPO_R[x.g.t],x.g.t===0.05?'151':x.g.t===0.02?'154':null]],
+  [x=>x.G===GR.re&&TIPO_RC[x.g.t],x=>[TIPO_RC[x.g.t]]],
+  [x=>x.G===GR.auto||(x.G===GR.sic&&x.g.t),x=>[x.ue?['10','11']:['12','13']]]],
  // Información adicional del libro repercutido (solo base)
  informacion:[
   [x=>x.c==='R.UE'||x.c==='R.UE.S','c59'],
@@ -51,16 +51,16 @@ const REG303={
   [x=>x.c==='R.ISP','c122']],
  // IVA deducible (libro soportado)
  deducible:[
-  [x=>x.G==='Régimen general'||x.G==='Inversión sujeto pasivo'||(x.G==='Autorrepercutido'&&!x.ue)||(x.G==='Servicios intracomunitarios'&&!x.ue&&x.g.t),['28','29']],
-  [x=>x.G==='Bienes de inversión',['30','31']],
-  [x=>x.G==='IVA diferido (DUA)',['32','33']],
-  [x=>x.G==='Adquisiciones intracomunitarias'||x.G==='Autorrepercutido'||(x.G==='Servicios intracomunitarios'&&x.g.t),['36','37']]]};
+  [x=>x.G===GR.rg||x.G===GR.isp||(x.G===GR.auto&&!x.ue)||(x.G===GR.sic&&!x.ue&&x.g.t),['28','29']],
+  [x=>x.G===GR.bi,['30','31']],
+  [x=>x.G===GR.dua,['32','33']],
+  [x=>x.G===GR.intra||x.G===GR.auto||(x.G===GR.sic&&x.g.t),['36','37']]]};
 const primera=(T,x)=>T.find(([si])=>si(x));
 // Casillas del modelo 303 a las que aporta una línea. Devuelve [[campo,'b'|'q'|'t',valorFijo?]]: 'b' suma la base, 'q' suma la cuota, 't' fija un tipo %.
 function casillas303(r,L){
- const c=r.codigo,g=CODES[c],o=[];if(!g||isRet(c))return o;const G=g.g,ps=paisC(r,L),x={r,c,g,G,ue:/^[RS]\.UE/.test(c)||G==='Adquisiciones intracomunitarias',fuera:!!ps&&!UE.has(ps)&&ps!=='ES'};
+ const c=r.codigo,g=CODES[c],o=[];if(!g||isRet(c))return o;const G=g.g,ps=paisC(r,L),x={r,c,g,G,ue:/^[RS]\.UE/.test(c)||G===GR.intra,fuera:!!ps&&!UE.has(ps)&&ps!=='ES'};
  const put=(p,y)=>{o.push(['c'+p[0],'b']);o.push(['c'+p[1],'q']);if(y)o.push(['c'+y,'t',g.t*100])};
- if(G==='IVA diferido (DUA)')o.push(['c77','q']); // casilla 77: IVA a la importación liquidado por la Aduana (DUA, DUARED, DUALCNR, DUALCRED)
+ if(G===GR.dua)o.push(['c77','q']); // casilla 77: IVA a la importación liquidado por la Aduana (DUA, DUARED, DUALCNR, DUALCRED)
  if(r.libro==='R'){
   const d=primera(REG303.devengado,x);if(d)put(...d[1](x));
   const i=primera(REG303.informacion,x);if(i)o.push([i[1],'b']);

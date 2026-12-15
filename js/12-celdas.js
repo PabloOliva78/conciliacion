@@ -29,7 +29,7 @@ function editarSii(t,e){
 function editarLibro(t,e){
  const[i,k]=t.dataset.lb.split('|'),r=e.libro[+i];if(!r)return;
  if(t.dataset.esc){delete t.dataset.esc;return render()}
- const v=t.textContent.replace(/\s+/g,' ').trim(),r2=x=>Math.round(x*100)/100;
+ const v=t.textContent.replace(/\s+/g,' ').trim(),r2=ngR;
  if(k==='fecha'||k==='ffac'){if(v===''&&k==='ffac')r.ffac='';else{if(!/^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}$/.test(v))return render();const[d,mo,y]=v.split(/[\/\-.]/);r[k]=d.padStart(2,'0')+'/'+mo.padStart(2,'0')+'/'+y}}
  else if(k==='base'||k==='cuota'){r[k]=r2(num(v))}
  else if(k==='pct'){r.cuota=r2(num(r.base)*num(v)/100)}

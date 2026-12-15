@@ -47,4 +47,4 @@ function vDescuadreSii(e){
    :ngCaja('Sin datos','<div class="mut">Falta cargar el libro de IVA y/o el CSV del SII ('+(em?'emitidas':'recibidas')+') de '+y+'.</div>'))+'</div>'}
 Acc.on('change',ev=>{const t=ev.target;if(t&&t.id==='dsT'){ui.dsT=t.value;ui.dsCod=null;render()}});
 Acc.on('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-dscod]');if(!t)return;ev.preventDefault();ui.dsCod=t.dataset.dscod;render()});
-{const nf=NUEVOS['Conciliaciones fiscales'],v0=nf.v,ORIG=nf.t.slice();nf.t.splice(nf.t.indexOf('SII recibidas')+1,0,'Descuadre SII');nf.v=(e,t)=>nf.t[t]==='Descuadre SII'?vDescuadreSii(e):v0(e,ORIG.indexOf(nf.t[t]))}
+anadirTab('Conciliaciones fiscales','Descuadre SII',e=>vDescuadreSii(e),'SII recibidas');

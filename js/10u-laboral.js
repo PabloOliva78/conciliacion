@@ -3,7 +3,7 @@
    menos IT (asientos IT de la cuenta del mes), menos Bonificaciones (contratos + cursos FUNDAE) y menos Exonerados mayores de 65 (art. 152 LGSS: base CC − base MEI del RLC × tipo empresa que aplica la nómina) = Dif. mes Seguridad Social. Cuadra si está dentro de ±0,90 €.
    Asientos: 476 a 572 por el pago; 476 a 740.1 (solo cursos FUNDAE), a 642.1 (bonificaciones de contratos y exonerados) y a 640.1 (IT y ajuste residual) por la regularización para dejar la 476 a cero.
    Se guarda a mano en e.ssConc: { cta, 'AAAA': { 'MM': { pagos, it, bonif } } }. Sin mayor cargado se pueden escribir los pagos y las IT. Las bonificaciones se escriben siempre. */
-const LAB_TOL=0.9,LAB_MM=['01','02','03','04','05','06','07','08','09','10','11','12'],LAB_MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const LAB_TOL=MARGEN.laboral,LAB_MM=['01','02','03','04','05','06','07','08','09','10','11','12'],LAB_MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const labR=x=>Math.round((+x||0)*100)/100;
 const labSig=ym=>{const y=+ym.slice(0,4),m=+ym.slice(5);return m===12?(y+1)+'-01':y+'-'+String(m+1).padStart(2,'0')};
 const labCta=e=>(e.ssConc&&e.ssConc.cta)||(((e.cfg||{}).ctas||[]).find(a=>/^4760/.test(String(a.n||'')))||{}).n||'4760.01';

@@ -18,8 +18,8 @@ function parseSII(text,tipo){
   return{fac:g(cFac),per:g(cEj)+'-'+g(cPe).padStart(2,'0'),fecha:g(cF),clave:g(cCl),cuadre:g(cEs),bk}});
 }
 function libroKey(code,tipo){const c=CODES[code];if(!c)return'X:'+code;
- if(tipo==='E'){if(code==='R.NC.EX')return'E:E1';if(code==='R.EX')return'E:E2';if(code==='R.UE')return'E:E5';if(code==='R.ISP')return'S2';if(code==='R.NAC.NS'||code==='R.UE.S')return'N';if(c.g==='Recargo de equivalencia')return'RC';if(c.g==='Régimen general')return'T:'+pct(c.t);return'X:'+code}
- if(c.g==='Régimen general'||c.g==='IVA diferido (DUA)')return'T:'+pct(c.t);if(c.g==='Bienes de inversión')return'BI:'+pct(c.t);if(c.g==='Inversión sujeto pasivo'||c.g==='Adquisiciones intracomunitarias')return'ISP:'+pct(c.t);if(c.g==='Exento e importaciones'||c.g==='No sujeto')return'Z';return'X:'+code}
+ if(tipo==='E'){if(code==='R.NC.EX')return'E:E1';if(code==='R.EX')return'E:E2';if(code==='R.UE')return'E:E5';if(code==='R.ISP')return'S2';if(code==='R.NAC.NS'||code==='R.UE.S')return'N';if(c.g===GR.re)return'RC';if(c.g===GR.rg)return'T:'+pct(c.t);return'X:'+code}
+ if(c.g===GR.rg||Fam.dua(c.g))return'T:'+pct(c.t);if(c.g===GR.bi)return'BI:'+pct(c.t);if(c.g===GR.isp||Fam.intra(c.g))return'ISP:'+pct(c.t);if(c.g===GR.exe||c.g===GR.nsuj)return'Z';return'X:'+code}
 function libroInv(e,tipo){const M={};
  e.libro.filter(inP).forEach(r=>{const c=CODES[r.codigo];
   if(tipo==='E'){if(r.libro!=='R'||SIGNO_R.has(r.codigo)||isRet(r.codigo)||(c&&c.t<0))return}

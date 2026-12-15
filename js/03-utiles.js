@@ -9,6 +9,16 @@ const mes=f0=>{if(typeof f0==='string'){const c=MES_C.get(f0);if(c!==undefined)r
 /* Estado de conciliación: UN solo juez para toda la app (tolerancia db.aj.tol) */
 const MARGEN_CUADRE=1; /* una cuenta, un libro o un modelo se dan por cuadrados con ±1 € de diferencia (o la tolerancia de Ajustes si es mayor) */
 const fuera=d=>d!=null&&Math.abs(d)>Math.max(db.aj.tol,MARGEN_CUADRE)+1e-9;
+/* Márgenes de «cuadra» por tipo de comparación: todos aquí (antes el 0,9 estaba escrito a mano en 4 ficheros). cuadra(dif,tipo) es el único juez; sin tipo vale el margen general. */
+const MARGEN={c303:.9,sociedades:.9,laboral:.9,nominas:.9};
+const cuadra=(d,t)=>Math.abs(+d||0)<=(MARGEN[t]??MARGEN_CUADRE)+1e-9;
+const margenTxt=t=>'±'+fmt(MARGEN[t]??MARGEN_CUADRE)+' €';
+const ngR=x=>Math.round((+x||0)*100)/100+0; /* redondeo a céntimos común (el -0 pasa a 0) */
+/* Pieza ASIENTO: lo que se sabe de un número de asiento, en un solo sitio.
+   · clave: el número sin el HER- delante, para comparar un asiento del libro con el del mayor
+   · esLiquidacion: HER- y exactamente cuatro cifras (la liquidación mensual del ERP)
+   · delDebe: nuevo número de un asiento con importe en el debe (4720.0): liquidación -> OD-dddd, 02… -> HER-02…, 01… -> OD-01…; null si no cambia */
+const Asiento={txt:a=>String(a==null?'':a).trim(),clave:a=>Asiento.txt(a).replace(/^HER-/i,''),esLiquidacion:a=>/^HER-\d{4}$/i.test(Asiento.txt(a)),delDebe:a=>{a=Asiento.txt(a);return Asiento.esLiquidacion(a)?'OD-'+a.slice(4):/^02/.test(a)?'HER-'+a:/^01/.test(a)?'OD-'+a:null}};
 const estadoConc=(dif,noConcilia)=>noConcilia?['no','No concilia','']:dif==null?['pend','Pendiente','y']:fuera(dif)?['dif','Diferencia','r']:['ok','Cuadra','g'];
 const badgeConc=(dif,noConcilia)=>{const[,t,c]=estadoConc(dif,noConcilia);return`<span class="bd${c?' '+c:''}">${t}</span>`};
 const cls=d=>fuera(d)?'rd':'gn';

@@ -30,4 +30,7 @@ const CLASES_COD={
 const CodigoImp={ficha:c=>CODES[c]||null,existe:c=>!!CODES[c],lista:k=>(CLASES_COD[k]||[]).slice(),es:(k,c)=>(CLASES_COD[k]||[]).indexOf(c)>=0,
  clases:c=>Object.keys(CLASES_COD).filter(k=>CLASES_COD[k].indexOf(c)>=0)};
 const isRet=k=>CODES[k]&&CODES[k].g.startsWith('Retenciones');
+/* Pieza FAMILIA DE CÓDIGO: los nombres de grupo de CODES se escriben una sola vez aquí (antes, en ~15 sitios de 8 ficheros) y Fam responde a las preguntas que se repetían. */
+const GR={rg:'Régimen general',dua:'IVA diferido (DUA)',bi:'Bienes de inversión',isp:'Inversión sujeto pasivo',intra:'Adquisiciones intracomunitarias',auto:'Autorrepercutido',sic:'Servicios intracomunitarios',re:'Recargo de equivalencia',exe:'Exento e importaciones',nsuj:'No sujeto'};
+const Fam={dua:g=>g===GR.dua,intra:g=>g===GR.intra,ret:g=>/^Retenciones/.test(g||'')};
 const RETG=['Retenciones modelo 111','Retenciones modelo 115','Retenciones modelo 123','Retenciones modelo 200'];

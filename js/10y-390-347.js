@@ -50,7 +50,7 @@ function calc390(e,y){const ps=perList(e,y),out={ps,n:[],m:[],avisos:[],otros:{r
    if(COD390.has(k)){const o=K[k]||(K[k]={base:0,cuota:0,n:0});o.base=ngR(o.base+b);o.cuota=ngR(o.cuota+q);o.n++}
    else{const o=O[side];o.base=ngR(o.base+b);o.cuota=ngR(o.cuota+q);o.n++;out.otros[side].add(k||'(sin código)')}}
   out.n.push(L.length);
-  let R=null;if(L.length){const c={...deLibros(e,'m303',p),...((e.cas&&e.cas.m303&&e.cas.m303[p])||{})},X=cas303(c),v=n=>num(c['c'+n]);R={c46:X['46'],c66:X['66'],c77:v('77'),c110:v('110'),c78:v('78'),c87:X['87'],c69:X['69']}}
+  let R=null;if(L.length){const c=Cifras.casillas(e,'m303',p),X=cas303(c),v=n=>num(c['c'+n]);R={c46:X['46'],c66:X['66'],c77:v('77'),c110:v('110'),c78:v('78'),c87:X['87'],c69:X['69']}}
   out.m.push({K,O,R})});
  ['rep','sop'].forEach(s=>{if(out.otros[s].size)out.avisos.push('Códigos del '+(s==='rep'?'repercutido':'soportado')+' fuera del catálogo, NO incluidos en el 390: '+[...out.otros[s]].join(', '))});
  const conD=out.n.filter(x=>x).length;if(conD<ps.length)out.avisos.push('Hay datos de '+conD+' de '+ps.length+(ps.length===4?' trimestres':' meses')+'. Carga el libro de IVA del resto.');

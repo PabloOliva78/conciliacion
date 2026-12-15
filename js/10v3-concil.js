@@ -64,7 +64,7 @@ function vIvaDif(e){const y=presYear(e),meses=[];for(let i=1;i<=12;i++)meses.pus
  const L=ctaLineas(e,'4750.10'),sinCuenta=!L.length&&!(e.cfg&&(e.cfg.ctas||[]).some(a=>a.n==='4750.10'));let abTot=0,cargo=0,sinNum=0,saldoFin=null;
  if(!sinCuenta){saldoFin=ngR(L.filter(l=>mes(l.fecha)<=ym).reduce((s,l)=>s+(+l.debe||0)-(+l.haber||0),0));
   L.filter(l=>mes(l.fecha)===ym).forEach(l=>{const d=+l.debe||0,h=+l.haber||0,n=numDe(l.concepto||l.descripcion);if(h>d){abTot=ngR(abTot+h-d);if(n)fila(n).abono=ngR(fila(n).abono+h-d);else sinNum=ngR(sinNum+h-d)}else cargo=ngR(cargo+d-h)})}
- let libTot=0,libSin=0;e.libro.filter(x=>(CODES[x.codigo]||{}).g==='IVA diferido (DUA)'&&mes(x.ffac||x.fecha)===ym).forEach(x=>{const n=numDe(x.factura)||numDe(x.concepto),v=+x.cuota||0;libTot=ngR(libTot+v);if(n)fila(n).libro=ngR(fila(n).libro+v);else libSin=ngR(libSin+v)});
+ let libTot=0,libSin=0;e.libro.filter(x=>Fam.dua((CODES[x.codigo]||{}).g)&&mes(x.ffac||x.fecha)===ym).forEach(x=>{const n=numDe(x.factura)||numDe(x.concepto),v=+x.cuota||0;libTot=ngR(libTot+v);if(n)fila(n).libro=ngR(fila(n).libro+v);else libSin=ngR(libSin+v)});
  let c77=null,p77=null;try{const pk=perK(ym);c77=ngR(cas303(ctxCas(e,'m303',pk).c)['77']||0);p77=presV(e,'303',pk,'adu')}catch(x){}
  const lista=Object.keys(filas).sort().map(k=>filas[k]),tCuota=ngR(lista.reduce((s,f)=>s+f.cuota,0)),porTotal=!sinCuenta&&abTot>1&&Math.abs(tCuota-abTot)<=1;
  const ok=(a,b)=>a==null||b==null?null:Math.abs(a-b)<=1,ap=lista.map(function(f){const a=[];
@@ -145,5 +145,5 @@ function vChkLib(e){const y=presYear(e),inc=c3Revisar(e,y),nL=e.libro.filter(l=>
   +(inc.length?ngCaja('Resumen por tipo',tablaRes([['Tipo de incidencia','l'],['Gravedad','l'],'Líneas'],res))+ngCaja('Detalle'+(lista.length>LIM?' · primeras '+LIM+' de '+lista.length:''),tablaRes([['Libro','l'],['Incidencia','l'],['Factura','l'],['Fecha','l'],['NIF','l'],['Tercero','l'],'Base','Cuota',['Detalle','l']],det)):'')+'</div>'}
 
 const C3_TABS=['Mod. 202 (calculado)','Mod. 583','Mod. 592','Mod. 232','IVA diferido (DUA)','Cuenta 631','Anticipos R.UE.VA','Errores en libros'],C3_FN=[vC202c,vC583c,vC592c,vC232c,vIvaDif,vC631,vVA,vChkLib];
-{const nf=NUEVOS['Conciliaciones fiscales'],v0=nf.v,ORIG=nf.t.slice();C3_TABS.forEach(n=>nf.t.push(n));nf.v=(e,t)=>{const n=nf.t[t],k=C3_TABS.indexOf(n);return k>=0?C3_FN[k](e):v0(e,ORIG.indexOf(n))}}
+C3_TABS.forEach((n,k)=>anadirTab('Conciliaciones fiscales',n,e=>C3_FN[k](e)));
 Acc.on('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.dataset.c3dm)return;ui.c3dm=t.value;render()});
