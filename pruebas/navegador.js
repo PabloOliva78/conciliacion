@@ -198,6 +198,8 @@ prueba('calendario fiscal: marcar presentado a mano',[n>0,await p.evaluate(()=>O
 await p.evaluate(()=>{ui.tab=6;render()});await p.fill('#oblForm [data-oblf="nombre"]','Modelo 303 IVA');await p.click('button[data-pl="oblguardar"]');await p.waitForTimeout(300);
 prueba('checking fiscal: añadir una obligación',await p.evaluate(()=>[db.emp[0].obl.length,db.emp[0].obl[0].area]),[1,'fiscal'])
 await p.evaluate(()=>{db.emp[0].libro=[{libro:'S',orig:'S',codigo:'S.NC.NR',fecha:'10/03/2026',base:100,cuota:30,factura:'F1',tercero:'A',asiento:'1',nif:'12345678A'}];ui.mod='Conciliaciones fiscales';ui.tab=NUEVOS['Conciliaciones fiscales'].t.indexOf('Errores en libros');render()});await p.waitForTimeout(300);
-prueba('errores en libros: se dibuja con la incidencia',await p.evaluate(()=>[document.body.innerText.includes('ERRORES EN LOS LIBROS DE IVA'),document.body.innerText.includes('Cuota ≠ base × tipo')]),[true,true])}
+prueba('errores en libros: se dibuja con la incidencia',await p.evaluate(()=>[document.body.innerText.includes('ERRORES EN LOS LIBROS DE IVA'),document.body.innerText.includes('Cuota ≠ base × tipo')]),[true,true])
+await p.evaluate(()=>{ui.mod='CBAM';ui.tab=0;render()});await p.waitForTimeout(300);await p.click('button[data-cbadd=\"imp\"]');await p.waitForTimeout(300);await p.fill('input[data-cb=\"imp|0|taric\"]','31021090');await p.fill('input[data-cb=\"imp|0|kg\"]','60000');await p.fill('input[data-cb=\"imp|0|fecha\"]','10/03/2026');await p.click('.mtop');await p.waitForTimeout(500);
+prueba('CBAM: añadir una partida y que salga en las importaciones',await p.evaluate(()=>[db.emp[0].cbam.imp.length,document.body.innerText.includes('60,000 t')]),[1,true])}
 await b.close();
 console.log(mal.length?'FALLAN '+mal.length+' prueba(s) de navegador:\n'+mal.join('\n'):'Todas las pruebas de navegador pasan ('+ok+').');process.exit(mal.length?1:0)})().catch(e=>{console.error('Error:',e.message);process.exit(2)});
