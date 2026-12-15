@@ -23,7 +23,7 @@ function libroKey(code,tipo){const c=CODES[code];if(!c)return'X:'+code;
 function libroInv(e,tipo){const M={};
  e.libro.filter(inP).forEach(r=>{const c=CODES[r.codigo];
   if(tipo==='E'){if(r.libro!=='R'||SIGNO_R.has(r.codigo)||isRet(r.codigo)||(c&&c.t<0))return}
-  else if(r.libro!=='S'||isRet(r.codigo)||(c&&c.t<0)||/^S\.EX\./.test(r.codigo))return;
+  else if(r.libro!=='S'||isRet(r.codigo)||(c&&c.t<0))return;
   const x=M[normF(r.factura)]??={fac:r.factura,fecha:r.fecha,cod:new Set(),bk:{}},k=libroKey(r.codigo,tipo),y=x.bk[k]??=[0,0];x.cod.add(r.codigo);y[0]+=k==='RC'?0:r.base;y[1]+=r.cuota});
  return M}
 function cruzar(e,tipo){
