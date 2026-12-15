@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-15)
 
 ## Corpus Check
-- 60 files · ~65,435 words
+- 60 files · ~65,541 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 928 nodes · 1700 edges · 52 communities (37 shown, 15 thin omitted)
+- 930 nodes · 1702 edges · 52 communities (37 shown, 15 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 67 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -88,7 +88,7 @@
 ## Communities (52 total, 15 thin omitted)
 
 ### Community 0 - "10w-cbam.js"
-Cohesion: 0.07
+Cohesion: 0.06
 Nodes (69): CB_ALTA, CB_BENCH, CB_CAMPOS, CB_CAT, CB_CTCOLS, CB_DCOLS, CB_EMCOLS, CB_FACTOR0 (+61 more)
 
 ### Community 1 - "10v2-plazos.js"
@@ -244,7 +244,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `inP()` connect `10-cuentas.js` to `07-modelos.js`, `05b-linea.js`, `11-pantalla.js`, `05-calculo.js`, `09-sii.js`?**
   _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **Should `10w-cbam.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06720321931589537 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06430745814307458 - nodes in this community are weakly interconnected._
 - **Why does `vModelos()` connect `07-modelos.js` to `10-cuentas.js`?**
   _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `10v2-plazos.js` be split into smaller, more focused modules?**
