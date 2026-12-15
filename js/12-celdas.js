@@ -1,5 +1,5 @@
 // Todas las celdas que se escriben a mano, y cómo localizar una de ellas tras repintar la pantalla
-const CELDAS_SEL='td[data-lb],td[data-cas],td[data-mod],td[data-prs],td[data-ed],td[data-sl]',selCelda=td=>{const at=['lb','cas','mod','prs','ed','sl'].find(a=>td.dataset[a]!==undefined);return'td[data-'+at+'="'+td.dataset[at]+'"]'};
+const CELDAS_SEL='td[data-lb],td[data-cas],td[data-mod],td[data-prs],td[data-ed],td[data-sl],td[data-nom]',selCelda=td=>{const at=['lb','cas','mod','prs','ed','sl','nom'].find(a=>td.dataset[a]!==undefined);return'td[data-'+at+'="'+td.dataset[at]+'"]'};
 const celdaDe=t=>t&&t.dataset?(t.dataset.lb!==undefined?'lb':t.dataset.sl!==undefined?'sl':Object.keys(CELDAS).find(k=>t.dataset[k]!==undefined)):undefined;
 const guardarCelda=(e,ruta,v)=>Celdas.guardar(e,ruta,v);
 /* Editar una celda del extracto: la celda se actualiza al instante y el repintado completo (que con muchos asientos tarda segundos) se aplaza hasta que dejas de escribir,
@@ -7,7 +7,7 @@ const guardarCelda=(e,ruta,v)=>Celdas.guardar(e,ruta,v);
 let tRend=null,rendPend=false;
 /* el repintado espera a que no estés escribiendo (celda con texto sin confirmar); si el cursor está en una celda sin tocar, repinta y le devuelve el cursor */
 document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.dataset&&t.isContentEditable)t.dataset.sucia='1'});
-const diferirRender=()=>{rendPend=true;clearTimeout(tRend);const f=()=>{const a=document.activeElement;if(a&&a.isContentEditable){if(a.dataset.sucia){tRend=setTimeout(f,500);return}const at=['lb','cas','mod','prs','ed','sl'].find(x=>a.dataset[x]!==undefined);if(at)ui.focoLb=selCelda(a)}tRend=null;rendPend=false;render()};tRend=setTimeout(f,350)};
+const diferirRender=()=>{rendPend=true;clearTimeout(tRend);const f=()=>{const a=document.activeElement;if(a&&a.isContentEditable){if(a.dataset.sucia){tRend=setTimeout(f,500);return}const at=['lb','cas','mod','prs','ed','sl','nom'].find(x=>a.dataset[x]!==undefined);if(at)ui.focoLb=selCelda(a)}tRend=null;rendPend=false;render()};tRend=setTimeout(f,350)};
 const txtMayor=(m,k)=>k==='fecha'?fes(m.fecha):k==='debe'||k==='haber'?fmt(m[k]):String(m[k]||'');
 function editarMayor(t,e){
  const[i,k]=t.dataset.ed.split('|'),m=e.mayor[+i];if(!m)return;
@@ -65,6 +65,7 @@ document.addEventListener('focusout',ev=>{const t=ev.target,k=celdaDe(t),e=k&&E(
  if(k==='ed')return editarMayor(t,e);
  if(k==='lb')return editarLibro(t,e);
  if(k==='sl')return editarSii(t,e);
+ if(k==='nom')return nomEditar(t,e);
  const a=t.dataset[k].split('|'),d=CELDAS[k],v=t.textContent.trim(),n=num(v);
  guardarCelda(e,d.ruta(a),v===''||v==='—'?null:d.ent&&d.ent(a)?Math.round(n):Math.round(n*100)/100);save();render()});
 document.addEventListener('change',ev=>{const s=ev.target;if(!s||!s.matches||!s.matches('select[data-exen]'))return;const e=E(),r=e&&e.libro&&e.libro[+s.dataset.exen];if(!r)return;

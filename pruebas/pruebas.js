@@ -230,6 +230,12 @@ prueba('RTIPOS incluye 202 a devolver y a pagar',RTIPOS.includes('Modelo 202 a d
  {const e={nom:{},cfg:{tipo:'gran',ctas:[]},mayor:[],libro:[{fecha:'01/03/2026',libro:'S',codigo:'S.NC.NR',base:10,cuota:2,asiento:'1',factura:'F',tercero:'T'}]};const g=Object.keys(CODES).find(c=>/^Retenciones/.test(CODES[c].g));if(g){e.libro.push({fecha:'01/03/2026',libro:'S',codigo:g,base:10,cuota:-5,asiento:'2',factura:'F',tercero:'T'})}prueba('4720.0: no crea lineas de retenciones',planISP(e,{n:'4720.0',contra:'ivaSN'}).falta.map(r=>r.asiento).join(','),'1');}
  {const uP=ui.per;ui.per='';try{const eC={libro:[{libro:'S',codigo:'S.NC.RD',base:100,cuota:10,factura:'000001/26',fecha:'22/01/2026'},{libro:'S',codigo:'S.NC.RD',base:50,cuota:5,factura:'000001/26',fecha:'31/01/2026'}],sii:{R:[{fac:'000001/26',per:'2026-01',clave:'01',cuadre:'Contrastada',bk:{'T:10':[100,10]}},{fac:'000001/26',per:'2026-01',clave:'01',cuadre:'Contrastada',bk:{'T:10':[50,5]}}]}};const Z=cruzar(eC,'R');
  prueba('cruce SII: dos facturas con el mismo número se suman en los dos lados',[Z.length,Z[0].est],[1,'Correcta'])}finally{ui.per=uP}}
+ {const eN={nom:{'2026-03':{td:1000,km:100,ind:0,dto:50,tss:300,liq:700,dev:900,ss:350,cen:[{nombre:'X',td:1000}]}}},ed=(p,k,tx)=>nomEditar({dataset:{nom:p+'|'+k},textContent:tx},eN);
+ ed('2026-05','dietas','1.234,56');prueba('nóminas a mano: mes nuevo con un importe',[eN.nom['2026-05'].dietas,!!eN.nom['2026-05'].man],[1234.56,true]);
+ ed('2026-05','tss','300');ed('2026-05','dto','50');prueba('nóminas a mano: SS empresa + trabajador se recalcula',eN.nom['2026-05'].ss,350);
+ ed('2026-05','dev','900');prueba('nóminas a mano: total devengado fija el T. devengado',[eN.nom['2026-05'].td,nomVal(eN.nom['2026-05'],'dev')],[2134.56,900]);
+ ed('2026-03','irpf','80');prueba('nóminas a mano: mes cargado del Excel también se edita',[eN.nom['2026-03'].irpf,!!eN.nom['2026-03'].cen],[80,true]);
+ ed('2026-05','dietas','—');ed('2026-05','tss','');ed('2026-05','dto','');ed('2026-05','dev','');prueba('nóminas a mano: vaciar todo quita el mes',Object.keys(eN.nom),['2026-03'])}
  prueba('390: .S y .SR suman en la misma fila',m&&[m.K['S.UE.NR.SR'].base,m.K['S.UE.NR.SR'].n,!!m.K['S.UE.NR.S']],[200,2,false]);}`);
 
 {const L=(txt,x,y)=>({t:txt,x,y,w:30,h:9}),pgs=(...f)=>[f.map(([a,b,c])=>L(a,b,c))];

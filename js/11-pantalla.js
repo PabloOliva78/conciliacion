@@ -2,7 +2,7 @@
 /* menú lateral por grupos de color: cada grupo lleva borde y relleno tenue de su color */
 const MENU_G=[['Datos','az',['Inicio','Empresas','Nóminas','Libros IVA','Libros agregados SII','Cuentas contables','Estados financieros']],['Impuestos','am',['Autoliquidaciones','Presentados','Informativas','Retenciones']],['Conciliaciones','ve',['Conciliaciones fiscales','Conciliaciones contables','Conciliación laboral','Análisis']],['Externos','ro',['Terceros']],['Acceso','az',['Usuarios']]];
 MODS.Usuarios={t:['Mi cuenta','Usuarios']}; // pantalla de usuarios y roles (00-seguridad.js)
-const APP_VERSION='2026.12.14-45';
+const APP_VERSION='2026.12.14-46';
 const AREAS=['Fiscal-Contable','Registro Mercantil'];
 function menuRM(){return '<div class="nvh nvh-az">Registro Mercantil</div><div class="nv nv-az '+(ui.mod==='Registro Mercantil'?'on':'')+'" data-m="Registro Mercantil">Inicio</div>'+(MODS.Usuarios?'<div class="nvh nvh-az">Acceso</div><div class="nv nv-az '+(ui.mod==='Usuarios'?'on':'')+'" data-m="Usuarios">Usuarios</div>':'')}
 function menuAgrupado(vis){const usados=new Set(MENU_G.flatMap(g=>g[2])),resto=vis.filter(k=>!usados.has(k));
@@ -140,7 +140,7 @@ function ejemplo(){
  loadRows('libro',parseCSV('fecha;libro;codigo;base;cuota;factura;tercero\n'+L.join('\n'),LCOLS));loadRows('mayor',parseCSV('fecha;cuenta;debe;haber;asiento;concepto\n'+M.join('\n'),MCOLS));render();
 }
 const CELDAS={
- ed:{},
+ ed:{},nom:{},
  cas:{ruta:a=>['cas',...a],ent:a=>a[2].endsWith('_n')},
  mod:{ruta:a=>['modImp',...a]},
  prs:{ruta:a=>['pres',...a]}};

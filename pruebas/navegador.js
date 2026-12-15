@@ -180,5 +180,9 @@ prueba('centros de coste: se puede quitar',await nC(),cc0);
   await q.click('#navVolver');await q.waitForTimeout(250);
  await q.close()}
 prueba('sin errores de JavaScript en la página',errores,[]);
+// Nóminas · Resumen anual: se teclea un importe a mano y queda guardado
+await p.evaluate(()=>{db.emp=[{id:'n',nombre:'Prueba',libro:[],mayor:[],cfg:{tipo:'gran',ctas:[]},nom:{'2026-02':{td:1000,km:0,ind:0,dto:50,tss:300,liq:700,dev:1000,ss:350}}}];db.sel='n';ui.mod='Nóminas';ui.tab=1;ui.nomAnio='2026';render()});
+{const sel='td[data-nom="2026-04|irpf"]';await p.click(sel);await p.keyboard.press('Control+A');await p.keyboard.type('1234,5');await p.keyboard.press('Tab');await p.waitForTimeout(400);
+prueba('nóminas · resumen anual: se escribe a mano en un mes sin nómina',await p.evaluate(()=>[db.emp[0].nom['2026-04']&&db.emp[0].nom['2026-04'].irpf,document.querySelector('td[data-nom="2026-04|irpf"]').textContent.trim()]),[1234.5,'1.234,50'])}
 await b.close();
 console.log(mal.length?'FALLAN '+mal.length+' prueba(s) de navegador:\n'+mal.join('\n'):'Todas las pruebas de navegador pasan ('+ok+').');process.exit(mal.length?1:0)})().catch(e=>{console.error('Error:',e.message);process.exit(2)});

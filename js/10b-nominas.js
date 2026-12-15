@@ -72,19 +72,33 @@ function vNominas(e){
  ${m.length?`${m.some(([,x])=>x.cen?.length)?'':`<div class="mc" style="margin:0 14px">${tablaNom(m)}</div>`}${nomDetalle(e)}`:'<div class="empty">Esta empresa no tiene nóminas cargadas.</div>'}</div>`}
 /* Resumen anual: todos los meses del ejercicio, como en ContaGestión. Total devengado = T. devengado − kilometraje − dietas − indemnizaciones; SS empresa + trabajador = TOTAL S.S. + DTO. S.S. */
 const NOM_ANUAL=[['dev','Total devengado (T. devengado − kilometraje − dietas − indemnizaciones)'],['km','Kilometraje exento'],['dietas','Dietas y manutención'],['ind','Indemnizaciones'],['tss','SS empresa'],['dto','SS trabajador'],['ss','SS empresa + trabajador'],['irpf','Retenciones'],['ant','Anticipos'],['emb','Embargos'],['seg','Seguro'],['liq','Líquido'],['dif','Diferencias']];
+const nomNum=(x,k)=>Number(x[k])||0;
+function nomVal(x,k){if(!x)return null;const n=nomNum;if(k==='dif')return x.cen?.length||x.man?r2n(nomVal(x,'dev')+n(x,'km')+n(x,'dietas')+n(x,'ind')+n(x,'tss')-n(x,'ss')-n(x,'irpf')-n(x,'ant')-n(x,'emb')-n(x,'seg')-n(x,'liq')):null;if(k==='dev'&&x.td!=null)return r2n(n(x,'td')-n(x,'km')-n(x,'dietas')-n(x,'ind'));return x[k]==null?null:Number(x[k])}
+/* Resumen anual escrito a mano: cada importe de cada mes se puede teclear (también en meses sin nómina cargada). Vacío o «—» lo borra. */
+function nomEditar(t,e){
+ const[p,k]=t.dataset.nom.split('|');delete t.dataset.sucia;
+ const txt=t.textContent.replace(/\s+/g,' ').trim(),vac=txt===''||txt==='—'||txt==='-',nom=e.nom??={},x=nom[p],act=x?nomVal(x,k):null;
+ if(vac&&act==null)return render();
+ const v=vac?null:Celdas.importe(txt);if(!vac&&act!=null&&Math.abs(act-v)<.005)return render();
+ const y=x||(nom[p]={man:1,dev:0,ss:0}),n=nomNum;
+ if(k==='dev'){if(vac){delete y.td;delete y.dev}else y.td=r2n(v+n(y,'km')+n(y,'dietas')+n(y,'ind'))}
+ else if(vac)delete y[k];else y[k]=v;
+ if(y.td!=null)y.dev=r2n(n(y,'td')-n(y,'km')-n(y,'dietas')-n(y,'ind'));
+ if(k==='tss'||k==='dto')y.ss=r2n(n(y,'tss')+n(y,'dto'));
+ if(!y.cen?.length&&!Object.keys(y).some(q=>!['man','dev','ss'].includes(q)&&y[q]!=null)&&!(y.ss||y.dev))delete nom[p];
+ save();render()}
 function vNomAnual(e){
- const anios=[...new Set(Object.keys(e.nom||{}).map(p=>p.slice(0,4)))].sort();
- if(!anios.length)return'<div class="mar"><div class="empty">Esta empresa no tiene nóminas cargadas.</div></div>';
+ const anios=[...new Set(Object.keys(e.nom||{}).map(p=>p.slice(0,4)).concat(String(new Date().getFullYear())))].sort();
  const y=anios.includes(ui.nomAnio)?ui.nomAnio:anios[anios.length-1],MM=Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0')),D=MM.map(p=>(e.nom||{})[p]||null);
- const n=(x,k)=>Number(x[k])||0;
- const val=(x,k)=>{if(!x)return null;if(k==='dif')return x.cen?.length?r2n(val(x,'dev')+n(x,'km')+n(x,'dietas')+n(x,'ind')+n(x,'tss')-n(x,'ss')-n(x,'irpf')-n(x,'ant')-n(x,'emb')-n(x,'seg')-n(x,'liq')):null;if(k==='dev'&&x.td!=null)return r2n(n(x,'td')-n(x,'km')-n(x,'dietas')-n(x,'ind'));return x[k]==null?null:Number(x[k])};
+ const val=nomVal;
+
  const rojo=(k,v)=>k==='dif'&&v!=null&&Math.abs(v)>.01?' style="color:#b42318;font-weight:600"':'';
  const filas=NOM_ANUAL.map(([k,t])=>{const V=D.map(x=>val(x,k)),tot=V.some(v=>v!=null)?r2n(V.reduce((a,v)=>a+(v||0),0)):null;
-  return`<tr class="${k==='dif'?'nrt vd':''}"><td class="l">${t}</td>${V.map(v=>`<td${rojo(k,v)}>${v==null?'—':fmt(v)}</td>`).join('')}<td${rojo(k,tot)}><b>${tot==null?'—':fmt(tot)}</b></td></tr>`}).join('');
+  return`<tr class="${k==='dif'?'nrt vd':''}"><td class="l">${t}</td>${V.map((v,i)=>k==='dif'?`<td${rojo(k,v)}>${v==null?'—':fmt(v)}</td>`:`<td contenteditable="true" spellcheck="false" data-nom="${MM[i]}|${k}"${rojo(k,v)}>${v==null?'—':fmt(v)}</td>`).join('')}<td${rojo(k,tot)}><b>${tot==null?'—':fmt(tot)}</b></td></tr>`}).join('');
  const cab=MM.map((p,i)=>`<th>${MESES_ES[i].charAt(0).toUpperCase()+MESES_ES[i].slice(1,3)} ${y}</th>`).join('');
  return NOM_CSS+`<div class="mar"><div class="mtop"><b>RESUMEN ANUAL</b><span>${esc(e.nombre)}</span><span class="mtag">${D.filter(Boolean).length} de 12 meses con nóminas</span></div>
  <div style="margin:0 18px 10px">Ejercicio <select data-nomanio="1">${anios.map(a=>`<option ${a===y?'selected':''}>${a}</option>`).join('')}</select></div>
- <div class="mc" style="margin:0 14px 12px;overflow:auto"><table class="nomt"><tr class="nh az"><th class="l">Concepto</th>${cab}<th>EJERCICIO ${y}</th></tr>${filas}</table></div></div>`}
+ <div class="mc" style="margin:0 14px 12px;overflow:auto"><table class="nomt"><tr class="nh az"><th class="l">Concepto</th>${cab}<th>EJERCICIO ${y}</th></tr>${filas}</table></div><div class="mut" style="margin:0 18px 10px">Puedes escribir a mano cualquier importe de cualquier mes (también de meses sin nómina cargada); vacío o «—» lo borra. Lo escrito sustituye al importe del Excel en este resumen; el asiento del mes sigue usando el desglose por centros de coste.</div></div>`}
 /* arrastrar y soltar sobre la zona */
 document.addEventListener('dragover',ev=>{const z=ev.target.closest&&ev.target.closest('#nomDrop');if(z){ev.preventDefault();z.classList.add('over')}});
 document.addEventListener('dragleave',ev=>{const z=ev.target.closest&&ev.target.closest('#nomDrop');if(z)z.classList.remove('over')});
