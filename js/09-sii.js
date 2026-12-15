@@ -27,7 +27,7 @@ function libroInv(e,tipo){const M={};
   const x=M[normF(r.factura)]??={fac:r.factura,fecha:r.fecha,cod:new Set(),bk:{}},k=libroKey(r.codigo,tipo),y=x.bk[k]??=[0,0];x.cod.add(r.codigo);y[0]+=k==='RC'?0:r.base;y[1]+=r.cuota});
  return M}
 function cruzar(e,tipo){
- const L=libroInv(e,tipo),S={};(e.sii?.[tipo]||[]).filter(s=>!ui.per||perK(s.per)===ui.per).forEach(s=>S[normF(s.fac)]=s);
+ const L=libroInv(e,tipo),S={};(e.sii?.[tipo]||[]).filter(s=>!ui.per||perK(s.per)===ui.per).forEach(s=>{const k=normF(s.fac),p=S[k];if(!p){S[k]=s;return}const bk={};for(const o of[p.bk,s.bk])for(const[c,v]of Object.entries(o)){const y=bk[c]??=[0,0];y[0]+=v[0];y[1]+=v[1]}S[k]={...p,bk,cuadre:p.cuadre===s.cuadre?p.cuadre:'No contrastable'}}); /* misma factura declarada dos veces (p. ej. dos proveedores con el mismo nº): se suman, igual que en el libro */
  const tot=o=>[sum(Object.values(o),v=>v[0]),sum(Object.values(o),v=>v[1])];
  return[...new Set([...Object.keys(L),...Object.keys(S)])].map(k=>{const l=L[k],s=S[k];let est,why=[];
   if(l&&!s)est='Solo en libro';else if(!l&&s)est='Solo en SII';else{
