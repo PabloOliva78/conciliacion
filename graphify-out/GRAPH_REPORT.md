@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-15)
 
 ## Corpus Check
-- 54 files · ~57,348 words
+- 54 files · ~57,392 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 728 nodes · 1281 edges · 48 communities (34 shown, 14 thin omitted)
+- 729 nodes · 1282 edges · 48 communities (34 shown, 14 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 39 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -20,8 +20,8 @@
 - 10j-contables.js
 - 10u-laboral.js
 - 10t-inicio.js
-- 10c-tareas.js
 - 10h-concfiscal.js
+- 10c-tareas.js
 - 11-pantalla.js
 - 10f-pdfimportes.js
 - 10s-estados.js
@@ -124,13 +124,13 @@ Nodes (25): FU_FECHA(), FU_ISO(), fuCargar(), fuFilas(), fuLeer(), fuLeerPdf(), 
 Cohesion: 0.17
 Nodes (21): ini583Toca(), INI_IR, INI_OCULTAS, INI_Z, iniCalc(), iniCard(), iniFlag(), iniG() (+13 more)
 
-### Community 10 - "10c-tareas.js"
+### Community 10 - "10h-concfiscal.js"
+Cohesion: 0.21
+Nodes (20): cDiaR(), CF202_M, cf202Datos(), cf303(), cfDia(), cfDif(), cfEstado(), cfFecha() (+12 more)
+
+### Community 11 - "10c-tareas.js"
 Cohesion: 0.19
 Nodes (17): TZ_CARGA, TZ_INTRASTAT, TZ_URL, tzBin(), tzCargar(), tzCif(), tzDirecto(), tzIso() (+9 more)
-
-### Community 11 - "10h-concfiscal.js"
-Cohesion: 0.23
-Nodes (19): cDiaR(), CF202_M, cf202Datos(), cf303(), cfDia(), cfDif(), cfEstado(), cfFecha() (+11 more)
 
 ### Community 12 - "11-pantalla.js"
 Cohesion: 0.16
