@@ -84,13 +84,12 @@ Acc.on('change',async ev=>{const t=ev.target;if(!t||!t.dataset)return;const e=E(
  if(t.id==='rgPaisF'){ui.rgPais=t.value;render()}});
 
 /* ================= Información tributaria (lo que falta de ContaGestión) ================= */
-const INFO_TRIB=['Liquidaciones a presentar','Pagos domiciliados','Impuestos locales','DUA-H1','Otros documentos'];
-const INFO_TRIB_ID=['liq','venc','iloc','dua','otros'];
-nuevoMod('Información tributaria',INFO_TRIB,(e,t)=>vRgLista(e,INFO_TRIB_ID[t]));
+const INFO_TRIB=['Liquidaciones a presentar','Pagos domiciliados','Calendario fiscal','Avisos de vencimientos','Impuestos locales','DUA-H1','Checking fiscal','Alertas de umbrales','Otros documentos'];
+nuevoMod('Información tributaria',INFO_TRIB,(e,t)=>[e=>vRgLista(e,'liq'),e=>vRgLista(e,'venc'),vCalFiscal,vAvisos,e=>vRgLista(e,'iloc'),e=>vRgLista(e,'dua'),e=>vObl(e,['fiscal'],'CHECKING FISCAL','Obligaciones, plazos y límites'),vUmbrales,e=>vRgLista(e,'otros')][t](e));
 
 /* ================= Registro Mercantil: las pestañas de ContaGestión ================= */
-const RM_TABS=['Datos registrales','Titularidad real','Organigrama','Cuentas anuales','Escrituras','Actas','Socios','Libros'];
-nuevoMod('Registro Mercantil',RM_TABS,(e,t)=>[vRmDatos,e=>vRgLista(e,'trl'),e=>vRgLista(e,'acc'),e=>vRgDocs(e,'rmca'),e=>vRgLista(e,'rmesc'),e=>vRgDocs(e,'rmactas'),e=>vRgDocs(e,'rmsocios'),e=>vRgDocs(e,'rmlibros')][t](e));
+const RM_TABS=['Datos registrales','Titularidad real','Organigrama','Cuentas anuales','Escrituras','Actas','Socios','Libros','Plazos registrales'];
+nuevoMod('Registro Mercantil',RM_TABS,(e,t)=>[vRmDatos,e=>vRgLista(e,'trl'),e=>vRgLista(e,'acc'),e=>vRgDocs(e,'rmca'),e=>vRgLista(e,'rmesc'),e=>vRgDocs(e,'rmactas'),e=>vRgDocs(e,'rmsocios'),e=>vRgDocs(e,'rmlibros'),e=>vObl(e,['mercantil','contable'],'PLAZOS REGISTRALES','Libros y depósito de cuentas')][t](e));
 
 /* ================= Proveedores: clientes y proveedores con su país, sacados de los libros de IVA ================= */
 const RG_PAIS={ES:'España',PT:'Portugal',FR:'Francia',DE:'Alemania',IT:'Italia',NL:'Países Bajos',BE:'Bélgica',LU:'Luxemburgo',IE:'Irlanda',AT:'Austria',GR:'Grecia',FI:'Finlandia',SE:'Suecia',DK:'Dinamarca',PL:'Polonia',CZ:'Chequia',SK:'Eslovaquia',HU:'Hungría',RO:'Rumanía',BG:'Bulgaria',HR:'Croacia',SI:'Eslovenia',EE:'Estonia',LV:'Letonia',LT:'Lituania',MT:'Malta',CY:'Chipre',GB:'Reino Unido',XI:'Irlanda del Norte',CH:'Suiza',NO:'Noruega',US:'Estados Unidos',CA:'Canadá',MX:'México',BR:'Brasil',AR:'Argentina',CL:'Chile',CO:'Colombia',PE:'Perú',MA:'Marruecos',DZ:'Argelia',TN:'Túnez',EG:'Egipto',TR:'Turquía',CN:'China',HK:'Hong Kong',IN:'India',JP:'Japón',KR:'Corea del Sur',SA:'Arabia Saudí',AE:'Emiratos Árabes',IL:'Israel',RU:'Rusia',UA:'Ucrania',ZA:'Sudáfrica',AU:'Australia'};
@@ -111,7 +110,7 @@ function vTerceros(e,lado){const y=presYear(e),R=rgTerceros(e,lado),nom=lado==='
 nuevoMod('Proveedores',['Clientes','Proveedores'],(e,t)=>vTerceros(e,t===0?'R':'S'));
 
 /* ================= Seguridad Social: lo de Nóminas y Conciliación laboral + Control de nóminas ================= */
-const SS_TABS=['Nóminas','Resumen anual','Conciliación laboral','Control de nóminas'];
+const SS_TABS=['Nóminas','Resumen anual','Conciliación laboral','Control de nóminas','Obligaciones laborales'];
 function vCnom(e){const y=presYear(e),PL=perList(e,y),mm=i=>y+'-'+String(i+1).padStart(2,'0'),N=Array.from({length:12},(_,i)=>(e.nom||{})[mm(i)]||null),hay=N.some(Boolean);
  const g=(x,k)=>x?(nomVal(x,k)||0):0,base=x=>x?g(x,'dev')+g(x,'ind'):null,r=ngR;
  const n=v=>v==null||isNaN(v)?'—':fmt(r(v)),pc=v=>v==null||!isFinite(v)?'—':(v*100).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
@@ -134,4 +133,4 @@ function vCnom(e){const y=presYear(e),PL=perList(e,y),mm=i=>y+'-'+String(i+1).pa
   +ngCaja('2 · Cuadrante frente al modelo 190 · '+y,tablaRes([['Concepto','l'],'Cuadrante + profesionales 111','Modelo 190','Dif.'],'<tr><td class="l">Percepciones</td><td>'+n(hay?bEsp:null)+'</td><td>'+n(b190)+'</td>'+dd(hay?bEsp:null,b190)+'</tr><tr><td class="l">Retenciones</td><td>'+n(hay?rEsp:null)+'</td><td>'+n(r190)+'</td>'+dd(hay?rEsp:null,r190)+'</tr>'))
   +ngCaja('3 · Ratios del cuadrante',f4?tablaRes([['Mes','l'],'Tipo medio IRPF','SS empresa / salario','SS trabajador / salario','Coste de personal'],f4):'<div class="mut">Sin datos.</div>')
   +(al.length?ngCaja('Alertas','<ul style="margin:6px 18px">'+al.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>','border-color:#b07d00;background:#fff6cf'):'')+'</div>'}
-nuevoMod('Seguridad Social',SS_TABS,(e,t)=>[vNominas,vNomAnual,vConcLab,vCnom][t](e));
+nuevoMod('Seguridad Social',SS_TABS,(e,t)=>[vNominas,vNomAnual,vConcLab,vCnom,e=>vObl(e,['laboral'],'OBLIGACIONES LABORALES','RLC/RNT y nóminas')][t](e));

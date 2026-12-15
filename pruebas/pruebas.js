@@ -238,7 +238,7 @@ prueba('RTIPOS incluye 202 a devolver y a pagar',RTIPOS.includes('Modelo 202 a d
  ed('2026-05','dietas','—');ed('2026-05','tss','');ed('2026-05','dto','');ed('2026-05','dev','');prueba('nóminas a mano: vaciar todo quita el mes',Object.keys(eN.nom),['2026-03'])}
  prueba('conciliación 303: la cuota cuadra con ±0,90 €',[cfTolQ(0.02),cfTolQ(-0.9),cfTolQ(0.9),cfTolQ(0.91),cfTolQ(-1.5)],[false,false,false,true,true]);
  prueba('ContaGestión: país por NIF',[rgPaisNif('B12345678'),rgPaisNif('FR12345678901'),rgPaisNif('EL123456789'),rgPaisNif('')],['ES','FR','GR','']);
- prueba('ContaGestión: módulos nuevos con sus pestañas',[NUEVOS['Registro Mercantil'].t.length,NUEVOS['Seguridad Social'].t.length,NUEVOS['Proveedores'].t.length,NUEVOS['Información tributaria'].t.length],[8,4,2,5]);
+ prueba('ContaGestión: módulos nuevos con sus pestañas',[NUEVOS['Registro Mercantil'].t.length,NUEVOS['Seguridad Social'].t.length,NUEVOS['Proveedores'].t.length,NUEVOS['Información tributaria'].t.length],[9,5,2,9]);
  {const uE=ui.eje;ui.eje='2026';try{const eR={id:'e8',nombre:'Registros S.L.',cfg:{},libro:[],reg:[{id:'r1',tp:'liq',ej:2026,d:{modelo:'303',importe:10,estado:'Pendiente'}},{id:'r2',tp:'liq',ej:2025,d:{modelo:'111'}},{id:'r3',tp:'otros',ej:null,d:{nombre:'Escritura'}}]};
   db.emp.push(eR);prueba('registros a mano: solo el ejercicio, y los sin ejercicio siempre',[rgFilas('liq',eR).map(x=>x.r.id),rgFilas('otros',eR).map(x=>x.r.id)],[['r1'],['r3']]);
   prueba('registros a mano: la lista dibuja su formulario',[vRgLista(eR,'liq').includes('data-rg="guardar"'),vRgLista(eR,'liq').includes('Registros S.L.')],[true,true]);
@@ -250,6 +250,37 @@ prueba('RTIPOS incluye 202 a devolver y a pagar',RTIPOS.includes('Modelo 202 a d
   const h=vCnom(eN);prueba('control de nóminas: cuadra con el 111 y el 190',[(h.match(/bd g.>✓/g)||[]).length,h.includes('Alertas')],[4,false]);
   eN.pres['111']['2026-T1'].retN=100;prueba('control de nóminas: avisa de diferencia',vCnom(eN).includes('class="rd"'),true);
   db.emp=db.emp.filter(x=>x.id!=='e8')}finally{ui.eje=uE}}
+ {const uE=ui.eje,uH=ui.hoy;ui.eje='2026';ui.hoy='2026-06-01';try{
+  prueba('plazos: calendario oficial 2026 (303 1T, 202 1P, 200 de 2025)',[plOficial('303',2026,'1T').fin===Date.UTC(2026,3,20),plOficial('202',2026,'1P').dom===Date.UTC(2026,3,15),plOficial('200',2025,'A').fin===Date.UTC(2026,6,27)],[true,true,true]);
+  prueba('plazos: regla general con festivos y fines de semana',[plRegla('303',2026,'07')===Date.UTC(2026,7,31),plHabil(Date.UTC(2026,3,3)),plRegla('303',2027,'1T')===Date.UTC(2027,3,20),plRegla('390',2025,'A')===Date.UTC(2026,0,30),plRegla('390',2026,'A')===Date.UTC(2027,1,1)],[true,false,true,true,true]);
+  const eP={id:'p1',nombre:'Plazos S.L.',cfg:{tipo:'pyme'},libro:[],reg:[],pres:{'303':{'2026-T1':{res:5,liq:5}}}};db.emp.push(eP);
+  const oP=plObl(eP,2026);
+  prueba('obligaciones: pyme trimestral y lo presentado se detecta',[oP.filter(o=>o.mod==='303').length,oP.filter(o=>o.mod==='303'&&o.hecha).map(o=>o.key),oP.some(o=>o.mod==='202'),oP.filter(o=>['390','190','347','200'].includes(o.mod)).length,oP.find(o=>o.mod==='303'&&o.key==='2026-T1').imp],[4,['2026-T1'],false,4,5]);
+  const eG={id:'p2',nombre:'Grande S.A.',cfg:{tipo:'gran'},libro:[],reg:[],pres:{}},oG=plObl(eG,2026);
+  prueba('obligaciones: gran empresa mensual con el 202',[oG.filter(o=>o.mod==='303').length,oG.filter(o=>o.mod==='202').length,oG.find(o=>o.mod==='303'&&o.key==='2026-01').fin===Date.UTC(2026,2,2)],[12,3,true]);
+  eP.marcas={'390|2026-A':true};eP.oblcfg={'349':'si','115':'no'};eP.reg=[{id:'l',tp:'liq',ej:2026,d:{modelo:'303',periodo:'2026-T2',estado:'Presentado'}}];const o2=plObl(eP,2026);
+  prueba('obligaciones: marca a mano, liquidación presentada y modelos fijados',[o2.find(o=>o.mod==='390').por,o2.find(o=>o.mod==='303'&&o.key==='2026-T2').por,o2.filter(o=>o.mod==='349').length,o2.some(o=>o.mod==='115')],['marca','liq',4,false]);
+  const c115=Object.keys(CODES).find(k=>CODES[k].g===RETM.m115),eR2={id:'p3',nombre:'Ret S.L.',cfg:{tipo:'pyme'},libro:[{libro:'S',codigo:c115,fecha:'15/05/2026',base:1,cuota:1}],reg:[],pres:{}},oR=plObl(eR2,2026);
+  prueba('obligaciones: el 115 sale solo donde hay retenciones en el libro (y el 180)',[oR.filter(o=>o.mod==='115').map(o=>o.key),oR.some(o=>o.mod==='180')],[['2026-T2'],true]);
+  const ev=plEventos([2026],eP);
+  prueba('vencimientos: plazo y domiciliación, sin repetir',[ev.filter(x=>x.t==='plazo'&&x.mod==='303').length,ev.filter(x=>x.t==='dom'&&x.mod==='303').length,ev.some(x=>x.mod==='390'&&x.t==='dom')],[4,4,false]);
+  const pe=plPend(ev,Date.UTC(2026,3,10),90,15);
+  prueba('avisos: lo pendiente deja fuera lo presentado',[pe.some(x=>x.mod==='111'&&x.t==='plazo'),pe.some(x=>x.mod==='303'&&x.t==='plazo'),pe.every(x=>!x.pres)],[true,false,true]);
+  const ics=plIcs(pe,new Date(Date.UTC(2026,3,10)));
+  prueba('avisos: el calendario .ics',[ics.startsWith('BEGIN:VCALENDAR'),ics.includes('SUMMARY:Vence: Mod. 111'),ics.includes('TRIGGER:-P3D'),ics.endsWith('END:VCALENDAR\\r\\n')],[true,true,true,true]);
+  const hc=vCalFiscal(eP);ui.calMes='2026-04';const hc2=vCalFiscal(eP);ui.calMes=null;
+  prueba('calendario fiscal: dibuja el mes y las opciones de la empresa',[hc.includes('Junio 2026'),hc2.includes('Abril 2026')&&hc2.includes('data-pl="marca"'),hc2.includes('data-pl="oblcfg"')],[true,true,true]);
+  prueba('avisos de vencimientos: dibuja las dos listas',[vAvisos(eP).includes('Vencido sin presentar'),vAvisos(eP).includes('data-pl="ics"')],[true,true]);
+  const eO={id:'p4',nombre:'Obl S.L.',cfg:{tipo:'pyme'},libro:[],reg:[],pres:{'303':{'2026-T1':{liq:1}}}},er=oblGuardar(eO,{area:'fiscal',nombre:'',periodo:'',vencimiento:'',estado:'pendiente',notas:''});
+  oblGuardar(eO,{area:'fiscal',nombre:'Modelo 303 IVA',periodo:'2026-T1',vencimiento:'2026-04-20',estado:'pendiente',notas:''});
+  const hO=vObl(eO,['fiscal'],'CHECKING FISCAL','x');
+  prueba('obligaciones: validación, alta, datos cargados y vencida',[er,eO.obl.length,hO.includes('datos cargados'),hO.includes('vencida'),hO.includes('data-pl="oblguardar"')],['Escribe el nombre de la obligación.',1,true,true,true]);
+  const n1=oblCalEstandar(eO,2026),n2=oblCalEstandar(eO,2026);
+  prueba('obligaciones: calendario estándar sin repetir',[n1>=28,n2,eO.obl.filter(o=>o.area==='laboral').length,eO.obl.filter(o=>o.nombre==='Modelo 303 · IVA'&&o.periodo==='2026-T1').length],[true,0,12,1]);
+  const eU={id:'p5',nombre:'Umb S.L.',cfg:{tipo:'pyme'},libro:[{libro:'R',codigo:'R.NC.RD',fecha:'10/03/2025',base:7000000,cuota:0},{libro:'S',codigo:'S.NC.RD',fecha:'10/03/2026',base:4000,cuota:840,nif:'B11111111'}],mayor:[],reg:[],pres:{}},hU=vUmbrales(eU);
+  prueba('umbrales: propone gran empresa por el volumen y avisa del 347',[umbVol(eU,2025),hU.includes('data-pl="aplicartipo"'),hU.includes('1 declarables')],[7000000,true,true]);
+  prueba('módulos: las pestañas nuevas llaman a sus pantallas',[NUEVOS['Información tributaria'].v(eP,2).includes('CALENDARIO FISCAL'),NUEVOS['Información tributaria'].v(eP,6).includes('CHECKING FISCAL'),NUEVOS['Seguridad Social'].v(eP,4).includes('OBLIGACIONES LABORALES'),NUEVOS['Registro Mercantil'].v(eP,8).includes('PLAZOS REGISTRALES')],[true,true,true,true]);
+  db.emp=db.emp.filter(x=>x.id!=='p1')}finally{ui.eje=uE;ui.hoy=uH}}
  prueba('390: .S y .SR suman en la misma fila',m&&[m.K['S.UE.NR.SR'].base,m.K['S.UE.NR.SR'].n,!!m.K['S.UE.NR.S']],[200,2,false]);}`);
 
 {const L=(txt,x,y)=>({t:txt,x,y,w:30,h:9}),pgs=(...f)=>[f.map(([a,b,c])=>L(a,b,c))];

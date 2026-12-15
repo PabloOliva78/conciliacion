@@ -190,5 +190,12 @@ await p.evaluate(()=>{db.emp=[{id:'r',nombre:'Prueba',libro:[],mayor:[],cfg:{tip
 prueba('información tributaria: añadir un registro a mano',await p.evaluate(()=>[db.emp[0].reg.length,db.emp[0].reg[0].d.modelo,db.emp[0].reg[0].d.importe,[...document.querySelectorAll('table.res')].some(x=>x.textContent.includes('123,45'))]),[1,'303',123.45,true]);
 await p.evaluate(()=>{db.area='Registro Mercantil';ui.mod='Registro Mercantil';ui.tab=0;render()});await p.fill('#rgForm [data-rgf="nif"]','B00000000');await p.click('button[data-rg="ficha"]');await p.waitForTimeout(300);
 prueba('registro mercantil: guardar los datos registrales',await p.evaluate(()=>db.emp[0].rmdatos.nif),'B00000000')}
+// Calendario fiscal (marcar presentado) y Checking fiscal (añadir una obligación)
+await p.evaluate(()=>{db.area='';db.emp=[{id:'c',nombre:'Plazos S.L.',libro:[],mayor:[],cfg:{tipo:'pyme',ctas:[]},pres:{}}];db.sel='c';ui.hoy='2026-04-10';ui.eje='2026';ui.mod='Información tributaria';ui.tab=2;ui.calMes='2026-04';render()});
+{await p.waitForTimeout(300);const n=await p.$$eval('input[data-pl="marca"]',x=>x.length);
+await p.click('input[data-pl="marca"]');await p.waitForTimeout(300);
+prueba('calendario fiscal: marcar presentado a mano',[n>0,await p.evaluate(()=>Object.keys(db.emp[0].marcas||{}).length)],[true,1]);
+await p.evaluate(()=>{ui.tab=6;render()});await p.fill('#oblForm [data-oblf="nombre"]','Modelo 303 IVA');await p.click('button[data-pl="oblguardar"]');await p.waitForTimeout(300);
+prueba('checking fiscal: añadir una obligación',await p.evaluate(()=>[db.emp[0].obl.length,db.emp[0].obl[0].area]),[1,'fiscal'])}
 await b.close();
 console.log(mal.length?'FALLAN '+mal.length+' prueba(s) de navegador:\n'+mal.join('\n'):'Todas las pruebas de navegador pasan ('+ok+').');process.exit(mal.length?1:0)})().catch(e=>{console.error('Error:',e.message);process.exit(2)});
