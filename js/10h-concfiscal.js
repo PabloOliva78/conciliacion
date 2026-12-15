@@ -70,7 +70,7 @@ function vConcSii(e,t){const y=presYear(e),ps=['',...perList(e,y)],p=ui.ngPerS&&
     if(!ls.length)return 'No está en el libro de '+(em?'emitidas':'recibidas')+' cargado: revisa el nº de factura (y el NIF) o carga el libro completo';
     const cods=[...new Set(ls.map(x=>x.codigo||'(sin código)'))].join(' + '),dentro=ls.filter(x=>String(mes(x.fecha)).slice(0,4)===String(y)&&(!p||enPeriodo(x,p)));
     if(!dentro.length)return 'Está en el libro ('+cods+') con fecha '+fdm(ls[0].fecha)+', fuera del periodo: pásala al periodo del SII o concilia el periodo en que está contabilizada';
-    const exc=x=>em?(SIGNO_R.has(x.codigo)||isRet(x.codigo)):(isRet(x.codigo)||/^S\.EX\./.test(x.codigo)||/^DUA/.test(x.codigo));
+    const exc=x=>em?(SIGNO_R.has(x.codigo)||isRet(x.codigo)):(isRet(x.codigo)||/^S\.EX\./.test(x.codigo));
     if(dentro.every(exc))return 'Está en el libro pero con código '+cods+', que no cuenta en esta conciliación: si debe ir al SII, corrige el código en el libro';
     return 'Está en el libro ('+cods+') y no se empareja: revisa el nº de factura'+(em?'':' y el NIF');}
    const a=bk1(r.l.bk),b=bk1(r.s.bk);
@@ -90,7 +90,7 @@ function vConcSii(e,t){const y=presYear(e),ps=['',...perList(e,y)],p=ui.ngPerS&&
  const B=lista(D.B,[['Factura','l'],['Clave','l'],'Base SII','Cuota SII',['Qué pasa / qué hacer','l']],r=>{const x=bk1(r.s.bk);return '<tr><td class="l">'+lkS(r,esc(r.s.fac))+'</td><td class="l">'+esc(r.s.clave||'')+'</td><td>'+lkS(r,fmt(x[0]))+'</td><td>'+lkS(r,fmt(x[1]))+'</td><td class="l">'+esc(motivo(r,'B'))+'</td></tr>'});
  const C=lista(D.C,[['Factura','l'],['Códigos','l'],'Base libro','Base SII','Cuota libro','Cuota SII',['Qué pasa / qué hacer','l']],r=>{const a=bk1(r.l.bk),b=bk1(r.s.bk);return '<tr><td class="l">'+lkL(r,esc(r.l.fac))+'</td><td class="l">'+esc([...r.l.cod].join(', '))+'</td><td>'+lkL(r,fmt(a[0]))+'</td><td>'+lkS(r,fmt(b[0]))+'</td><td>'+lkL(r,fmt(a[1]))+'</td><td>'+lkS(r,fmt(b[1]))+'</td><td class="l">'+esc(motivo(r,'C'))+'</td></tr>'});
  return ngTop(e,'CONCILIACIÓN SII vs CONTABILIDAD · '+tit,'Cruce por número de factura')
-  +ngNota(em?'En el libro no cuentan las autorrepercutidas, el recargo de equivalencia ni las retenciones.':'En el libro no cuentan las retenciones (I.*), importaciones (S.EX.*) ni DUA.')
+  +ngNota(em?'En el libro no cuentan las autorrepercutidas, el recargo de equivalencia ni las retenciones.':'En el libro no cuentan las retenciones (I.*), importaciones (S.EX.*); las DUA sí cuentan.')
    /* fila 1: Total y Descuadre por código, lado a lado; fila 2: A, B y C, lado a lado (se pasan a otra línea solo si no caben) */
    +'<div style="display:flex;flex-wrap:wrap;align-items:flex-start">'
    +ngCaja('Total '+(p?perName(p):'del ejercicio '+y),'<div style="display:flex;gap:8px;align-items:center;margin:2px 0 8px">'+cfEstado(hay,ok)+sel+'</div>'+(hay?resumen:'<div class="mut">Falta cargar el libro de IVA y/o el CSV del SII ('+(em?'emitidas':'recibidas')+') de '+y+'.</div>'),'flex:0 1 auto')

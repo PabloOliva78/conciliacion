@@ -19,11 +19,11 @@ function parseSII(text,tipo){
 }
 function libroKey(code,tipo){const c=CODES[code];if(!c)return'X:'+code;
  if(tipo==='E'){if(code==='R.NC.EX')return'E:E1';if(code==='R.EX')return'E:E2';if(code==='R.UE')return'E:E5';if(code==='R.ISP')return'S2';if(code==='R.NAC.NS'||code==='R.UE.S')return'N';if(c.g==='Recargo de equivalencia')return'RC';if(c.g==='Régimen general')return'T:'+pct(c.t);return'X:'+code}
- if(c.g==='Régimen general')return'T:'+pct(c.t);if(c.g==='Bienes de inversión')return'BI:'+pct(c.t);if(c.g==='Inversión sujeto pasivo'||c.g==='Adquisiciones intracomunitarias')return'ISP:'+pct(c.t);if(c.g==='Exento e importaciones'||c.g==='No sujeto')return'Z';return'X:'+code}
+ if(c.g==='Régimen general'||c.g==='IVA diferido (DUA)')return'T:'+pct(c.t);if(c.g==='Bienes de inversión')return'BI:'+pct(c.t);if(c.g==='Inversión sujeto pasivo'||c.g==='Adquisiciones intracomunitarias')return'ISP:'+pct(c.t);if(c.g==='Exento e importaciones'||c.g==='No sujeto')return'Z';return'X:'+code}
 function libroInv(e,tipo){const M={};
  e.libro.filter(inP).forEach(r=>{const c=CODES[r.codigo];
   if(tipo==='E'){if(r.libro!=='R'||SIGNO_R.has(r.codigo)||isRet(r.codigo)||(c&&c.t<0))return}
-  else if(r.libro!=='S'||isRet(r.codigo)||(c&&c.t<0)||/^S\.EX\./.test(r.codigo)||/^DUA/.test(r.codigo))return;
+  else if(r.libro!=='S'||isRet(r.codigo)||(c&&c.t<0)||/^S\.EX\./.test(r.codigo))return;
   const x=M[normF(r.factura)]??={fac:r.factura,fecha:r.fecha,cod:new Set(),bk:{}},k=libroKey(r.codigo,tipo),y=x.bk[k]??=[0,0];x.cod.add(r.codigo);y[0]+=k==='RC'?0:r.base;y[1]+=r.cuota});
  return M}
 function cruzar(e,tipo){
