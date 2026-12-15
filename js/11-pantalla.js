@@ -2,7 +2,7 @@
 /* menú lateral por grupos de color: cada grupo lleva borde y relleno tenue de su color */
 const MENU_G=[['Datos','az',['Inicio','Libros IVA','Libros agregados SII','Cuentas contables','Estados financieros']],['Impuestos','am',['Autoliquidaciones','Presentados','Informativas','Retenciones','Impuestos locales']],['Conciliaciones','ve',['Conciliaciones fiscales','Conciliaciones contables','Análisis']],['Externos','ro',['Terceros']]];
 MODS.Usuarios={t:['Mi cuenta','Usuarios']};MODS.Empresas.t.push('Usuarios'); // pantalla de usuarios y roles (00-seguridad.js)
-const APP_VERSION='2026.12.14-60';
+const APP_VERSION='2026.12.14-61';
 const AREAS=['Fiscal-Contable','Empresa','Registro Mercantil','Proveedores','CBAM','Seguridad Social'],AREA_MOD={'Empresa':['Empresas','Liquidaciones a presentar','Pagos domiciliados','Calendario fiscal','Avisos de vencimientos','Otros documentos','Alertas de umbrales'],'Registro Mercantil':['Registro Mercantil'],'Proveedores':['Proveedores'],'CBAM':['CBAM'],'Seguridad Social':['Seguridad Social','Nóminas','Conciliación laboral']},MODS_AREA=Object.values(AREA_MOD).flat(),areaDe=m=>AREAS.find(a=>(AREA_MOD[a]||[]).includes(m))||'';
 function menuRM(){const ms=AREA_MOD[db.area]||['Registro Mercantil'];return '<div class="nvh nvh-az">'+db.area+'</div>'+ms.filter(m=>MODS[m]||m==='Registro Mercantil').map(m=>'<div class="nv nv-az '+(ui.mod===m?'on':'')+'" data-m="'+m+'">'+(m==='Registro Mercantil'?'Inicio':m)+'</div>').join('')}
 function menuAgrupado(vis){const usados=new Set(MENU_G.flatMap(g=>g[2])),resto=vis.filter(k=>!usados.has(k));
