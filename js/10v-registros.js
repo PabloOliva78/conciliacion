@@ -1,5 +1,5 @@
 /* ===== Traído de ContaGestión: registros a mano por empresa (listas, fichas y documentos) =====
-   Sirve a Información tributaria, Registro Mercantil, Proveedores y Seguridad Social.
+   Sirve al área Empresa (liquidaciones, pagos, calendario, avisos), Registro Mercantil, Proveedores y Seguridad Social.
    Todo queda en la ficha de la empresa (e.reg, e.rgdoc, e.rmdatos, e.terc) y los archivos en el almacén local (cifrado como los PDF de Presentados).
    No se copia ningún dato de ContaGestión: solo lo que hace cada pantalla. Nada sale del equipo. */
 const rgC=(k,l,t,o)=>({k,l,t:t||'text',o});
@@ -85,7 +85,8 @@ Acc.on('change',async ev=>{const t=ev.target;if(!t||!t.dataset)return;const e=E(
 
 /* ================= Información tributaria (lo que falta de ContaGestión) ================= */
 const INFO_TRIB=['Liquidaciones a presentar','Pagos domiciliados','Calendario fiscal','Avisos de vencimientos','Otros documentos'];
-nuevoMod('Información tributaria',INFO_TRIB,(e,t)=>[e=>vRgLista(e,'liq'),e=>vRgLista(e,'venc'),vCalFiscal,vAvisos,e=>vRgLista(e,'otros')][t](e));
+/* cada una es un módulo de la barra de la izquierda (área Empresa) */
+nuevoMod('Liquidaciones a presentar',['Liquidaciones a presentar'],e=>vRgLista(e,'liq'));nuevoMod('Pagos domiciliados',['Pagos domiciliados'],e=>vRgLista(e,'venc'));nuevoMod('Calendario fiscal',['Calendario fiscal'],e=>vCalFiscal(e));nuevoMod('Avisos de vencimientos',['Avisos de vencimientos'],e=>vAvisos(e));nuevoMod('Otros documentos',['Otros documentos'],e=>vRgLista(e,'otros'));
 
 /* ================= Registro Mercantil: las pestañas de ContaGestión ================= */
 const RM_TABS=['Datos registrales','Titularidad real','Organigrama','Cuentas anuales','Escrituras','Actas','Socios','Libros','Plazos registrales'];

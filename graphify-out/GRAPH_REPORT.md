@@ -1,12 +1,12 @@
 # Graph Report - js  (2026-12-15)
 
 ## Corpus Check
-- 60 files · ~65,402 words
+- 60 files · ~65,435 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 928 nodes · 1702 edges · 52 communities (37 shown, 15 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 69 edges (avg confidence: 0.85)
+- 928 nodes · 1700 edges · 52 communities (37 shown, 15 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 67 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
