@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-16)
 
 ## Corpus Check
-- 61 files · ~66,242 words
+- 61 files · ~66,321 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 946 nodes · 1714 edges · 53 communities (38 shown, 15 thin omitted)
+- 948 nodes · 1717 edges · 53 communities (38 shown, 15 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 65 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -41,10 +41,10 @@
 - 10x-sociedades.js
 - 00s-acceso-ui.js
 - 01-codigos.js
+- 10d2-carpeta.js
 - 10r-efdatos.js
 - 12-celdas.js
 - 10l-anuales.js
-- 10d2-carpeta.js
 - 08b-filtros.js
 - 10o-codigos.js
 - 01b-paises.js
@@ -212,21 +212,21 @@ Nodes (8): abrirCopia(), aviso(), avisoLectura(), colocarLogos(), overlay(), ped
 Cohesion: 0.20
 Nodes (7): CLASES_COD, CODES, CodigoImp, EQUIV_COD, Fam, GR, RETG
 
-### Community 31 - "10r-efdatos.js"
+### Community 31 - "10d2-carpeta.js"
+Cohesion: 0.33
+Nodes (7): PdfCarpeta, pdfEsDeclaracion(), pdfNomEmp(), pdfNorm(), pdfPerNombre(), presPdfBtn(), presPdfs()
+
+### Community 32 - "10r-efdatos.js"
 Cohesion: 0.20
 Nodes (8): EF_BAL, EF_FALLBACK_ACR, EF_FALLBACK_DEU, EF_FALLBACK_PYG, EF_ND, EF_PYG, PGC_GR, PGC_SUB
 
-### Community 32 - "12-celdas.js"
+### Community 33 - "12-celdas.js"
 Cohesion: 0.27
 Nodes (4): diferirRender(), editarMayor(), selCelda(), txtMayor()
 
-### Community 33 - "10l-anuales.js"
+### Community 34 - "10l-anuales.js"
 Cohesion: 0.36
 Nodes (8): RA, RA_INM, raDatos(), raFilas(), raInmueble(), raNorm(), raPresentado(), vAnual()
-
-### Community 34 - "10d2-carpeta.js"
-Cohesion: 0.43
-Nodes (5): PdfCarpeta, pdfEsDeclaracion(), pdfNomEmp(), pdfNorm(), pdfPerNombre()
 
 ### Community 35 - "08b-filtros.js"
 Cohesion: 0.52

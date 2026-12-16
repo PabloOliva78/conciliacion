@@ -42,3 +42,11 @@ const pdfFilaCas=d=>'<tr><td class="l" colspan="7" style="white-space:normal"><d
 if(typeof Acc!=='undefined')Acc.on('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-pdfc],[data-pdfcas]');if(!t)return;
  if(t.dataset.pdfc){PdfCarpeta.leer(t.dataset.pdfc==='cambiar').then(m=>{alert(m);render()}).catch(x=>{if(x.name!=='AbortError')alert('No se pudo leer la carpeta: '+x.message)});return}
  ui.pdfCas=ui.pdfCas===t.dataset.pdfcas?'':t.dataset.pdfcas;render()});
+/* Presentados · Importes: botón que abre el PDF de ese impuesto y periodo desde la carpeta de impuestos (con varios, deja elegir) */
+const presPdfs=(e,m,p)=>(e.pdf||[]).filter(d=>d.modelo===m&&d.per&&MODELOS[m]&&pdfClave(d)===p);
+function presPdfBtn(e,m,p){if(!(e.pdf||[]).length)return'';const l=presPdfs(e,m,p),s='display:inline-block;vertical-align:middle;margin-left:8px;border-radius:999px;padding:0 9px;font-size:12px;min-height:0;';
+ return l.length?'<button contenteditable="false" data-prpdf="'+m+'|'+p+'" title="'+esc(l.map(d=>d.nombre).join('\n'))+'" style="'+s+'border:1px solid var(--rojo);background:var(--rojo-t);color:var(--rojo);font-weight:600;cursor:pointer">PDF'+(l.length>1?' '+l.length:'')+'</button>':'<span class="mut" style="'+s+'border:1px dashed #c9d3e3">sin PDF</span>'}
+if(typeof Acc!=='undefined')Acc.on('click',async ev=>{const t=ev.target.closest&&ev.target.closest('[data-prpdf]');if(!t)return;const e=E();if(!e)return;const[m,p]=t.dataset.prpdf.split('|'),l=presPdfs(e,m,p);if(!l.length)return;
+ let d=l[0];if(l.length>1){const n=prompt('Hay '+l.length+' declaraciones de ese periodo. Escribe el número:\n'+l.map((x,i)=>(i+1)+'. '+x.nombre).join('\n'),'1');if(n===null)return;d=l[+n-1];if(!d)return}
+ const b=d.rel?await PdfCarpeta.bytes(d.rel):await Almacen.leerArchivo(d.id);if(!b){alert('No se puede abrir «'+d.nombre+'»: comprueba la carpeta en Documentos PDF.');return}
+ const url=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),60000)});
