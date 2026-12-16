@@ -1,11 +1,11 @@
-# Graph Report - js  (2026-12-15)
+# Graph Report - js  (2026-12-16)
 
 ## Corpus Check
-- 60 files · ~65,900 words
+- 61 files · ~66,242 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 937 nodes · 1700 edges · 52 communities (37 shown, 15 thin omitted)
+- 946 nodes · 1714 edges · 53 communities (38 shown, 15 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 65 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -44,6 +44,7 @@
 - 10r-efdatos.js
 - 12-celdas.js
 - 10l-anuales.js
+- 10d2-carpeta.js
 - 08b-filtros.js
 - 10o-codigos.js
 - 01b-paises.js
@@ -85,7 +86,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (52 total, 15 thin omitted)
+## Communities (53 total, 15 thin omitted)
 
 ### Community 0 - "10w-cbam.js"
 Cohesion: 0.06
@@ -184,8 +185,8 @@ Cohesion: 0.26
 Nodes (13): cruzar(), dsc(), libroInv(), libroKey(), normF(), parseSII(), pct(), rawSII() (+5 more)
 
 ### Community 24 - "10d-pdfs.js"
-Cohesion: 0.26
-Nodes (11): cargarPdfs(), PDF_MODELOS, pdfDetectar(), pdfEtiqPer(), pdfImpCelda(), pdfMB(), pdfModeloDe(), pdfOpcionesPer() (+3 more)
+Cohesion: 0.24
+Nodes (12): cargarPdfs(), PDF_MODELOS, pdfAnalizar(), pdfDetectar(), pdfEtiqPer(), pdfImpCelda(), pdfMB(), pdfModeloDe() (+4 more)
 
 ### Community 25 - "10i-terceros.js"
 Cohesion: 0.26
@@ -223,15 +224,19 @@ Nodes (4): diferirRender(), editarMayor(), selCelda(), txtMayor()
 Cohesion: 0.36
 Nodes (8): RA, RA_INM, raDatos(), raFilas(), raInmueble(), raNorm(), raPresentado(), vAnual()
 
-### Community 34 - "08b-filtros.js"
+### Community 34 - "10d2-carpeta.js"
+Cohesion: 0.43
+Nodes (5): PdfCarpeta, pdfEsDeclaracion(), pdfNomEmp(), pdfNorm(), pdfPerNombre()
+
+### Community 35 - "08b-filtros.js"
 Cohesion: 0.52
 Nodes (6): COL_ES, filtroClave(), filtroLimpiar(), filtroOpciones(), filtroPasa(), filtroV()
 
-### Community 35 - "10o-codigos.js"
+### Community 36 - "10o-codigos.js"
 Cohesion: 0.43
 Nodes (6): aplicarCodigos(), CODES_BASE, compCodigos(), tiDef(), TIPOS_IMP, vCodigos()
 
-### Community 36 - "01b-paises.js"
+### Community 37 - "01b-paises.js"
 Cohesion: 0.40
 Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
 
@@ -250,7 +255,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `10v2-plazos.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06949152542372881 - nodes in this community are weakly interconnected._
 - **Why does `vLibro()` connect `05b-linea.js` to `10-cuentas.js`?**
-  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
 - **Should `10-cuentas.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06588235294117648 - nodes in this community are weakly interconnected._
 - **Should `10v-registros.js` be split into smaller, more focused modules?**

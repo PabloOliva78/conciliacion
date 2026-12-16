@@ -2,7 +2,7 @@
    Dos destinos a elegir en Empresas › Configurar:
    · «carpeta»: una carpeta del PC que elige el usuario (Edge/Chrome, File System Access). Puede estar dentro de Google Drive u OneDrive.
    · «servidor»: el servicio local del PC (127.0.0.1:47831) la guarda en su carpeta de copias; así la ven igual la app local y la web.
-   Escribe «conciliacion-actual.json» (la última) y «copia-AAAA-MM-DD.json» (una por día, se conservan 30), y los archivos en «descargas/…».
+   Hay UNA sola copia, «conciliacion-actual.json»: cada vez pisa a la anterior. Los archivos de las tareas van en «descargas/…».
    Nunca escribe si la app está vacía, para no pisar una copia buena. Si la app está vacía y la copia tiene datos, ofrece recuperarla. */
 const Copia=(()=>{
  const SRV='http://127.0.0.1:47831',dest=()=>{try{return localStorage.getItem('conc_dest')==='servidor'?'servidor':'carpeta'}catch(e){return'carpeta'}};
@@ -26,15 +26,15 @@ const Copia=(()=>{
  async function restaurarSiVacio(){if(db.emp.length)return;
   try{if(dest()==='servidor'){const r=await fetch(SRV+'/copia/leer?n=conciliacion-actual.json');if(r.ok)await recuperar(await Seg.abrirCopia(await r.json()));return}
    const f=await(await h.getFileHandle('conciliacion-actual.json')).getFile();await recuperar(await Seg.abrirCopia(JSON.parse(await f.text())))}catch(e){}}
- const nombres=()=>['conciliacion-actual.json','copia-'+new Date().toISOString().slice(0,10)+'.json'];
+ const nombres=()=>['conciliacion-actual.json'];
  async function escribirS(){if(!db.emp.length)return;const txt=await Seg.sellarTexto(JSON.stringify(db));
   for(const n of nombres()){const r=await fetch(SRV+'/copia/escribir?n='+n,{method:'POST',body:txt});if(!r.ok)throw new Error('servicio '+r.status)}
   errS='';ult=hora();pintar()}
  async function escribir(){if(est!=='activa'||!h||!db.emp.length)return;
-  const txt=await Seg.sellarTexto(JSON.stringify(db)),hoy=new Date().toISOString().slice(0,10);
-  for(const n of['conciliacion-actual.json','copia-'+hoy+'.json']){const w=await(await h.getFileHandle(n,{create:true})).createWritable();await w.write(txt);await w.close()}
+   const txt=await Seg.sellarTexto(JSON.stringify(db));
+   for(const n of nombres()){const w=await(await h.getFileHandle(n,{create:true})).createWritable();await w.write(txt);await w.close()}
   ult=hora();
-  try{const lim=Date.now()-30*864e5;for await(const[n]of h.entries()){const m=/^copia-(\d{4}-\d{2}-\d{2})\.json$/.exec(n);if(m&&new Date(m[1]).getTime()<lim)await h.removeEntry(n)}}catch(e){}
+   try{for await(const[n]of h.entries())if(/^copia-\d{4}-\d{2}-\d{2}\.json$/.test(n))await h.removeEntry(n)}catch(e){} // solo hay una copia: las fechadas de antes se quitan
   pintar()}
  function programar(){
   if(dest()==='servidor'){clearTimeout(t);t=setTimeout(()=>escribirS().catch(x=>{errS='1';pintar()}),4000);return}

@@ -13,4 +13,4 @@ La pestaña **Empresas › Ejecutar tareas** lanza las tareas de D365 en el PC d
 
 Pruebas: `node pruebas/pruebas.js` (lógica) y `node pruebas/navegador.js` (pantallas, necesita Playwright y Edge). Solo con datos inventados.
 
-**Copia de seguridad:** todo (los datos y los archivos que bajan las tareas) se guarda dentro de ella, en una carpeta del PC que elige el usuario o en el servicio local. Se elige en Empresas › Configurar.
+**Copia de seguridad:** todo (los datos y los archivos que bajan las tareas) se guarda dentro de ella, en una carpeta del PC que elige el usuario o en el servicio local. Se elige en Empresas › Configurar. Hay una sola copia: cada vez pisa a la anterior.
