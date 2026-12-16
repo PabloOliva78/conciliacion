@@ -110,7 +110,7 @@ function ctaRes(e,a){
    if(t==='Saldo cuenta'){sal[i]=(sal[i]??sum(all.filter(r=>keyR(r)<ps[0]),net))+sum(pool,net);return sal[i]}
    if(t==='Acumulado')return null;
    if(t==='Acumulado_old'){acc[i]=(acc[i]||0)+sum(pool,net);return acc[i]}
-   if(t==='Importe de nómina'){const x=nomG(pm);return x&&c.nomi?x[c.nomi]:null}
+   if(t==='Importe de nómina'){const m=((a.nomMan||{})[c.nomi]||{})[pm];if(m!=null&&c.nomi)return m;const x=nomG(pm);return x&&c.nomi?x[c.nomi]:null} // nomMan: escrito a mano en el resumen; manda sobre el Excel de la nómina
    if(LIBOP[t]){const L=libG(pm);return L.length?(LIBOP[t]==='ivaR'?calc(e,L,[]).rep:sopGrupo(L,SOPG[LIBOP[t]])):null}
     if(t==='Modelo 202 a devolver'||t==='Modelo 202 a pagar'){const v=modG('Modelo 202',pm);return v==null?null:t==='Modelo 202 a pagar'?(v>0?v:0):(v<0?-v:0)} // 202: positivo = a pagar, negativo = a devolver
     if(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar'||MODOP[t])return modG(t,pm); // a compensar (resultado negativo) y a pagar (positivo)
@@ -120,7 +120,9 @@ function ctaRes(e,a){
   cols.forEach((c,i)=>{if(c.tipo==='Acumulado'){let s=cols.findIndex((x,j)=>j!==i&&/^dif/i.test(x.nom||''));if(s<0)s=i-1;acc[i]=(acc[i]||0)+(s>=0?(vals[s]||0):0);vals[i]=acc[i]}});
   if(smK>=0)cols.forEach((c,i)=>{if(c.tipo==='Saldo cuenta'){sal[i]=(sal[i]||0)+(vals[smK]||0);vals[i]=sal[i]}});
   return{p,vals}});
- return{cols,rows,G,nat}}
+ /* solo salen los periodos con movimientos: de la cuenta, o con algún importe en una columna (nómina, modelo, libro…); los saldos arrastrados no cuentan */
+ const conMov=new Set(all.map(keyR));
+ return{cols,rows:rows.filter(r=>conMov.has(r.p)||r.vals.some((v,i)=>!['Saldo cuenta','Acumulado'].includes(cols[i].tipo)&&Math.abs(v||0)>0.004)),G,nat}}
 function vResCfg(e,a,ci){
  const cols=a.cols||[];
  const fld=(i,k,h)=>`<input data-rc="${ci}|${i}|${k}" value="${esc(cols[i][k]||'')}" placeholder="${h}" style="width:100%">`;
@@ -136,7 +138,7 @@ function vResTabla(e,a){
  /* zonas de color por tipo de columna: Debe naranja, Haber azul, Saldo del mes verde (solo relleno), Saldo cuenta y Acumulado amarillo, Modelo rojo; columnas seguidas del mismo tipo forman un solo cuadro */
   const zn=R.cols.map(c=>/^Modelo /.test(c.tipo)?'m':({'Debe':'d','Haber':'h','Saldo del mes':'s','Saldo cuenta':'c','Acumulado':'a'})[c.tipo]||''),zc=(i,ri)=>{const z=zn[i];return z?' z z'+z+(zn[i-1]!==z?' zf':'')+(zn[i+1]!==z?' zl':'')+(ri===0?' zt':'')+(ri===R.rows.length-1?' zb':''):''};
  return`<table class="res"><tr><th class="l">Periodo</th>${R.cols.map((c,i)=>`<th>${esc(c.nom||'Col. '+(i+1))}</th>`).join('')}</tr>
- ${R.rows.map((r,ri)=>`<tr class="rw${/-(12|T4)$/.test(r.p)?' fa':''}" ${ui.per===r.p?'style="outline:2px solid #1a73e8"':''}><td class="l">${perName(r.p)}</td>${r.vals.map((v,i)=>{const k=MODOP[R.cols[i].tipo],pm=R.cols[i].mov==='sig'?mesSig(r.p):R.cols[i].mov==='ano'?anioSig(r.p):r.p,cz=zc(i,ri),cl=cz?' class="'+cz.trim()+'"':'';return k&&R.G===R.nat?`<td${cl} contenteditable="true" spellcheck="false" data-mod="${k}|${pm}">${v==null?'—':fmt(v)}</td>`:`<td${cl}>${v==null?'—':fmt(v)}</td>`}).join('')}</tr>`).join('')||'<tr><td colspan="9" class="mut">Sin periodos cargados</td></tr>'}
+ ${R.rows.map((r,ri)=>`<tr class="rw${/-(12|T4)$/.test(r.p)?' fa':''}" ${ui.per===r.p?'style="outline:2px solid #1a73e8"':''}><td class="l">${perName(r.p)}</td>${r.vals.map((v,i)=>{const k=MODOP[R.cols[i].tipo],pm=R.cols[i].mov==='sig'?mesSig(r.p):R.cols[i].mov==='ano'?anioSig(r.p):r.p,cz=zc(i,ri),cl=cz?' class="'+cz.trim()+'"':'';const c=R.cols[i];if(c.tipo==='Importe de nómina'&&c.nomi){const man=((a.nomMan||{})[c.nomi]||{})[pm]!=null;return`<td${cl} contenteditable="true" spellcheck="false" data-nomg="${esc(a.n)}|${c.nomi}|${pm}" data-v="${v==null?'':v}" title="${man?'Escrito a mano. Ponga 0 para volver a lo del Excel de la nómina':'Del Excel de la nómina. Se puede escribir encima'}">${v==null?'—':fmt(v)}</td>`}return k&&R.G===R.nat?`<td${cl} contenteditable="true" spellcheck="false" data-mod="${k}|${pm}">${v==null?'—':fmt(v)}</td>`:`<td${cl}>${v==null?'—':fmt(v)}</td>`}).join('')}</tr>`).join('')||'<tr><td colspan="9" class="mut">Sin periodos cargados</td></tr>'}
  <tr class="tt"><td class="l"><b>Total</b></td>${tot.map(v=>`<td><b>${v==null?'—':fmt(v)}</b></td>`).join('')}</tr></table>`}
 const fkey=f=>{const m=String(f).match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0'):'0'};
 const IX_M=new WeakMap();const ixMayor=e=>{const k=VER_DATOS+'|'+e.mayor.length;let c=IX_M.get(e);if(!c||c.k!==k){c={k,m:new Map(e.mayor.map((r,i)=>[r,i]))};IX_M.set(e,c)}return c.m};

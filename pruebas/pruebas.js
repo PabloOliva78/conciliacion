@@ -366,5 +366,15 @@ prueba('pdf 200 impreso completo (2022): resultado = 01586, no la 00621 de Otras
  prueba('fundae pdf: coste y grupo',[P.costes['130/3'],P.grupos['40/1']],[{den:'SENSIBILIZACION RIESGOS CARRETILLEROS',coste:56.55},{id:'405579',den:'ACTUACION EN EMERGENCIAS',ini:'27/04/2026',fin:'27/04/2026',est:'Finalizado'}]);
  prueba('fundae: NIF de la cabecera del Excel',fuNif([[['Expediente:',null,'B1'],['NIF:',null,'a-18341404']]],null),'A18341404');
  prueba('fundae: NIF del PDF',fuNif(null,['Año: 2026','NIF empresa: A18341404']),'A18341404');}
+ prueba('cuentas - impuestos: saldo acumulado, signos y reparto con / sin impuesto',(()=>{const m=(cuenta,fecha,debe,haber)=>({cuenta,fecha,debe,haber,asiento:'1',concepto:''}),
+  e={id:'ci',nombre:'X',cfg:{tipo:'gran',ctas:['475001','x'].slice(1).concat(['4750.01','4720.0','470.01','4751.01','476.01']).filter(n=>n!=='x').map(n=>({n,nom:'',contra:'man',sel:true}))},
+   mayor:[m('475000001','15/12/2025',0,200),m('475000001','20/03/2026',0,1000),m('475000001','02/04/2026',0,999),m('472000000','01/03/2026',50,0)],
+   pres:{'303':{'2026-03':{liq:1000,c87:null}},'111':{'2026-03':{retN:10,retP:5}}},nom:{'2026-03':{ss:300}}},D=ciCalc(e,2026,'2026-03'),f=(L,n)=>L.find(x=>x.hoja==='ExCta'+n);
+  const e2={...e,pres:{'303':{'2026-03':{liq:-20,c87:30}}}},a=f(D.con,'4750.01');
+  return[a.saldo,a.imp,a.dif,f(D.con,'4751.01').imp,f(D.con,'476.01').imp,D.sin.map(x=>x.hoja),f(D.sin,'4720.0').saldo,f(ciCalc(e2,2026,'2026-03').con,'470.01').imp,f(ciCalc(e2,2026,'2026-03').con,'4750.01').imp]})(),
+  [-1200,-1000,-200,-15,-300,['ExCta4720.0'],50,50,0]);
+ prueba('libros: al cambiar la exención cambia la clasificación',[clasifDe({codigo:'R.ISP'}),clasifDe({codigo:'R.ISP',exenc:'E1'}),clasifDe({codigo:'R.ISP',exenc:''})],['Inversión del sujeto pasivo','Operación interior exenta (art. 20)','Inversión del sujeto pasivo']);
+ prueba('libros: una clasificación fijada sin querer no tapa la exención; el texto propio sí se respeta',[clasifTxt({codigo:'R.ISP',clasif:'Operación interior exenta (art. 20)'}),clasifTxt({codigo:'R.ISP',clasif:'Chatarra'})],['Inversión del sujeto pasivo','Chatarra']);
+ prueba('resumen de cuenta: solo salen los periodos con movimientos',ctaRes({cfg:{tipo:'gran',per:'M'},mayor:[{fecha:'31/01/2026',cuenta:'465000001',debe:0,haber:10},{fecha:'31/07/2026',cuenta:'465000001',debe:10,haber:0}],libro:[{fecha:'10/10/2026',libro:'S',codigo:'S.NC.NR',base:1,cuota:1}],nom:{'2026-05':{liq:5}}},{n:'465.01',contra:'man',cols:[{nom:'S',tipo:'Saldo cuenta'},{nom:'N',tipo:'Importe de nómina',nomi:'liq'}]}).rows.map(r=>[r.p,r.vals[0]]),[['2026-T1',10],['2026-T2',10],['2026-T3',0]]);
 console.log(mal.length?'\nFALLAN '+mal.length+' prueba(s):\n'+mal.join('\n'):'\nTodas las pruebas pasan ('+ok+').');
 process.exit(mal.length?1:0);

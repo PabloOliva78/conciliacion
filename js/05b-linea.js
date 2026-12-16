@@ -66,5 +66,9 @@ function casillas303(r,L){
   const i=primera(REG303.informacion,x);if(i)o.push([i[1],'b']);
  }else{const d=primera(REG303.deducible,x);if(d)put(d[1])}
  return o}
-const clasifDe=r=>(CLASIF.find(([re])=>re.test(r.codigo))||[0,r.codigo])[1];
+/* si la exención se cambia a mano, la clasificación la sigue */
+const CLASIF_EXEN={'E1':'Operación interior exenta (art. 20)','E2':'Exportación','E3':'Operación asimilada a la exportación (art. 22)','E4':'Exenta por régimen aduanero (arts. 23 y 24)','E5':'Entrega intracomunitaria de bienes','E6':'Exenta por otras causas','N.S.R.L.':'No sujeta por reglas de localización','Art. 7-14':'Operación no sujeta','Art. 84.1.2º.c':'Inversión del sujeto pasivo'};
+/* texto que se ve: el escrito a mano manda, salvo que sea uno de los textos estándar de exención (se quedaba fijado solo con pinchar la celda): entonces manda la exención */
+function clasifTxt(r){return r.clasif&&!Object.values(CLASIF_EXEN).includes(r.clasif)?r.clasif:clasifDe(r)}
+function clasifDe(r){return(r.exenc&&CLASIF_EXEN[r.exenc])||(CLASIF.find(([re])=>re.test(r.codigo))||[0,r.codigo])[1]}
 const Linea={describir:(r,L)=>({lado:ladoDe(r),pais:paisC(r,L),paisTxt:paisV(r,L),exencion:exenV(r),clasif:clasifDe(r),casillas303:casillas303(r,L),nifCorregido:nifCorr(r,L)})};

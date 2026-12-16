@@ -63,6 +63,9 @@ let VER_DATOS=0;
 const demoraGuardar=()=>{try{const e=db.emp.find(x=>x.id===db.sel);return e&&((e.mayor?e.mayor.length:0)+(e.libro?e.libro.length:0))>20000?3000:300}catch(x){return 300}};
 let HINT_TODO=false;const HINT_SET=new Set();const tomaAviso=()=>{const h=HINT_TODO||!HINT_SET.size?null:new Set(HINT_SET);HINT_TODO=false;HINT_SET.clear();return h};
 /* save('mayor'): avisa de que solo ha cambiado ese bloque (mayor, libro, sii, siiL); save() sin nada = puede haber cambiado cualquier cosa */
-const save=parte=>{if(typeof Seg!=='undefined'&&Seg.soloLectura()){Seg.avisoLectura();return}VER_DATOS++;if(parte===undefined)HINT_TODO=true;else HINT_SET.add(parte);if(!Almacen.asincrono){tomaAviso();Almacen.guardar(db);marcaGuardado();return}clearTimeout(tGuardar);tGuardar=setTimeout(()=>{tGuardar=null;Almacen.guardar(db,tomaAviso());marcaGuardado();if(typeof Copia!=='undefined')Copia.programar()},demoraGuardar())};
+const save=parte=>{if(typeof Seg!=='undefined'&&Seg.soloLectura()){Seg.avisoLectura();return}VER_DATOS++;if(parte===undefined)HINT_TODO=true;else HINT_SET.add(parte);if(!Almacen.asincrono){tomaAviso();Almacen.guardar(db);marcaGuardado();return}clearTimeout(tGuardar);const alTerminar=()=>{if(demoraGuardar()>1000&&ocupado(2500)){tGuardar=setTimeout(alTerminar,1000);return}tGuardar=null;Almacen.guardar(db,tomaAviso());marcaGuardado();if(typeof Copia!=='undefined')Copia.programar()};tGuardar=setTimeout(alTerminar,demoraGuardar())};
+/* última vez que se tocó el teclado o el ratón: con muchos datos no se guarda ni se copia mientras se está trabajando */
+let ULT_ACT=0;const ocupado=ms=>Date.now()-ULT_ACT<ms;
+if(typeof document!=='undefined'&&document.addEventListener)for(const ev of['keydown','pointerdown','wheel','input'])document.addEventListener(ev,()=>{ULT_ACT=Date.now()},{capture:true,passive:true});
 const guardarYa=()=>{if(tGuardar){clearTimeout(tGuardar);tGuardar=null;Almacen.guardar(db,tomaAviso());marcaGuardado()}};
 if(typeof addEventListener==='function'){addEventListener('pagehide',guardarYa);addEventListener('beforeunload',guardarYa)}
