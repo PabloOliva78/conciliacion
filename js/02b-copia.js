@@ -6,6 +6,8 @@
    Nunca escribe si la app está vacía, para no pisar una copia buena. Si la app está vacía y la copia tiene datos, ofrece recuperarla. */
 const Copia=(()=>{
  const SRV='http://127.0.0.1:47831',dest=()=>{try{return localStorage.getItem('conc_dest')==='servidor'?'servidor':'carpeta'}catch(e){return'carpeta'}};
+ /* en la app local la copia la hace Windows una vez al día (a las 10, o al encender el PC) y es UNA sola: la app ya no escribe la suya (17/12/2026) */
+ const DIARIA=typeof location!=='undefined'&&location.hostname==='127.0.0.1';
  const ok=typeof indexedDB!=='undefined'&&typeof showDirectoryPicker==='function';
  let h=null,est=ok?'sin':'nosoporta',t=null,ult='',errS='';
  const kv=(modo,fn)=>new Promise((res,rej)=>{const q=indexedDB.open('conc-copia',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{const tx=q.result.transaction('kv',modo),r=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)};q.onerror=()=>rej(q.error)});
@@ -13,8 +15,8 @@ const Copia=(()=>{
  const hora=()=>new Date().toTimeString().slice(0,5);
  const BKX='<button id="bkE">Exportar copia</button><label class="bkl">Restaurar copia<input type="file" id="bkI" accept=".json" hidden></label>';
  /* menú lateral: solo el estado; los botones están en Empresas › Copia de seguridad */
- const html=()=>html0().replace(/<button[^>]*>.*?<\/button>/g,'').replace('id="copiaBox"></div>','id="copiaBox">Copia en carpeta sin activar</div>');
- const panel=()=>'<div class="copia cp" id="copiaPanel">'+html0().replace(/^<div[^>]*>/,'').replace(/<\/div>$/,'')+BKX+'</div>';
+ const html=()=>DIARIA?'<div class="copia" id="copiaBox">Copia diaria a las 10:00</div>':html0().replace(/<button[^>]*>.*?<\/button>/g,'').replace('id="copiaBox"></div>','id="copiaBox">Copia en carpeta sin activar</div>');
+ const panel=()=>'<div class="copia cp" id="copiaPanel">'+(DIARIA?'<div>Copia diaria a las 10:00, o al encender el PC: una sola, sustituye a la anterior.</div>':'')+html0().replace(/^<div[^>]*>/,'').replace(/<\/div>$/,'')+BKX+'</div>';
  const html0=()=>{
   if(dest()==='servidor')return'<div class="copia" id="copiaBox">'+(errS?'<span>✖ El servidor no responde</span><button id="copiaReint">Reintentar</button>':'<span>✔ Copia en el servidor'+(ult?' · '+ult:'')+'</span>')+'</div>';
   if(!ok)return'<div class="copia" id="copiaBox">Copia en carpeta: abre la app en Edge o Chrome</div>';
@@ -27,10 +29,10 @@ const Copia=(()=>{
   try{if(dest()==='servidor'){const r=await fetch(SRV+'/copia/leer?n=conciliacion-actual.json');if(r.ok)await recuperar(await Seg.abrirCopia(await r.json()));return}
    const f=await(await h.getFileHandle('conciliacion-actual.json')).getFile();await recuperar(await Seg.abrirCopia(JSON.parse(await f.text())))}catch(e){}}
  const nombres=()=>['conciliacion-actual.json'];
- async function escribirS(){if(!db.emp.length)return;const txt=await Seg.sellarTexto(JSON.stringify(db));
+ async function escribirS(){if(DIARIA||!db.emp.length)return;const txt=await Seg.sellarTexto(JSON.stringify(db));
   for(const n of nombres()){const r=await fetch(SRV+'/copia/escribir?n='+n,{method:'POST',body:txt});if(!r.ok)throw new Error('servicio '+r.status)}
   errS='';ult=hora();pintar()}
- async function escribir(){if(est!=='activa'||!h||!db.emp.length)return;
+ async function escribir(){if(DIARIA||est!=='activa'||!h||!db.emp.length)return;
    const txt=await Seg.sellarTexto(JSON.stringify(db));
    for(const n of nombres()){const w=await(await h.getFileHandle(n,{create:true})).createWritable();await w.write(txt);await w.close()}
   ult=hora();
@@ -41,6 +43,7 @@ const Copia=(()=>{
  const grande=()=>{try{return db.emp.reduce((s,e)=>s+(e.libro||[]).length+(e.mayor||[]).length,0)>20000}catch(x){return false}};
  const hacer=()=>{if(!pend)return;const f=pend;pend=null;clearTimeout(t);f()};
  function programar(){
+  if(DIARIA)return;
   if(dest()==='servidor')pend=()=>escribirS().catch(x=>{errS='1';pintar()});
   else{if(est!=='activa')return;pend=()=>escribir().catch(x=>{est='permiso';pintar()})}
   const g=grande(),probar=()=>{if(g&&ocupado(60000)){t=setTimeout(probar,5000);return}hacer()};
