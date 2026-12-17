@@ -45,8 +45,10 @@ function vPresPdf(e){
   +'<div class="mut" style="margin:0 18px 10px">El modelo y el periodo se deducen del nombre del fichero y del texto del PDF; si no acierta, corrígelo en la lista.</div></div>'}
 /* texto, modelo, periodo, importes y casillas de un PDF */
 async function pdfAnalizar(nombre,buf,anio){const P=await pdfPaginas(buf);let tx=pdfLineasDe(P).join(' ');if(tx.replace(/\f|\s/g,'').length<5)tx=await pdfTexto(buf);
- const legible=tx.replace(/\f|\s/g,'').length>=5,det=pdfDetectar(nombre,tx,anio);if(!det.modelo)det.modelo=pdfModeloDe(P);if(!det.modelo){const mm=/Modelo\s+(A22|\d{3})\b/i.exec(tx);if(mm&&PDF_MODELOS.includes(mm[1].toUpperCase()))det.modelo=mm[1].toUpperCase()}const pp=pdfPeriodoDe(P);if(pp)det.per=pp;if(det.modelo==='583'){const q=pdf583Per(tx);if(q)det.per=q}if(['180','190','193','200','232'].includes(det.modelo))det.per=(String(det.per).match(/^\d{4}/)||[String(anio)])[0];
- return{det,legible,lec:det.modelo?pdfImportes(det.modelo,P):null,cas:det.modelo?pdfCasillasCG(P):null}}
+ const legible=tx.replace(/\f|\s/g,'').length>=5,det=pdfDetectar(nombre,tx,anio);if(!det.modelo)det.modelo=pdfModeloDe(P);if(!det.modelo){const mm=/Modelo\s+(A22|\d{3})\b/i.exec(tx);if(mm&&PDF_MODELOS.includes(mm[1].toUpperCase()))det.modelo=mm[1].toUpperCase()}const pp=pdfPeriodoDe(P);if(pp)det.per=pp;
+ det.per=pdfPerSegunNombre(nombre,det.per);if(det.modelo==='583'){const q=pdf583Per(tx);if(q)det.per=q}if(['180','190','193','200','232'].includes(det.modelo))det.per=(String(det.per).match(/^\d{4}/)||[String(anio)])[0];
+ const lec=det.modelo?pdfImportes(det.modelo,P):null;if(det.modelo==='INT'&&lec&&lec.imp._per)det.per=lec.imp._per; // el Intrastat lleva su periodo dentro
+ return{det,legible,lec,cas:det.modelo?pdfCasillasCG(P):null}}
 /* carga común: selector y arrastrar-soltar. Devuelve el aviso para el usuario. */
 async function cargarPdfs(files){const e=E();if(!e)return'Primero crea o selecciona una empresa.';
  const fs=[...files],nuevos=[],res=[];let aplicados=0;
