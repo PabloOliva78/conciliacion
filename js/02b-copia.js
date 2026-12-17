@@ -37,7 +37,7 @@ const Copia=(()=>{
    try{for await(const[n]of h.entries())if(/^copia-\d{4}-\d{2}-\d{2}\.json$/.test(n))await h.removeEntry(n)}catch(e){} // solo hay una copia: las fechadas de antes se quitan
   pintar()}
  /* la copia entera tarda varios segundos con muchos datos: entonces espera a un minuto sin tocar nada, o a salir de la ventana */
- let pend=null;
+ let pend=null,oculta=null;
  const grande=()=>{try{return db.emp.reduce((s,e)=>s+(e.libro||[]).length+(e.mayor||[]).length,0)>20000}catch(x){return false}};
  const hacer=()=>{if(!pend)return;const f=pend;pend=null;clearTimeout(t);f()};
  function programar(){
@@ -45,7 +45,7 @@ const Copia=(()=>{
   else{if(est!=='activa')return;pend=()=>escribir().catch(x=>{est='permiso';pintar()})}
   const g=grande(),probar=()=>{if(g&&ocupado(60000)){t=setTimeout(probar,5000);return}hacer()};
   clearTimeout(t);t=setTimeout(probar,g?15000:4000)}
- if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hacer()});
+ if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{clearTimeout(oculta);if(document.visibilityState==='hidden')oculta=setTimeout(hacer,30000)}); // medio minuto fuera: cambiar un momento de ventana no para la app
  async function activar(cambiar){const prev=h;
   try{if(!h||cambiar){h=await showDirectoryPicker({id:'conc-copias',mode:'readwrite',startIn:'documents'});await kv('readwrite',s=>s.put(h,'dir'))}
    if(!await perm(true)){est='permiso';pintar();return}
