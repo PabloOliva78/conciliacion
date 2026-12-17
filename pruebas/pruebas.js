@@ -400,5 +400,6 @@ prueba('pdf 200 impreso completo (2022): resultado = 01586, no la 00621 de Otras
   prueba('correcciones de ContaGestión: aplicarlas dos veces no cambia nada', [corrLibro(e)===0&&sum('R.UE')===90&&sum('R.UE.S')===60&&e.libro.every(x=>x.libro==='R')],[true]);
 }
 {const fila=(f,d,v,doc)=>[f,d,'FRA','18','11','3','31052090',1,v,v,'FR1','x','y',doc],e={intra:{rows:[fila('27/11/2026','Llegadas',10,'a'),fila('27/11/2026','Distribuciones',5,'b')]},corrCG:{intraMes:[{per:'2026-11',flujo:'Llegada',filas:[fila('30/11/2026','Llegadas',99,'c')]}]}};prueba('correcciones: el mes del Intrastat queda con las líneas de ContaGestión y las otras se guardan aparte',[corrIntra(e),e.intra.rows.map(r=>r[13]),e.intra.quitadas.map(r=>r[13]),corrIntra(e)],[1,['b','c'],['a'],0])}
+{const bk=(b,q)=>({bk:{X:[b,q]}}),L={'2.600':bk(100,21),'CERO':bk(0,0),'A1':bk(5,0)},S={'2600':bk(100,21),'Z0':bk(0,0)};siiParejas(L,S);prueba('SII: empareja el número escrito de otra forma y no cuenta las facturas a cero sueltas',[Object.keys(L).sort(),Object.keys(S)],[['2600','A1'],['2600']])}
 console.log(mal.length?'\nFALLAN '+mal.length+' prueba(s):\n'+mal.join('\n'):'\nTodas las pruebas pasan ('+ok+').');
 process.exit(mal.length?1:0);
