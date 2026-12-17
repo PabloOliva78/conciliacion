@@ -130,6 +130,7 @@ const LCOLS=['fecha','libro','codigo','base','cuota','factura','tercero'],MCOLS=
    base y cuota con el signo de su homónimo del libro soportado (R.UE.NR ↔ S.UE.NR…, mismo asiento y factura). Lo cambiado a mano (origM) no se toca. Devuelve cuántas líneas ha cambiado. */
 function ajustarLibros(e){
  let n=0;const L=e.libro||[];if(!L.length)return 0;
+ for(const r of L){const a=String(r.asiento||'').trim();if(/^02\d+$/.test(a)){r.asiento='HER-'+a;n++}} // los asientos 02 llevan siempre HER- delante
  for(const r of L){if(!r.origM){const l=ladoDe(r),m=r.src==='R'&&l==='S';if(r.libro!==l||!!r.mov!==m)n++;r.libro=l;r.mov=m}}
  const idx=new Map();for(const r of L)if(/^S\./.test(r.codigo)){const k=r.asiento+'|'+r.factura+'|'+r.codigo;(idx.get(k)||idx.set(k,[]).get(k)).push(r)}
  for(const r of L){if(!SIGNO_R.has(r.codigo)||r.origM)continue;
@@ -143,7 +144,9 @@ const reglaAsiento02=r=>{if(!/^4720/.test(String(r.cuenta||'').replace(/\D/g,'')
 const reglaHaber472=r=>{let k=false;if(esCta472H(r.cuenta)&&num(r.haber)&&!Asiento.esLiquidacion(r.asiento)){r.debe=Math.round((num(r.debe)-num(r.haber))*100)/100;r.haber=0;k=true}if(reglaAsiento02(r))k=true;return k};
 /* EXCEPCION (14/12/2026): en la 4720.0, un asiento 02xxxxxx (o HER-02xxxxxx) con una linea en el debe y otra igual en el haber (ISP de activo fijo) se queda solo con la del debe; la del haber se descarta antes de la regla del haber. */
 const sinHaberGemelo02=rows=>{const k=r=>Asiento.clave(r.asiento),c4=r=>/^4720/.test(String(r.cuenta||'').replace(/\D/g,'')),d=new Set(rows.filter(r=>c4(r)&&num(r.debe)>0&&/^02\d+$/.test(k(r))).map(r=>k(r)+'|'+Math.round(num(r.debe)*100)));return rows.filter(r=>!(c4(r)&&num(r.haber)>0&&!num(r.debe)&&/^02\d+$/.test(k(r))&&d.has(k(r)+'|'+Math.round(num(r.haber)*100))))};
-function ajustarMayor(e){let n=0;for(const r of e.mayor||[])if(reglaHaber472(r))n++;return n}
+/* la misma excepción para lo que ya estaba cargado con el haber convertido en debe negativo: de cada pareja +X / −X de un asiento 02 en la 4720 se quita la negativa */
+const gemeloNeg02=rows=>{const c=r=>/^4720/.test(String(r.cuenta||'').replace(/\D/g,''))&&/^02\d+$/.test(Asiento.clave(r.asiento)),k=r=>Asiento.clave(r.asiento)+'|'+Math.round(Math.abs(num(r.debe))*100),pos=new Map(),fuera=new Set();for(const r of rows)if(c(r)&&num(r.debe)>0)pos.set(k(r),(pos.get(k(r))||0)+1);for(const r of rows)if(c(r)&&num(r.debe)<0&&pos.get(k(r))){pos.set(k(r),pos.get(k(r))-1);fuera.add(r)}return fuera};
+function ajustarMayor(e){let n=0;for(const r of e.mayor||[])if(reglaHaber472(r))n++;const q=gemeloNeg02(e.mayor||[]);if(q.size){e.mayor=e.mayor.filter(r=>!q.has(r));n+=q.size}return n}
 function limpiarFilas(kind,rows){return kind==='libro'?rows.map(r=>({fecha:fes(r.fecha),libro:(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',codigo:r.codigo,base:num(r.base),cuota:num(r.cuota),factura:r.factura,tercero:r.tercero,asiento:r.asiento||'',ffac:fes(r.ffac||''),nif:r.nif||'',src:r.src||(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',mov:!!r.mov,orig:r.orig||''})):
   sinHaberGemelo02(rows.map(r=>({fecha:fes(r.fecha),cuenta:r.cuenta,debe:num(r.debe),haber:num(r.haber),asiento:r.asiento,concepto:r.concepto}))).map(o=>{reglaHaber472(o);return o})}
 function loadRows(kind,rows){
