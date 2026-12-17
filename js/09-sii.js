@@ -24,7 +24,7 @@ function libroInv(e,tipo){const M={};
  e.libro.filter(inP).forEach(r=>{const c=CODES[r.codigo];if(r.codigo==='R.UE.VA')return; /* anticipos intracomunitarios: no van al SII */if(r.codigo==='S.NAC.NS'&&espejoNS(e,r))return;
   if(tipo==='E'){if(r.libro!=='R'||SIGNO_R.has(r.codigo)||isRet(r.codigo)||(c&&c.t<0))return}
   else if(r.libro!=='S'||isRet(r.codigo)||(c&&c.t<0))return;
-  const x=M[normF(r.factura)]??={fac:r.factura,fecha:r.fecha,cod:new Set(),bk:{}},k=libroKey(r.codigo,tipo),y=x.bk[k]??=[0,0];x.cod.add(r.codigo);y[0]+=k==='RC'||r.codigo==='R.NAC.NS'?0:r.base;y[1]+=r.cuota});
+  const x=M[normF(r.factura)]??={fac:r.factura,fecha:r.fecha,cod:new Set(),bk:{}},k=libroKey(r.codigo,tipo),y=x.bk[k]??=[0,0];x.cod.add(r.codigo);y[0]+=k==='RC'?0:r.base;y[1]+=r.cuota;if(r.codigo==='R.NAC.NS')x.ns=(x.ns||0)+ +r.base});
  return M}
 /* S.NAC.NS que es el espejo de otra línea con IVA de la misma factura y base: no cuenta dos veces */
 const espejoNS=(e,n)=>(e.libro||[]).some(c=>c!==n&&c.factura===n.factura&&c.asiento===n.asiento&&c.codigo!=='S.NAC.NS'&&!isRet(c.codigo)&&Math.abs(+c.cuota||0)>.005&&Math.abs((+c.base||0)-(+n.base||0))<.01);
@@ -34,9 +34,13 @@ function siiParejas(L,S){
  const libres=new Map();for(const k in S)if(!L[k]){const q=suelto(k);if(q)(libres.get(q)||libres.set(q,[]).get(q)).push(k)}
  for(const k of Object.keys(L)){if(S[k])continue;const c=libres.get(suelto(k));if(!c)continue;const[a,b]=t(L[k]),i=c.findIndex(x=>{const[y,z]=t(S[x]);return Math.abs(a-y)<=.1&&Math.abs(b-z)<=.1});if(i<0)continue;const x=c.splice(i,1)[0];L[x]=L[k];delete L[k]}
  for(const[A,B]of[[L,S],[S,L]])for(const k of Object.keys(A)){if(B[k])continue;const[a,b]=t(A[k]);if(Math.abs(a)<.01&&Math.abs(b)<.01)delete A[k]}}
+/* La base no sujeta (R.NAC.NS) el SII a veces no la lleva en base imponible: se descuenta solo si así la factura cuadra */
+function siiSinNs(L,S){
+ const t=o=>sum(Object.values(o),v=>v[0]);
+ for(const k of Object.keys(L)){const x=L[k],s=S[k];if(!x.ns||!s||!x.bk.N)continue;const sb=t(s.bk),lb=t(x.bk);if(Math.abs(lb-sb)>.1&&Math.abs(lb-x.ns-sb)<=.1){x.bk.N=[x.bk.N[0]-x.ns,x.bk.N[1]];if(!x.bk.N[0]&&!x.bk.N[1])delete x.bk.N}}}
 function cruzar(e,tipo){
  const L=libroInv(e,tipo),S={};(e.sii?.[tipo]||[]).filter(s=>!ui.per||perK(s.per)===ui.per).forEach(s=>{const k=normF(s.fac),p=S[k];if(!p){S[k]=s;return}const bk={};for(const o of[p.bk,s.bk])for(const[c,v]of Object.entries(o)){const y=bk[c]??=[0,0];y[0]+=v[0];y[1]+=v[1]}S[k]={...p,bk,cuadre:p.cuadre===s.cuadre?p.cuadre:'No contrastable'}}); /* misma factura declarada dos veces (p. ej. dos proveedores con el mismo nº): se suman, igual que en el libro */
- siiParejas(L,S);const tot=o=>[sum(Object.values(o),v=>v[0]),sum(Object.values(o),v=>v[1])];
+ siiParejas(L,S);const tot=o=>[sum(Object.values(o),v=>v[0]),sum(Object.values(o),v=>v[1])];siiSinNs(L,S);
  return[...new Set([...Object.keys(L),...Object.keys(S)])].map(k=>{const l=L[k],s=S[k];let est,why=[];
   if(l&&!s)est='Solo en libro';else if(!l&&s)est='Solo en SII';else{
    const all=[...new Set([...Object.keys(l.bk),...Object.keys(s.bk)])],[lb,lq]=tot(l.bk),[sb,sq]=tot(s.bk);
