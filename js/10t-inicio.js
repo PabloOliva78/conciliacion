@@ -32,6 +32,16 @@ function iniModelos(e,p){const base=['111','115','123','303','349'].filter(m=>pr
 /* el 583 solo sale en el mes en que se presenta: febrero (4T), mayo (1T), septiembre (2T) y noviembre (3T y anual); una empresa con pago único (menos de 500.000 €), solo noviembre */
 function ini583Toca(e,p){let ms=[];const a=/^(\d{4})-(\d{2})$/.exec(p),b=/^(\d{4})-T(\d)$/.exec(p);if(a)ms=[+a[2]];else if(b)ms=[1,2,3].map(i=>(+b[2]-1)*3+i);else return true;
  let grande=true;try{grande=calc583(e,+String(p).slice(0,4)).grande}catch(x){}const dev=grande?[2,5,9,11]:[11];return ms.some(m=>dev.includes(m))}
+/* saldos de Inicio: el saldo acumulado de la cuenta a fin del periodo frente al impuesto, el libro de IVA o la Seguridad Social del periodo; hasta ±0,90 se da por bueno (17/12/2026) */
+const INI_TOL=0.90;
+const INI_IMP={'470.01':['Modelo 303 a compensar',(e,p)=>{const v=m303Neto(e,p);return v==null?null:Math.max(0,-v)}],'4750.01':['Modelo 303 a pagar',(e,p)=>{const v=m303Neto(e,p);return v==null?null:Math.max(0,v)}],'4750.10':['303 · IVA de aduanas',(e,p)=>{const v=presV(e,'303',p,'adu');return v==null||v===''?null:+v}],
+ '4751.01':['Modelo 111',(e,p)=>iniPres(e,'111',p)],'4751.02':['Modelo 115',(e,p)=>iniPres(e,'115',p)],'4751.04':['Modelo 123',(e,p)=>iniPres(e,'123',p)],'4709.01':['Modelo 200 a devolver',(e,p)=>{const v=modelAmount(e,'m200',p).presentado;return v==null?null:Math.max(0,-v)}]};
+function iniSaldo(e,a,p){const C=cuenta(e,a),r2=v=>Math.round(v*100)/100,q=/^(\d{4})-T(\d)$/.exec(p),fin=q?q[1]+'-'+String(q[2]*3).padStart(2,'0'):p,ini=q?q[1]+'-'+String(q[2]*3-2).padStart(2,'0'):p,hasta=C.all.filter(r=>{const m=mes(r.fecha);return m!=='sin fecha'&&m<=fin}),saldo=r2(C.saldo(hasta)),T=INI_IMP[a.n];
+ if(T){const of=T[1](e,p);return{saldo,eti:T[0],of,dif:of==null?(Math.abs(saldo)<=INI_TOL?0:null):r2(saldo-of)}}
+ const d=ctaCalc(e,a);
+ /* cuentas de IVA: lo cargado en el periodo (sin las liquidaciones, que lo dejan a cero) frente al libro */
+ if(/^iva/.test(a.contra)){const mov=r2(C.saldo(hasta.filter(r=>mes(r.fecha)>=ini&&!Asiento.esLiquidacion(r.asiento))));return{saldo,eti:'Libro de IVA',of:d.of,mov,dif:d.of==null?null:r2(mov-d.of)}}
+ return{saldo,eti:a.contra==='ss'?'Seguridad Social':NOMK[a.contra]?'Nóminas':'Impuesto',of:d.of,mov:NOMK[a.contra]?r2(d.sc):null,dif:d.dif==null?null:r2(d.dif)}}
 function vInicio(e){const y=presYear(e),ps=perList(e,y),p=iniPer(e,y),per=perName(p),cfg=cfgOf(e);
  const selP='<select id="iniP" style="border:1.5px solid #cfd8e3;border-radius:8px;padding:2px 8px;font:inherit">'+ps.map(q=>'<option value="'+q+'"'+(q===p?' selected':'')+'>'+esc(perName(q))+'</option>').join('')+'</select>';
  const ms=iniModelos(e,p),pend=[],info={};
@@ -57,8 +67,9 @@ function vInicio(e){const y=presYear(e),ps=perList(e,y),p=iniPer(e,y),per=perNam
  /* 3) saldos de las cuentas contables frente al impuesto, a fin del periodo */
  const old=ui.per;let ctas='';
  try{ui.per=p;const L=(cfg.ctas||[]).filter(a=>a.sel!==false&&a.n&&!iniOculta(a.n));
-  ctas=L.length?iniGrid(L.map(a=>{let d;try{d=ctaCalc(e,a)}catch(x){return''}const es=estadoConc(d.dif,a.contra==='no'),col=es[0]==='ok'?'v':es[0]==='dif'?'r':es[0]==='no'?'z':'a';
-   return iniCard('Cuentas contables|0',a.n+' · '+(a.nom||''),iniV(iniG(d.sc))+iniS(d.of==null?'Impuesto: –':'Impuesto '+iniG(d.of))+iniS(es[0]==='ok'?iniOk():es[0]==='dif'?iniKo('Dif. '+iniG(d.dif)):es[0]==='no'?iniNd('No concilia'):iniNd('Pendiente')),col)}).join('')):'<div class="mut">Elige las cuentas a conciliar en Empresas → Configurar.</div>'}
+  ctas=L.length?iniGrid(L.map(a=>{let d;try{d=iniSaldo(e,a,p)}catch(x){return''}
+   const no=a.contra==='no',ok=d.dif!=null&&Math.abs(d.dif)<=INI_TOL+1e-9,col=no?'z':d.dif==null?'a':ok?'v':'r';
+   return iniCard('Cuentas contables|0',a.n+' · '+(a.nom||''),iniV(iniG(d.saldo))+iniS(esc(d.eti)+': '+(d.of==null?'–':iniG(d.of)))+(d.mov==null?'':iniS('En cuenta: '+iniG(d.mov)))+iniS(no?iniNd('No concilia'):d.dif==null?iniNd('Pendiente'):ok?iniOk():iniKo('Dif. '+iniG(d.dif))),col)}).join('')):'<div class="mut">Elige las cuentas a conciliar en Empresas → Configurar.</div>'}
  finally{ui.per=old}
  /* conciliación 202: el pago fraccionado del periodo (abril, octubre y diciembre) frente a la cuenta de pagos a cuenta */
  {let st=iniNd('No toca en este periodo'),col='z',det='';
