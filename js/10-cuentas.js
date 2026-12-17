@@ -26,6 +26,8 @@ const cfgOf=e=>{(e.cfg?.ctas||[]).forEach(a=>{if(a.contra==='ret')a.contra='m111
   // cuentas 472 creadas antes: 4720.0 con todo el soportado → nacional; 4722.00 y 4722.01 sin importes escritos a mano → intracomunitario y DUA
   if(a.n==='4720.0'&&a.contra==='ivaS')a.contra='ivaSN';
   if(a.n==='640.2'){a.n='642.1';if(a.nom==='Sueldos y salarios')a.nom='Seguridad Social a cargo de la empresa'} // la 640.2 se sustituyó por la 642.1
+  // «Modelo 202 a devolver / a pagar» se quitaron: eran del modelo 200
+  for(const c of a.cols||[])if(/^Modelo 202 a (devolver|pagar)$/.test(c.tipo))c.tipo=c.tipo.replace('202','200');
   const sinMan=!Object.values(a.man||{}).some(v=>v!=null);
   if(a.n==='4722.00'&&a.contra==='man'&&sinMan){a.contra='ivaSI';if(!a.nom)a.nom='H.P. IVA soportado intracomunitario'}
   if(a.n==='4722.01'&&a.contra==='man'&&sinMan){a.contra='ivaSD';if(!a.nom)a.nom='H.P. IVA soportado DUA (importaciones)'}});return cfgNew(e)};
@@ -86,7 +88,7 @@ const selCtas=e=>cfgOf(e).ctas.filter(a=>a.sel!==false&&a.n);
 /* Colores de las pestañas de cuentas (14/12/2026, elegidos por el usuario): a azul, y amarillo, v verde, o naranja, r rojo, p violeta (631); el resto, gris. */
 const grupoCta=n=>/^(465|476|640|642)\./.test(n)?'a':/^(470|4720|4722|4750|477)\./.test(n)?'y':/^473\./.test(n)?'v':/^(4709|4752)\./.test(n)?'o':/^4751\./.test(n)?'r':/^631\./.test(n)?'p':'n';
 const tabsOf=e=>ui.mod==='Cuentas contables'?(e?selCtas(e).map(a=>a.n):[]):MODS[ui.mod].t;
-const RTIPOS=['','Debe','Haber','Suma','Resta','Saldo cuenta','Saldo del mes','Acumulado','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 200 a pagar','Modelo 200 a devolver','Modelo 202','Modelo 202 a devolver','Modelo 202 a pagar','Libro IVA soportado nacional','Libro IVA soportado intracom.','Libro IVA soportado DUAs','Libro IVA repercutido','Modelo 583','Modelo 592','Fórmula del mes'],RNOM={dev:'Total devengado',liq:'Líquido',ss:'Total Seguridad Social'};
+const RTIPOS=['','Debe','Haber','Suma','Resta','Saldo cuenta','Saldo del mes','Acumulado','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 200 a pagar','Modelo 200 a devolver','Modelo 202','Libro IVA soportado nacional','Libro IVA soportado intracom.','Libro IVA soportado DUAs','Libro IVA repercutido','Modelo 583','Modelo 592','Fórmula del mes'],RNOM={dev:'Total devengado',liq:'Líquido',ss:'Total Seguridad Social'};
 const FORM_OK=/^[+-]?C\d+([+-]C\d+)*$/;
 const evalF=(f,v)=>{f=String(f||'').toUpperCase().replace(/\s+/g,'');if(!FORM_OK.test(f))return null;let t=0;for(const m of f.matchAll(/([+-]?)C(\d+)/g))t+=(m[1]==='-'?-1:1)*(v[+m[2]-1]||0);return Math.round(t*100)/100};
 const anioSig=p=>String(p).replace(/^\d{4}/,y=>String(+y+1));
@@ -119,7 +121,6 @@ function ctaRes(e,a){
    if(LIBOP[t]){const L=libG(pm);return L.length?(LIBOP[t]==='ivaR'?calc(e,L,[]).rep:sopGrupo(L,SOPG[LIBOP[t]])):null}
     if(t==='Modelo 200 a devolver'||t==='Modelo 200 a pagar'){const v=modG('Modelo 200',pm);return v==null?null:t==='Modelo 200 a pagar'?(v>0?v:0):(v<0?-v:0)} // 200: positivo = a pagar, negativo = a devolver
     if(t==='Modelo 200')return positivo(a,t,modG(t,pm));
-    if(t==='Modelo 202 a devolver'||t==='Modelo 202 a pagar'){const v=modG('Modelo 202',pm);return v==null?null:t==='Modelo 202 a pagar'?(v>0?v:0):(v<0?-v:0)} // 202: positivo = a pagar, negativo = a devolver
     if(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar'||MODOP[t])return modG(t,pm); // a compensar (resultado negativo) y a pagar (positivo)
    
    return null});
@@ -141,7 +142,7 @@ function vResCfg(e,a,ci){
  <div class="mut">Siglas: prefijo del número de asiento (vacío = todos). Suma = debe + haber; Resta = −(debe + haber). Saldo cuenta y Acumulado van sumando mes a mes según la naturaleza de la cuenta. Saldo del mes = movimiento neto del mes con el mismo signo que Saldo cuenta (acreedora: haber − debe; deudora: debe − haber). Fórmula: C1+C2-C3 con las columnas del mismo mes.</div></details>`}
 function vResTabla(e,a){
  const R=ctaRes(e,a);if(!R.cols.length)return'<div class="empty">Añade columnas con «+ columna» en «Columnas del resumen».</div>';
- const tot=R.cols.map((c,i)=>['Debe','Haber','Suma','Resta','Saldo del mes','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 200 a pagar','Modelo 200 a devolver','Modelo 202','Modelo 202 a devolver','Modelo 202 a pagar','Libro IVA soportado nacional','Libro IVA soportado intracom.','Libro IVA soportado DUAs','Libro IVA repercutido','Modelo 583','Modelo 592','Fórmula del mes'].includes(c.tipo)?sum(R.rows,r=>r.vals[i]||0):null);
+ const tot=R.cols.map((c,i)=>['Debe','Haber','Suma','Resta','Saldo del mes','Importe de nómina','Modelo 111','Modelo 115','Modelo 123','Modelo 303','Modelo 303 a compensar','Modelo 303 a pagar','Modelo 200','Modelo 200 a pagar','Modelo 200 a devolver','Modelo 202','Libro IVA soportado nacional','Libro IVA soportado intracom.','Libro IVA soportado DUAs','Libro IVA repercutido','Modelo 583','Modelo 592','Fórmula del mes'].includes(c.tipo)?sum(R.rows,r=>r.vals[i]||0):null);
  /* zonas de color por tipo de columna: Debe naranja, Haber azul, Saldo del mes verde (solo relleno), Saldo cuenta y Acumulado amarillo, Modelo rojo; columnas seguidas del mismo tipo forman un solo cuadro */
   const zn=R.cols.map(c=>/^Modelo /.test(c.tipo)?'m':({'Debe':'d','Haber':'h','Saldo del mes':'s','Saldo cuenta':'c','Acumulado':'a'})[c.tipo]||''),zc=(i,ri)=>{const z=zn[i];return z?' z z'+z+(zn[i-1]!==z?' zf':'')+(zn[i+1]!==z?' zl':'')+(ri===0?' zt':'')+(ri===R.rows.length-1?' zb':''):''};
  return`<table class="res"><tr><th class="l">Periodo</th>${R.cols.map((c,i)=>`<th>${esc(c.nom||'Col. '+(i+1))}</th>`).join('')}</tr>
