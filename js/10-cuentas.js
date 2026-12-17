@@ -95,7 +95,7 @@ const anioSig=p=>String(p).replace(/^\d{4}/,y=>String(+y+1));
 /* columnas del resumen en las que se puede escribir encima: la de nómina, la del modelo 200 y las de libros de IVA (lo escrito se guarda en la cuenta) */
 /* 4750.01 de Herogra Fertilizantes: esos tres meses no se muestran en la columna del 303 (17/12/2026); los impuestos presentados no se tocan */
 function sin303(e,a,pm){return /HEROGRA FERTILIZANTES/i.test(e.nombre||'')&&a.n==='4750.01'&&['2020-12','2021-01','2021-06'].includes(String(pm))}
-const manK=c=>/^Modelo 303/.test(c.tipo)?'m303'+(c.tipo.endsWith('compensar')?'c':c.tipo.endsWith('pagar')?'p':''):c.tipo==='Importe de nómina'?c.nomi:c.tipo==='Modelo 200'?'m200':c.tipo==='Modelo 200 a pagar'?'m200p':c.tipo==='Modelo 200 a devolver'?'m200d':LIBOP[c.tipo]?'lib_'+LIBOP[c.tipo]:'';
+const manK=c=>c.tipo==='Modelo 115'?'m115':/^Modelo 303/.test(c.tipo)?'m303'+(c.tipo.endsWith('compensar')?'c':c.tipo.endsWith('pagar')?'p':''):c.tipo==='Importe de nómina'?c.nomi:c.tipo==='Modelo 200'?'m200':c.tipo==='Modelo 200 a pagar'?'m200p':c.tipo==='Modelo 200 a devolver'?'m200d':LIBOP[c.tipo]?'lib_'+LIBOP[c.tipo]:'';
 /* en las cuentas 4709 (deudora por devolución) el modelo 200 a devolver se enseña siempre en positivo */
 const positivo=(a,t,v)=>v!=null&&(t==='Modelo 200 a devolver'||(t==='Modelo 200'&&/^4709/.test(a.n)))?Math.abs(v):v;
 const mesSig=p=>{if(/^\d{4}$/.test(p))return String(+p+1);let q=p.match(/^(\d{4})-T(\d)$/);if(q){let y=+q[1],n=+q[2]+1;if(n>4){n=1;y++}return y+'-T'+n}let[y,m]=p.split('-').map(Number);m++;if(m>12){m=1;y++}return y+'-'+String(m).padStart(2,'0')};
@@ -128,15 +128,17 @@ function ctaRes(e,a){
    
    return null});
   cols.forEach((c,i)=>{if(c.tipo==='Fórmula del mes'){const v=evalF(c.form,vals);vals[i]=v}});
+  /* 4751.02: solo los periodos con movimientos en la cuenta; lo presentado sin apuntes no cuenta ni se acumula (17/12/2026) */
+  if(a.n==='4751.02'&&!cols.some((c,i)=>!/^Modelo|^Saldo cuenta|^Acumulado/.test(c.tipo)&&!/^dif/i.test(c.nom||'')&&Math.abs(vals[i]||0)>0.004))return null;
   cols.forEach((c,i)=>{if(c.tipo==='Acumulado'){let s=cols.findIndex((x,j)=>j!==i&&/^dif/i.test(x.nom||''));if(s<0)s=i-1;let v=s>=0?(vals[s]||0):0;
     /* 4751.01: suma todas las columnas DIF que tiene pegadas a su izquierda (prof. y nóminas) */
     if(a.n==='4751.01'&&i>0&&/^dif/i.test(cols[i-1].nom||'')){v=0;for(let j=i-1;j>=0&&/^dif/i.test(cols[j].nom||'');j--)v+=vals[j]||0}
     acc[i]=(acc[i]||0)+v;vals[i]=acc[i]}});
   if(smK>=0)cols.forEach((c,i)=>{if(c.tipo==='Saldo cuenta'){sal[i]=(sal[i]||0)+(vals[smK]||0);vals[i]=sal[i]}});
-  return{p,vals}});
+  return{p,vals}}).filter(Boolean);
  /* solo salen los periodos con movimientos: de la cuenta, o con algún importe en una columna (nómina, modelo, libro…); los saldos arrastrados no cuentan */
  const conMov=new Set(all.map(keyR));
- return{cols,rows:rows.filter(r=>conMov.has(r.p)||r.vals.some((v,i)=>!['Saldo cuenta','Acumulado'].includes(cols[i].tipo)&&Math.abs(v||0)>0.004)),G,nat}}
+ return{cols,rows:rows.filter(r=>a.n==='4751.02'||conMov.has(r.p)||r.vals.some((v,i)=>!['Saldo cuenta','Acumulado'].includes(cols[i].tipo)&&Math.abs(v||0)>0.004)),G,nat}}
 function vResCfg(e,a,ci){
  const cols=a.cols||[];
  const fld=(i,k,h)=>`<input data-rc="${ci}|${i}|${k}" value="${esc(cols[i][k]||'')}" placeholder="${h}" style="width:100%">`;
@@ -152,7 +154,7 @@ function vResTabla(e,a){
  /* zonas de color por tipo de columna: Debe naranja, Haber azul, Saldo del mes verde (solo relleno), Saldo cuenta y Acumulado amarillo, Modelo rojo; columnas seguidas del mismo tipo forman un solo cuadro */
   const zn=R.cols.map(c=>/^Modelo /.test(c.tipo)?'m':({'Debe':'d','Haber':'h','Saldo del mes':'s','Saldo cuenta':'c','Acumulado':'a'})[c.tipo]||''),zc=(i,ri)=>{const z=zn[i];return z?' z z'+z+(zn[i-1]!==z?' zf':'')+(zn[i+1]!==z?' zl':'')+(ri===0?' zt':'')+(ri===R.rows.length-1?' zb':''):''};
  return`<table class="res"><tr><th class="l">Periodo</th>${R.cols.map((c,i)=>`<th>${esc(c.nom||'Col. '+(i+1))}</th>`).join('')}</tr>
- ${R.rows.map((r,ri)=>`<tr class="rw${/-(12|T4)$/.test(r.p)?' fa':''}" ${ui.per===r.p?'style="outline:2px solid #1a73e8"':''}><td class="l">${perName(r.p)}</td>${r.vals.map((v,i)=>{const k=MODOP[R.cols[i].tipo],pm=R.cols[i].mov==='sig'?mesSig(r.p):R.cols[i].mov==='ano'?anioSig(r.p):r.p,cz=zc(i,ri),cl=cz?' class="'+cz.trim()+'"':'';const c=R.cols[i],mk=manK(c);if(mk){const man=((a.nomMan||{})[mk]||{})[pm]!=null,de=/^m[23]0/.test(mk)?'de los impuestos presentados':mk.startsWith('lib_')?'del libro de IVA':'del Excel de la nómina';return`<td${cl} contenteditable="true" spellcheck="false" data-nomg="${esc(a.n)}|${mk}|${pm}" data-v="${v==null?'':v}" title="${man?'Escrito a mano. Ponga 0 para volver a lo '+de:'Viene '+de+'. Se puede escribir encima'}">${v==null?'—':fmt(v)}</td>`}return k&&R.G===R.nat?`<td${cl} contenteditable="true" spellcheck="false" data-mod="${k}|${pm}">${v==null?'—':fmt(v)}</td>`:`<td${cl}>${v==null?'—':fmt(v)}</td>`}).join('')}</tr>`).join('')||'<tr><td colspan="9" class="mut">Sin periodos cargados</td></tr>'}
+ ${R.rows.map((r,ri)=>`<tr class="rw${/-(12|T4)$/.test(r.p)?' fa':''}" ${ui.per===r.p?'style="outline:2px solid #1a73e8"':''}><td class="l">${perName(r.p)}</td>${r.vals.map((v,i)=>{const k=MODOP[R.cols[i].tipo],pm=R.cols[i].mov==='sig'?mesSig(r.p):R.cols[i].mov==='ano'?anioSig(r.p):r.p,cz=zc(i,ri),cl=cz?' class="'+cz.trim()+'"':'';const c=R.cols[i],mk=manK(c);if(mk){const man=((a.nomMan||{})[mk]||{})[pm]!=null,de=/^m\d/.test(mk)?'de los impuestos presentados':mk.startsWith('lib_')?'del libro de IVA':'del Excel de la nómina';return`<td${cl} contenteditable="true" spellcheck="false" data-nomg="${esc(a.n)}|${mk}|${pm}" data-v="${v==null?'':v}" title="${man?'Escrito a mano. Ponga 0 para volver a lo '+de:'Viene '+de+'. Se puede escribir encima'}">${v==null?'—':fmt(v)}</td>`}return k&&R.G===R.nat?`<td${cl} contenteditable="true" spellcheck="false" data-mod="${k}|${pm}">${v==null?'—':fmt(v)}</td>`:`<td${cl}>${v==null?'—':fmt(v)}</td>`}).join('')}</tr>`).join('')||'<tr><td colspan="9" class="mut">Sin periodos cargados</td></tr>'}
  <tr class="tt"><td class="l"><b>Total</b></td>${tot.map(v=>`<td><b>${v==null?'—':fmt(v)}</b></td>`).join('')}</tr></table>`}
 const fkey=f=>{const m=String(f).match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0'):'0'};
 const IX_M=new WeakMap();const ixMayor=e=>{const k=VER_DATOS+'|'+e.mayor.length;let c=IX_M.get(e);if(!c||c.k!==k){c={k,m:new Map(e.mayor.map((r,i)=>[r,i]))};IX_M.set(e,c)}return c.m};
