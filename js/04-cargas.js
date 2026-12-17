@@ -150,7 +150,9 @@ function ajustarLibros(e){
 const esCta472H=c=>/^472[02]/.test(String(c||'').replace(/\D/g,''));
 /* REGLA (14/12/2026): en la 4720.0, todo asiento con importe en el debe cuyo número empiece por 02 lleva delante HER- (02xxxx -> HER-02xxxx) y si empieza por 01 lleva delante OD-; un importe en el debe con asiento de liquidación (HER- y cuatro dígitos) pasa a OD-dddd (14/12/2026); y (01xxxx -> OD-01xxxx, otros movimientos del debe; añadido el 14/12/2026). */
 const reglaAsiento02=r=>{if(!/^4720/.test(String(r.cuenta||'').replace(/\D/g,''))||!num(r.debe))return false;const n=Asiento.delDebe(r.asiento);if(n==null)return false;r.asiento=n;return true};
-const reglaHaber472=r=>{let k=false;if(esCta472H(r.cuenta)&&num(r.haber)&&!Asiento.esLiquidacion(r.asiento)){r.debe=Math.round((num(r.debe)-num(r.haber))*100)/100;r.haber=0;k=true}if(reglaAsiento02(r))k=true;return k};
+/* 4722.01 (DUAs): todo asiento del debe lleva HER- delante (17/12/2026) */
+const reglaHer4722=r=>{const a=String(r.asiento==null?'':r.asiento).trim();if(!a||!num(r.debe)||/^HER-/i.test(a)||!acctMatch(r.cuenta,'4722.01'))return false;r.asiento='HER-'+a;return true};
+const reglaHaber472=r=>{let k=false;if(esCta472H(r.cuenta)&&num(r.haber)&&!Asiento.esLiquidacion(r.asiento)){r.debe=Math.round((num(r.debe)-num(r.haber))*100)/100;r.haber=0;k=true}if(reglaAsiento02(r))k=true;if(reglaHer4722(r))k=true;return k};
 /* Asientos 02 de la 4720 (ISP de activo fijo): se quedan las dos líneas, +X y −X, como en ContaGestión (17/12/2026).
    Las versiones 79 a 81 quitaban la negativa: aquí se repone una sola vez en lo que ya estaba cargado, y se quitan las liquidaciones que aquella regla generó. */
 const reponer02=e=>{if(e.rep02||!(e.mayor||[]).length||!(e.libro||[]).length)return 0;e.rep02=1;
