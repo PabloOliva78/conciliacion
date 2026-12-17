@@ -61,7 +61,7 @@ function itSinRepetir(rows,nuevas){const firma=r=>JSON.stringify(IT_COLS.map((_,
 function itAnadir(e,filas){const bc=itDeBC(filas,e);if(bc)filas=bc;const D=itDatos(e),nuevas=[];
  filas.forEach(r=>{if(!r||!r.some(v=>v!==null&&v!==''))return;if(String(r[0]==null?'':r[0]).trim().toLowerCase()==='fecha')return;const f=itD(r[0]);if(!f)return;
   const fila=IT_COLS.map((_,j)=>{const v=r[j];return v instanceof Date?itFmt(itD(v)):(v===undefined?null:v)});fila[0]=itFmt(f);nuevas.push(fila)});
- const add=itSinRepetir(D.rows,nuevas);if(add.length)D.rows.push(...add);save();return{nuevas:add.length,rep:nuevas.length-add.length}}
+ const add=itSinRepetir(D.rows,nuevas);if(add.length)D.rows.push(...add);if(typeof corrIntra==='function')corrIntra(e);save();return{nuevas:add.length,rep:nuevas.length-add.length}}
 /* lee un Excel (la hoja con cabecera «Fecha», o la primera) y un CSV o texto pegado */
 function itFilasTexto(txt){const L=String(txt).split(/\r?\n/).filter(x=>x.trim()),d=L.some(x=>x.includes('\t'))?'\t':(L[0]||'').split(';').length>=(L[0]||'').split(',').length?';':',';return L.map(x=>x.split(d).map(v=>v.trim().replace(/^"|"$/g,'')))}
 function itCols(filas){const hd=filas.find(r=>r&&String(r[0]==null?'':r[0]).trim().toLowerCase()==='fecha');if(!hd)return filas;
@@ -129,7 +129,7 @@ function vIntraConc(e){const D=itDatos(e),C=D.cfg,y=presYear(e),rep=itRep(e),sop
   [iE,mE,dE,iI,mI,dI].forEach((v,k)=>{tot[k]=r(tot[k]+v)});const xE=dE>tol,xI=dI>tol;if(xE)nMayor++;if(xI)nMayor++;
   const may=itBadge(false,'Intrastat > 349');
   return'<tr><td>'+itNm(IT_MES[i])+'</td><td>'+itG(iE)+'</td><td>'+itG(mE)+'</td><td'+(Math.abs(dE)>tol?' style="color:#d93025;font-weight:600"':'')+'>'+itG(dE)+'</td><td>'+est(iE,mE,dE)+(xE?' '+may:'')+'</td><td>'+itG(iI)+'</td><td>'+itG(mI)+'</td><td'+(Math.abs(dI)>tol?' style="color:#d93025;font-weight:600"':'')+'>'+itG(dI)+'</td><td>'+est(iI,mI,dI)+(xI?' '+may:'')+'</td></tr>'});
- const resumen=tablaRes(['Periodo','Intrastat · expediciones','349 clave E (entregas de bienes)','Diferencia','Estado','Intrastat · introducciones','349 clave A (adquisiciones de bienes)','Diferencia','Estado'],
+ const resumen=corrBoton()+tablaRes(['Periodo','Intrastat · expediciones','349 clave E (entregas de bienes)','Diferencia','Estado','Intrastat · introducciones','349 clave A (adquisiciones de bienes)','Diferencia','Estado'],
   filasRes.join('')+'<tr class="tt"><td>TOTAL '+y+'</td>'+[0,1,2].map(k=>'<td>'+fmt(tot[k])+'</td>').join('')+'<td></td>'+[3,4,5].map(k=>'<td>'+fmt(tot[k])+'</td>').join('')+'<td></td></tr>');
  const serv=tablaRes(['Factura','Fecha','NIF','Nombre','País','Base 349 (€)',''],SV.map((s,i)=>'<tr><td>'+esc(s.fac)+'</td><td>'+(s.ok?itFmt(s.fecha):itBadge(false,'No encontrada'))+'</td><td>'+esc(s.nif)+'</td><td>'+esc(s.nombre)+'</td><td>'+esc(s.pais)+'</td><td>'+itG(s.base)+'</td><td><button data-it="servdel" data-i="'+i+'">Quitar</button></td></tr>').join('')
   +'<tr><td><input data-itservadd="1" placeholder="Nº de factura" size="16" style="border:1.5px solid #cfd8e3;border-radius:8px;padding:2px 6px;font:inherit"></td><td colspan="6" class="mut">Escribe el nº de factura del libro de repercutido y pulsa Intro; el resto se rellena solo.</td></tr>');

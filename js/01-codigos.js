@@ -1,7 +1,7 @@
 const CODES={};const add=(l,t,g,s)=>s.split(' ').forEach(c=>CODES[c]={l,t,g});
 add('R',.21,'Régimen general','R.NC.NR');add('R',.1,'Régimen general','R.NC.RD');add('R',.05,'Régimen general','R.NC.RDN');add('R',.04,'Régimen general','R.NC.SR');add('R',.02,'Régimen general','R.NC.SRN');
 add('R',.052,'Recargo de equivalencia','R.RC.NR');add('R',.014,'Recargo de equivalencia','R.RC.RD');add('R',.005,'Recargo de equivalencia','R.RC.SR');
-add('R',0,'Exento y no sujeto','R.NC.EX R.NAC.NS');add('R',0,'Exportaciones, entregas UE e ISP','R.EX R.UE R.ISP');add('R',0,'Servicios fuera de la UE','R.EX.S');add('R',0,'Servicios intracomunitarios','R.UE.S');
+add('R',0,'Exento y no sujeto','R.NC.EX R.NAC.NS');add('R',0,'Exportaciones, entregas UE e ISP','R.EX R.UE R.ISP');add('R',0,'Servicios fuera de la UE','R.EX.S');add('R',0,'Servicios intracomunitarios','R.UE.S');add('R',0,'Exento y no sujeto','R.UE.VA');
 add('R',.21,'Autorrepercutido','R.UE.NR R.UE.NR.SR S.NC.ISP.A R.ISP.NR');add('R',.1,'Autorrepercutido','R.UE.RD R.UE.RD.SR R.ISP.RD');add('R',.04,'Autorrepercutido','R.UE.SR R.UE.SR.SR');add('R',.21,'Servicios intracomunitarios','R.UE.NR.S');add('R',.1,'Servicios intracomunitarios','R.UE.RD.S');add('R',.04,'Servicios intracomunitarios','R.UE.SR.S');
 add('R',-.19,'Retenciones modelo 200','R.I.ALQ R.I.INT');
 add('S',.21,'Régimen general','S.NC.NR');add('S',.1,'Régimen general','S.NC.RD');add('S',.05,'Régimen general','S.NC.RDN');add('S',.04,'Régimen general','S.NC.SR');add('S',.02,'Régimen general','S.NC.SRN');
