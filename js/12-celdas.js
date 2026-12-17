@@ -2,14 +2,14 @@
 const CELDAS_SEL='td[data-lb],td[data-cas],td[data-mod],td[data-prs],td[data-ed],td[data-sl],td[data-nom],td[data-nomg]',selCelda=td=>{const at=['lb','cas','mod','prs','ed','sl','nom','nomg'].find(a=>td.dataset[a]!==undefined);return'td[data-'+at+'="'+td.dataset[at]+'"]'};
 const celdaDe=t=>t&&t.dataset?(t.dataset.lb!==undefined?'lb':t.dataset.sl!==undefined?'sl':t.dataset.nomg!==undefined?'nomg':Object.keys(CELDAS).find(k=>t.dataset[k]!==undefined)):undefined;
 const guardarCelda=(e,ruta,v)=>Celdas.guardar(e,ruta,v);
-/* columna de nómina del resumen de una cuenta: lo escrito manda; 0 o vacío devuelve lo del Excel de la nómina (que no se toca) */
+/* columnas de nómina y modelo 200 del resumen de una cuenta: lo escrito manda; 0 o vacío devuelve lo del Excel de la nómina o lo presentado (que no se tocan) */
 function editarNomGest(t,e){
  const[n,campo,per]=t.dataset.nomg.split('|'),a=cfgOf(e).ctas.find(x=>x.n===n);if(!a)return;
  if(t.dataset.esc){delete t.dataset.esc;return render()}
  if(!t.dataset.sucia)return trasCelda(t,false); // solo se ha pasado por la celda
  const txt=t.textContent.trim(),v=txt===''||txt==='—'||txt==='-'?0:ngR(num(txt));
  if(t.dataset.v!==''&&v===ngR(+t.dataset.v))return trasCelda(t,false);
- const m=((a.nomMan??={})[campo]??={});if(v===0)delete m[per];else m[per]=v;
+ const m=((a.nomMan??={})[campo]??={});if(v===0){delete m[per];if(campo.startsWith('m200'))Celdas.guardar(e,['modImp','m200',per],null)}else m[per]=v;
  save('base');t.textContent=v===0?'…':fmt(v);trasCelda(t,true)}
 /* la celda ya enseña lo escrito: el cursor pasa a la siguiente sin esperar y los totales se repintan cuando dejas de teclear */
 function trasCelda(t,cambio){delete t.dataset.sucia;const f=ui.focoLb;ui.focoLb=null;
