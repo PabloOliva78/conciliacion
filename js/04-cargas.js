@@ -128,9 +128,18 @@ function sumarSinDuplicar(kind,rows){
 const LCOLS=['fecha','libro','codigo','base','cuota','factura','tercero'],MCOLS=['fecha','cuenta','debe','haber','asiento','concepto'];
 /* Pone cada línea cargada del libro de repercutidos en su libro según el código (REP_BASE / SIGNO_R / R.I.*; lo demás, soportado) y da a los autorrepercutidos
    base y cuota con el signo de su homónimo del libro soportado (R.UE.NR ↔ S.UE.NR…, mismo asiento y factura). Lo cambiado a mano (origM) no se toca. Devuelve cuántas líneas ha cambiado. */
+/* la misma línea cargada dos veces, con el NIF escrito de dos formas (con y sin el país delante: N0021669G / ESN0021669G, PT5… / PRT5…): se queda una.
+   Dos líneas iguales con el NIF escrito igual NO se tocan: pueden ser dos líneas de verdad de la factura. */
+const nifRepetidos=L=>{const nif=r=>String(r.nif||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^(PRT|PT|ES)(?=[A-Z0-9]{9}$)/,''),G=new Map(),fuera=new Set();
+ for(const r of L){const k=[fes(r.fecha),r.src,r.codigo,num(r.base),num(r.cuota),r.factura,r.asiento,r.tercero,nif(r)].join('|');let a=G.get(k);if(!a)G.set(k,a=[]);a.push(r)}
+ for(const a of G.values()){if(a.length<2)continue;const V=new Map();for(const r of a){const v=String(r.nif||'');let x=V.get(v);if(!x)V.set(v,x=[]);x.push(r)}if(V.size<2)continue;
+  const tocada=r=>r.origM||r.exenc||r.clasif,queda=[...V.values()].sort((x,y)=>y.length-x.length||y.some(tocada)-x.some(tocada))[0];
+  for(const r of a)if(!queda.includes(r))fuera.add(r)}
+ return fuera};
 function ajustarLibros(e){
  let n=0;const L=e.libro||[];if(!L.length)return 0;
  for(const r of L){const a=String(r.asiento||'').trim();if(/^02\d+$/.test(a)){r.asiento='HER-'+a;n++}} // los asientos 02 llevan siempre HER- delante
+ {const q=nifRepetidos(L);if(q.size){e.libro=L.filter(r=>!q.has(r));return q.size+n+ajustarLibros(e)}}
  for(const r of L){if(!r.origM){const l=ladoDe(r),m=r.src==='R'&&l==='S';if(r.libro!==l||!!r.mov!==m)n++;r.libro=l;r.mov=m}}
  const idx=new Map();for(const r of L)if(/^S\./.test(r.codigo)){const k=r.asiento+'|'+r.factura+'|'+r.codigo;(idx.get(k)||idx.set(k,[]).get(k)).push(r)}
  for(const r of L){if(!SIGNO_R.has(r.codigo)||r.origM)continue;
