@@ -93,6 +93,8 @@ const FORM_OK=/^[+-]?C\d+([+-]C\d+)*$/;
 const evalF=(f,v)=>{f=String(f||'').toUpperCase().replace(/\s+/g,'');if(!FORM_OK.test(f))return null;let t=0;for(const m of f.matchAll(/([+-]?)C(\d+)/g))t+=(m[1]==='-'?-1:1)*(v[+m[2]-1]||0);return Math.round(t*100)/100};
 const anioSig=p=>String(p).replace(/^\d{4}/,y=>String(+y+1));
 /* columnas del resumen en las que se puede escribir encima: la de nómina, la del modelo 200 y las de libros de IVA (lo escrito se guarda en la cuenta) */
+/* 4750.01 de Herogra Fertilizantes: esos tres meses no se muestran en la columna del 303 (17/12/2026); los impuestos presentados no se tocan */
+function sin303(e,a,pm){return /HEROGRA FERTILIZANTES/i.test(e.nombre||'')&&a.n==='4750.01'&&['2020-12','2021-01','2021-06'].includes(String(pm))}
 const manK=c=>c.tipo==='Importe de nómina'?c.nomi:c.tipo==='Modelo 200'?'m200':c.tipo==='Modelo 200 a pagar'?'m200p':c.tipo==='Modelo 200 a devolver'?'m200d':LIBOP[c.tipo]?'lib_'+LIBOP[c.tipo]:'';
 /* en las cuentas 4709 (deudora por devolución) el modelo 200 a devolver se enseña siempre en positivo */
 const positivo=(a,t,v)=>v!=null&&(t==='Modelo 200 a devolver'||(t==='Modelo 200'&&/^4709/.test(a.n)))?Math.abs(v):v;
@@ -121,6 +123,7 @@ function ctaRes(e,a){
    if(LIBOP[t]){const L=libG(pm);return L.length?(LIBOP[t]==='ivaR'?calc(e,L,[]).rep:sopGrupo(L,SOPG[LIBOP[t]])):null}
     if(t==='Modelo 200 a devolver'||t==='Modelo 200 a pagar'){const v=modG('Modelo 200',pm);return v==null?null:t==='Modelo 200 a pagar'?(v>0?v:0):(v<0?-v:0)} // 200: positivo = a pagar, negativo = a devolver
     if(t==='Modelo 200')return positivo(a,t,modG(t,pm));
+    if(/^Modelo 303/.test(t)&&sin303(e,a,pm))return null;
     if(t==='Modelo 303 a compensar'||t==='Modelo 303 a pagar'||MODOP[t])return modG(t,pm); // a compensar (resultado negativo) y a pagar (positivo)
    
    return null});
