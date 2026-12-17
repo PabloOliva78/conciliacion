@@ -173,11 +173,6 @@ function planISP(e,a){
  const liq=liqDe(cta),a0=(cfgOf(e).ctas||[]).find(x=>x.contra==='ivaSN'&&x.n!==a.n),liq0=a0?liqDe(ctaLineas(e,a0.n)):{};
  const porMes={};for(const r of falta){const m=mes(r.fecha);porMes[m]=rd((porMes[m]||0)+r.debe)}
  const liqs=[],sinLiq=[];for(const m of Object.keys(porMes).sort()){const l=liq[m]||liq0[m];if(l)liqs.push({fecha:l.fecha,cuenta:cu,debe:0,haber:porMes[m],asiento:l.asiento,concepto:'Liquidación '+M.nom+' generada',gen:true});else sinLiq.push(m)}
- /* asientos 02 con ISP (activo fijo): de D365 solo se queda la línea del debe, así que ninguna liquidación los salda: se genera una por asiento */
- if(a.contra==='ivaSN'){const hecho=new Set(cta.filter(r=>r.gen&&num(r.haber)).map(r=>String(r.concepto).split('· ')[1]));
-  for(const r of cta){const k=nA(r.asiento);if(r.gen||num(r.debe)<=0||!/^02\d+$/.test(k)||hecho.has(k))continue;
-   if(!(e.libro||[]).some(x=>x.libro==='S'&&/ISP/.test(x.codigo)&&nA(x.asiento)===k&&Math.abs(num(x.cuota)-num(r.debe))<0.02))continue;
-   const m=mes(r.fecha),l=liq[m]||liq0[m];if(l)liqs.push({fecha:l.fecha,cuenta:cu,debe:0,haber:rd(num(r.debe)),asiento:l.asiento,concepto:'Liquidación ISP activo fijo generada · '+k,gen:true});else if(!sinLiq.includes(m))sinLiq.push(m)}}
  return{falta,liqs,sinLiq,quitar:[...quitar],nom:M.nom,total:rd(falta.reduce((s,r)=>s+r.debe,0)),meses:Object.keys(porMes).length}}
 function aplicarISP(e,a){const P=planISP(e,a),q=new Set(P.quitar);e.mayor=(e.mayor||[]).filter(r=>!q.has(r)).concat(P.falta,P.liqs);return P}
 function vCtaOne(e,a){

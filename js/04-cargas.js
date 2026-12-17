@@ -151,13 +151,18 @@ const esCta472H=c=>/^472[02]/.test(String(c||'').replace(/\D/g,''));
 /* REGLA (14/12/2026): en la 4720.0, todo asiento con importe en el debe cuyo número empiece por 02 lleva delante HER- (02xxxx -> HER-02xxxx) y si empieza por 01 lleva delante OD-; un importe en el debe con asiento de liquidación (HER- y cuatro dígitos) pasa a OD-dddd (14/12/2026); y (01xxxx -> OD-01xxxx, otros movimientos del debe; añadido el 14/12/2026). */
 const reglaAsiento02=r=>{if(!/^4720/.test(String(r.cuenta||'').replace(/\D/g,''))||!num(r.debe))return false;const n=Asiento.delDebe(r.asiento);if(n==null)return false;r.asiento=n;return true};
 const reglaHaber472=r=>{let k=false;if(esCta472H(r.cuenta)&&num(r.haber)&&!Asiento.esLiquidacion(r.asiento)){r.debe=Math.round((num(r.debe)-num(r.haber))*100)/100;r.haber=0;k=true}if(reglaAsiento02(r))k=true;return k};
-/* EXCEPCION (14/12/2026): en la 4720.0, un asiento 02xxxxxx (o HER-02xxxxxx) con una linea en el debe y otra igual en el haber (ISP de activo fijo) se queda solo con la del debe; la del haber se descarta antes de la regla del haber. */
-const sinHaberGemelo02=rows=>{const k=r=>Asiento.clave(r.asiento),c4=r=>/^4720/.test(String(r.cuenta||'').replace(/\D/g,'')),d=new Set(rows.filter(r=>c4(r)&&num(r.debe)>0&&/^02\d+$/.test(k(r))).map(r=>k(r)+'|'+Math.round(num(r.debe)*100)));return rows.filter(r=>!(c4(r)&&num(r.haber)>0&&!num(r.debe)&&/^02\d+$/.test(k(r))&&d.has(k(r)+'|'+Math.round(num(r.haber)*100))))};
-/* la misma excepción para lo que ya estaba cargado con el haber convertido en debe negativo: de cada pareja +X / −X de un asiento 02 en la 4720 se quita la negativa */
-const gemeloNeg02=rows=>{const c=r=>/^4720/.test(String(r.cuenta||'').replace(/\D/g,''))&&/^02\d+$/.test(Asiento.clave(r.asiento)),k=r=>Asiento.clave(r.asiento)+'|'+Math.round(Math.abs(num(r.debe))*100),pos=new Map(),fuera=new Set();for(const r of rows)if(c(r)&&num(r.debe)>0)pos.set(k(r),(pos.get(k(r))||0)+1);for(const r of rows)if(c(r)&&num(r.debe)<0&&pos.get(k(r))){pos.set(k(r),pos.get(k(r))-1);fuera.add(r)}return fuera};
-function ajustarMayor(e){let n=0;for(const r of e.mayor||[])if(reglaHaber472(r))n++;const q=gemeloNeg02(e.mayor||[]);if(q.size){e.mayor=e.mayor.filter(r=>!q.has(r));n+=q.size}return n}
+/* Asientos 02 de la 4720 (ISP de activo fijo): se quedan las dos líneas, +X y −X, como en ContaGestión (17/12/2026).
+   Las versiones 79 a 81 quitaban la negativa: aquí se repone una sola vez en lo que ya estaba cargado, y se quitan las liquidaciones que aquella regla generó. */
+const reponer02=e=>{if(e.rep02||!(e.mayor||[]).length||!(e.libro||[]).length)return 0;e.rep02=1;
+ const n0=e.mayor.length;e.mayor=e.mayor.filter(r=>!(r.gen&&/^Liquidación ISP activo fijo generada/.test(r.concepto)));let n=n0-e.mayor.length;
+ const c=r=>!r.gen&&/^4720/.test(String(r.cuenta||'').replace(/\D/g,''))&&/^02\d+$/.test(Asiento.clave(r.asiento)),k=r=>Asiento.clave(r.asiento)+'|'+Math.round(Math.abs(num(r.debe))*100),neg=new Set(e.mayor.filter(r=>c(r)&&num(r.debe)<0).map(k));
+ for(const r of e.mayor.slice()){if(!c(r)||num(r.debe)<=0||neg.has(k(r)))continue;
+  if(!e.libro.some(x=>x.libro==='S'&&/ISP/.test(x.codigo)&&Asiento.clave(x.asiento)===Asiento.clave(r.asiento)&&Math.abs(num(x.cuota)-num(r.debe))<0.02))continue;
+  e.mayor.splice(e.mayor.indexOf(r)+1,0,{...r,debe:-num(r.debe),haber:0});neg.add(k(r));n++}
+ return n};
+function ajustarMayor(e){let n=0;for(const r of e.mayor||[])if(reglaHaber472(r))n++;return n+reponer02(e)}
 function limpiarFilas(kind,rows){return kind==='libro'?rows.map(r=>({fecha:fes(r.fecha),libro:(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',codigo:r.codigo,base:num(r.base),cuota:num(r.cuota),factura:r.factura,tercero:r.tercero,asiento:r.asiento||'',ffac:fes(r.ffac||''),nif:r.nif||'',src:r.src||(r.libro||CODES[r.codigo]?.l||'').toUpperCase()[0]||'',mov:!!r.mov,orig:r.orig||''})):
-  sinHaberGemelo02(rows.map(r=>({fecha:fes(r.fecha),cuenta:r.cuenta,debe:num(r.debe),haber:num(r.haber),asiento:r.asiento,concepto:r.concepto}))).map(o=>{reglaHaber472(o);return o})}
+  rows.map(r=>({fecha:fes(r.fecha),cuenta:r.cuenta,debe:num(r.debe),haber:num(r.haber),asiento:r.asiento,concepto:r.concepto})).map(o=>{reglaHaber472(o);return o})}
 function loadRows(kind,rows){
  const e=E(),clean=limpiarFilas(kind,rows);
  const ms=new Set(clean.map(r=>mes(r.fecha))),srcs=new Set(clean.map(r=>r.src));e[kind]=(e[kind]||[]).filter(r=>kind==='mayor'?!ms.has(mes(r.fecha)):!(ms.has(mes(r.fecha))&&srcs.has(r.src))).concat(clean);if(kind==='libro')ajustarLibros(e);save();return[clean.length,ms.size];
