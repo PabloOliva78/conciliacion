@@ -152,7 +152,9 @@ const esCta472H=c=>/^472[02]/.test(String(c||'').replace(/\D/g,''));
 const reglaAsiento02=r=>{if(!/^4720/.test(String(r.cuenta||'').replace(/\D/g,''))||!num(r.debe))return false;const n=Asiento.delDebe(r.asiento);if(n==null)return false;r.asiento=n;return true};
 /* 4722.01 (DUAs): todo asiento del debe lleva HER- delante (17/12/2026) */
 const reglaHer4722=r=>{const a=String(r.asiento==null?'':r.asiento).trim();if(!a||!num(r.debe)||/^HER-/i.test(a)||!acctMatch(r.cuenta,'4722.01'))return false;r.asiento='HER-'+a;return true};
-const reglaHaber472=r=>{let k=false;if(esCta472H(r.cuenta)&&num(r.haber)&&!Asiento.esLiquidacion(r.asiento)){r.debe=Math.round((num(r.debe)-num(r.haber))*100)/100;r.haber=0;k=true}if(reglaAsiento02(r))k=true;if(reglaHer4722(r))k=true;return k};
+/* 4751.01: el abono de una factura de proveedor (asiento HER-12…) va como haber negativo, no en el debe: así resta en «Ret. prof.» (17/12/2026) */
+const reglaAbono4751=r=>{if(!(num(r.debe)>0)||num(r.haber)||!/^HER-12\d+$/i.test(String(r.asiento||'').trim())||!acctMatch(r.cuenta,'4751.01'))return false;r.haber=-num(r.debe);r.debe=0;return true};
+const reglaHaber472=r=>{let k=false;if(esCta472H(r.cuenta)&&num(r.haber)&&!Asiento.esLiquidacion(r.asiento)){r.debe=Math.round((num(r.debe)-num(r.haber))*100)/100;r.haber=0;k=true}if(reglaAsiento02(r))k=true;if(reglaHer4722(r))k=true;if(reglaAbono4751(r))k=true;return k};
 /* Asientos 02 de la 4720 (ISP de activo fijo): se quedan las dos líneas, +X y −X, como en ContaGestión (17/12/2026).
    Las versiones 79 a 81 quitaban la negativa: aquí se repone una sola vez en lo que ya estaba cargado, y se quitan las liquidaciones que aquella regla generó. */
 const reponer02=e=>{if(e.rep02||!(e.mayor||[]).length||!(e.libro||[]).length)return 0;e.rep02=1;
