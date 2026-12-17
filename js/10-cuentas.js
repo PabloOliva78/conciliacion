@@ -128,7 +128,10 @@ function ctaRes(e,a){
    
    return null});
   cols.forEach((c,i)=>{if(c.tipo==='Fórmula del mes'){const v=evalF(c.form,vals);vals[i]=v}});
-  cols.forEach((c,i)=>{if(c.tipo==='Acumulado'){let s=cols.findIndex((x,j)=>j!==i&&/^dif/i.test(x.nom||''));if(s<0)s=i-1;acc[i]=(acc[i]||0)+(s>=0?(vals[s]||0):0);vals[i]=acc[i]}});
+  cols.forEach((c,i)=>{if(c.tipo==='Acumulado'){let s=cols.findIndex((x,j)=>j!==i&&/^dif/i.test(x.nom||''));if(s<0)s=i-1;let v=s>=0?(vals[s]||0):0;
+    /* 4751.01: suma todas las columnas DIF que tiene pegadas a su izquierda (prof. y nóminas) */
+    if(a.n==='4751.01'&&i>0&&/^dif/i.test(cols[i-1].nom||'')){v=0;for(let j=i-1;j>=0&&/^dif/i.test(cols[j].nom||'');j--)v+=vals[j]||0}
+    acc[i]=(acc[i]||0)+v;vals[i]=acc[i]}});
   if(smK>=0)cols.forEach((c,i)=>{if(c.tipo==='Saldo cuenta'){sal[i]=(sal[i]||0)+(vals[smK]||0);vals[i]=sal[i]}});
   return{p,vals}});
  /* solo salen los periodos con movimientos: de la cuenta, o con algún importe en una columna (nómina, modelo, libro…); los saldos arrastrados no cuentan */
