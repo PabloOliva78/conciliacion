@@ -31,6 +31,17 @@ function corrLibro(e){
  const n=info.porAsiento+info.porFactura+info.anadidas+info.apartadas;
  if(n){e.libro=e.libro.filter(r=>!fuera.has(r)).concat(nuevas);C.info=info}
  return n}
+/* Autorrepercutido intracomunitario cuya compra (mismo asiento, factura y base) está como exportación sin cuota: no es una adquisición
+   intracomunitaria y descuadra el 303. Se aparta a e.libroApartadas (no se borra). */
+function corrEspejo(e){
+ const L=e.libro||[],k=r=>r.asiento+'|'+r.factura,S=new Map();
+ for(const r of L)if(/^S\./.test(r.codigo))(S.get(k(r))||S.set(k(r),[]).get(k(r))).push(r);
+ const fuera=new Set(L.filter(r=>{if(!/^R\.UE\.(NR|RD|SR)/.test(r.codigo)||!num(r.cuota)||r.origM)return false;
+  const m=(S.get(k(r))||[]).filter(x=>Math.abs(Math.abs(num(x.base))-Math.abs(num(r.base)))<.015);return m.length>0&&m.every(x=>/^S\.EX\./.test(x.codigo)&&!num(x.cuota))}));
+ if(!fuera.size)return 0;
+ (e.libroApartadas??=[]).push(...[...fuera].map(r=>({...r})));e.libro=L.filter(r=>!fuera.has(r));
+ save(); /* guardado completo: las apartadas van en la ficha de la empresa, no en el bloque del libro */
+ return fuera.size}
 function corrSii(e){
  const Q=e.corrCG&&e.corrCG.sii;if(!Q||!e.sii)return 0;let n=0;
  for(const t of['E','R']){const q=new Set((Q[t]||[]).map(x=>[x.per,normF(x.factura),Math.round(num(x.base)*100)].join('|')));if(!q.size||!e.sii[t])continue;

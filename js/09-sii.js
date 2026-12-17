@@ -21,7 +21,7 @@ function libroKey(code,tipo){const c=CODES[code];if(!c)return'X:'+code;
  if(tipo==='E'){if(code==='R.NC.EX')return'E:E1';if(code==='R.EX')return'E:E2';if(code==='R.UE')return'E:E5';if(code==='R.ISP')return'S2';if(code==='R.NAC.NS'||code==='R.UE.S')return'N';if(c.g===GR.re)return'RC';if(c.g===GR.rg)return'T:'+pct(c.t);return'X:'+code}
  if(c.g===GR.rg||Fam.dua(c.g))return'T:'+pct(c.t);if(c.g===GR.bi)return'BI:'+pct(c.t);if(c.g===GR.isp||Fam.intra(c.g))return'ISP:'+pct(c.t);if(c.g===GR.exe||c.g===GR.nsuj)return'Z';return'X:'+code}
 function libroInv(e,tipo){const M={};
- e.libro.filter(inP).forEach(r=>{const c=CODES[r.codigo];if(r.codigo==='R.UE.VA'||(tipo==='E'&&/^R\.RC\./.test(r.codigo)))return; /* anticipos intracomunitarios y recargo de equivalencia: no van al SII (como ContaGestión) */if(r.codigo==='S.NAC.NS'&&espejoNS(e,r))return;
+ e.libro.filter(inP).forEach(r=>{const c=CODES[r.codigo];if(r.codigo==='R.UE.VA')return; /* anticipos intracomunitarios: no van al SII */if(r.codigo==='S.NAC.NS'&&espejoNS(e,r))return;
   if(tipo==='E'){if(r.libro!=='R'||SIGNO_R.has(r.codigo)||isRet(r.codigo)||(c&&c.t<0))return}
   else if(r.libro!=='S'||isRet(r.codigo)||(c&&c.t<0))return;
   const x=M[normF(r.factura)]??={fac:r.factura,fecha:r.fecha,cod:new Set(),bk:{}},k=libroKey(r.codigo,tipo),y=x.bk[k]??=[0,0];x.cod.add(r.codigo);y[0]+=k==='RC'||r.codigo==='R.NAC.NS'?0:r.base;y[1]+=r.cuota});
