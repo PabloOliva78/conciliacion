@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-18)
 
 ## Corpus Check
-- 64 files · ~68,662 words
+- 64 files · ~68,675 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 995 nodes · 1801 edges · 56 communities (41 shown, 15 thin omitted)
+- 996 nodes · 1803 edges · 56 communities (41 shown, 15 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 67 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -47,9 +47,9 @@
 - 10r-efdatos.js
 - 10l-anuales.js
 - 08b-filtros.js
+- 10m3-extractos-xlsx.js
 - 10o-codigos.js
 - 10z2-cuentas-impuestos.js
-- 10m3-extractos-xlsx.js
 - 01b-paises.js
 - 10w-navegar.js
 - 10z-descuadre-sii.js
@@ -239,17 +239,17 @@ Nodes (8): RA, RA_INM, raDatos(), raFilas(), raInmueble(), raNorm(), raPresentad
 Cohesion: 0.52
 Nodes (6): COL_ES, filtroClave(), filtroLimpiar(), filtroOpciones(), filtroPasa(), filtroV()
 
-### Community 37 - "10o-codigos.js"
+### Community 37 - "10m3-extractos-xlsx.js"
+Cohesion: 0.57
+Nodes (6): extractosXlsx(), librosXlsx(), libroUnoXlsx(), siiXlsx(), tablaXlsx(), todoXlsx()
+
+### Community 38 - "10o-codigos.js"
 Cohesion: 0.43
 Nodes (6): aplicarCodigos(), CODES_BASE, compCodigos(), tiDef(), TIPOS_IMP, vCodigos()
 
-### Community 38 - "10z2-cuentas-impuestos.js"
+### Community 39 - "10z2-cuentas-impuestos.js"
 Cohesion: 0.52
 Nodes (6): CI_DIG(), CI_MOD, ciCalc(), ciImporte(), ciTipo(), vCuentasImp()
-
-### Community 39 - "10m3-extractos-xlsx.js"
-Cohesion: 0.67
-Nodes (5): extractosXlsx(), librosXlsx(), siiXlsx(), tablaXlsx(), todoXlsx()
 
 ### Community 40 - "01b-paises.js"
 Cohesion: 0.40

@@ -21,17 +21,16 @@ function tablaXlsx(L,pref){
  for(const r of L)for(const k in r){if(vis.has(k)||val(r[k])==='')continue;vis.add(k);cols.push(k)}
  const o=[...pref.filter(k=>vis.has(k)),...cols.filter(k=>!pref.includes(k))];
  return[o,...L.map(r=>o.map(k=>val(r[k])))]}
+function libroUnoXlsx(e,X,L,pref,hoja,nom){
+ if(!L.length)return 0;const wb=X.utils.book_new(),emp=String(e.nombre||'empresa').replace(/[\\\/:*?"<>|]/g,'');
+ X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(tablaXlsx(L,pref)),hoja);X.writeFile(wb,nom+' '+emp+' '+new Date().toISOString().slice(0,10)+'.xlsx');return L.length}
+/* un Excel por libro: IVA repercutido y soportado; SII emitidas y recibidas (uno detrás de otro) */
 function librosXlsx(emp){
- const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;
- const P=['fecha','libro','factura','asiento','nif','tercero','nombre','codigo','base','cuota'],wb=X.utils.book_new();let n=0;
- for(const [nom,f] of [['Repercutidos',r=>r.libro==='R'],['Soportados',r=>r.libro!=='R']]){const L=(e.libro||[]).filter(f);if(!L.length)continue;X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(tablaXlsx(L,P)),nom);n+=L.length}
- if(!n)return 0;
- X.writeFile(wb,'Libros IVA '+String(e.nombre||'empresa').replace(/[\\\/:*?"<>|]/g,'')+' '+new Date().toISOString().slice(0,10)+'.xlsx');return n}
+ const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;const P=['fecha','libro','factura','asiento','nif','tercero','nombre','codigo','base','cuota'],T=e.libro||[];
+ const a=libroUnoXlsx(e,X,T.filter(r=>r.libro==='R'),P,'Repercutidos','Libro IVA repercutido');
+ setTimeout(()=>libroUnoXlsx(e,X,T.filter(r=>r.libro!=='R'),P,'Soportados','Libro IVA soportado'),700);return a}
 function siiXlsx(emp){
- const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;
- const P=['per','fecha','fac','factura','nif','nombre','cuadre','estado','base','cuota'],wb=X.utils.book_new();let n=0;
- for(const [nom,t] of [['Emitidas','E'],['Recibidas','R']]){const L=(e.sii&&e.sii[t])||[];if(!L.length)continue;X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(tablaXlsx(L,P)),nom);n+=L.length}
- if(!n)return 0;
- X.writeFile(wb,'Libros SII '+String(e.nombre||'empresa').replace(/[\\\/:*?"<>|]/g,'')+' '+new Date().toISOString().slice(0,10)+'.xlsx');return n}
-/* el botón baja los tres ficheros, uno detrás de otro */
-function todoXlsx(){const e=E();if(!e)return;const n=extractosXlsx();if(!n)return;setTimeout(librosXlsx,n*700+500);setTimeout(siiXlsx,n*700+1700)}
+ const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;const P=['per','fecha','fac','factura','nif','nombre','cuadre','estado','base','cuota'],S=e.sii||{};
+ const a=libroUnoXlsx(e,X,S.E||[],P,'Emitidas','Libro SII emitidas');
+ setTimeout(()=>libroUnoXlsx(e,X,S.R||[],P,'Recibidas','Libro SII recibidas'),700);return a}/* el botón baja los tres ficheros, uno detrás de otro */
+function todoXlsx(){const e=E();if(!e)return;const n=extractosXlsx();if(!n)return;setTimeout(librosXlsx,n*700+500);setTimeout(siiXlsx,n*700+2200)}
