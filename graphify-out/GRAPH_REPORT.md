@@ -1,12 +1,12 @@
 # Graph Report - js  (2026-12-18)
 
 ## Corpus Check
-- 64 files · ~68,675 words
+- 64 files · ~68,786 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 996 nodes · 1803 edges · 56 communities (41 shown, 15 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 67 edges (avg confidence: 0.85)
+- 997 nodes · 1805 edges · 56 communities (41 shown, 15 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 68 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -46,8 +46,8 @@
 - 01-codigos.js
 - 10r-efdatos.js
 - 10l-anuales.js
-- 08b-filtros.js
 - 10m3-extractos-xlsx.js
+- 08b-filtros.js
 - 10o-codigos.js
 - 10z2-cuentas-impuestos.js
 - 01b-paises.js
@@ -235,13 +235,13 @@ Nodes (8): EF_BAL, EF_FALLBACK_ACR, EF_FALLBACK_DEU, EF_FALLBACK_PYG, EF_ND, EF_
 Cohesion: 0.36
 Nodes (8): RA, RA_INM, raDatos(), raFilas(), raInmueble(), raNorm(), raPresentado(), vAnual()
 
-### Community 36 - "08b-filtros.js"
+### Community 36 - "10m3-extractos-xlsx.js"
+Cohesion: 0.50
+Nodes (7): extractosXlsx(), librosXlsx(), libroUnoXlsx(), nominasXlsx(), siiXlsx(), tablaXlsx(), todoXlsx()
+
+### Community 37 - "08b-filtros.js"
 Cohesion: 0.52
 Nodes (6): COL_ES, filtroClave(), filtroLimpiar(), filtroOpciones(), filtroPasa(), filtroV()
-
-### Community 37 - "10m3-extractos-xlsx.js"
-Cohesion: 0.57
-Nodes (6): extractosXlsx(), librosXlsx(), libroUnoXlsx(), siiXlsx(), tablaXlsx(), todoXlsx()
 
 ### Community 38 - "10o-codigos.js"
 Cohesion: 0.43

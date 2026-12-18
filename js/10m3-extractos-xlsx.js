@@ -33,4 +33,23 @@ function siiXlsx(emp){
  const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;const P=['per','fecha','fac','factura','nif','nombre','cuadre','estado','base','cuota'],S=e.sii||{};
  const a=libroUnoXlsx(e,X,S.E||[],P,'Emitidas','Libro SII emitidas');
  setTimeout(()=>libroUnoXlsx(e,X,S.R||[],P,'Recibidas','Libro SII recibidas'),700);return a}/* el botón baja los tres ficheros, uno detrás de otro */
-function todoXlsx(){const e=E();if(!e)return;const n=extractosXlsx();if(!n)return;setTimeout(librosXlsx,n*700+500);setTimeout(siiXlsx,n*700+2200)}
+/* Nóminas por meses (2022-2026): un Excel por mes con el resumen del mes (como en Resumen anual, con lo escrito a mano), el desglose por centros de coste y el asiento. */
+function nominasXlsx(emp){
+ const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;
+ const num=v=>v==null||v===''?'':Math.round((+v||0)*100)/100,emp1=String(e.nombre||'empresa').replace(/[\\\/:*?"<>|]/g,''),dia=new Date().toISOString().slice(0,10),libros=[];
+ const ps=Object.keys(e.nom||{}).filter(p=>/^20(2[2-6])-\d\d$/.test(p)).sort();
+ for(const p of ps){
+  const x=e.nom[p],V=NOM_ANUAL.map(([k,t])=>[t,num(nomVal(x,k))]);if(!V.some(v=>v[1]!==''))continue;
+  const wb=X.utils.book_new(),w1=X.utils.aoa_to_sheet([[emp1,perName(p)],...V]);w1['!cols']=[{wch:78},{wch:16}];X.utils.book_append_sheet(wb,w1,'Resumen del mes');
+  if(x.cen?.length){
+   const cod=x.cen.map(c=>codCentro(e,c.nombre,x.cen.length===1)),H=[emp1,...x.cen.map(c=>c.nombre),'TOTALES'],F=[H,['Código de coste',...cod,'']];
+   NOM_HOJA.forEach(([k,t])=>{F.push([t,...x.cen.map(c=>num(c[k])),num(x[k])]);if(k==='td')F.push(['TOTAL DEVENGADO (T.DEVENGADO − KILOMET.EXENT − DIETAS MANUT − INDEMNIZAC)',...[...x.cen,x].map(o=>num((o.td||0)-(o.km||0)-(o.dietas||0)-(o.ind||0)))])});
+   F.push(['Diferencias',...[...x.cen,x].map(o=>num((o.td||0)-(o.dto||0)-(o.irpf||0)-(o.seg||0)-(o.ant||0)-(o.emb||0)-(o.liq||0)))]);
+   const w2=X.utils.aoa_to_sheet(F);w2['!cols']=[{wch:60},...H.slice(1).map(()=>({wch:18}))];X.utils.book_append_sheet(wb,w2,'Por centros de coste');
+   const A=nomAsiento(e,p);
+   if(A){const f=A.fecha.split('-').reverse().join('/'),G=[['Fecha','Asiento','Cuenta','Descripción','Concepto','Débito','Crédito'],...A.L.map(l=>[f,A.asiento,l.cta,A.concepto,l.concepto,num(l.debe),num(l.haber)]),['','','','','Totales',num(A.debe),num(A.haber)],['','','','','Diferencia',num(A.dif),'']];
+    const w3=X.utils.aoa_to_sheet(G);w3['!cols']=[{wch:11},{wch:12},{wch:22},{wch:26},{wch:50},{wch:14},{wch:14}];X.utils.book_append_sheet(wb,w3,'Asiento')}}
+  libros.push([wb,'Nomina '+p+' '+emp1+' '+dia+'.xlsx'])}
+ if(!libros.length){alert('Esta empresa no tiene nóminas de 2022 a 2026');return 0}
+ libros.forEach(([wb,nom],i)=>setTimeout(()=>X.writeFile(wb,nom),i*700));return libros.length}
+function todoXlsx(){const e=E();if(!e)return;const n=extractosXlsx();if(!n)return;setTimeout(librosXlsx,n*700+500);setTimeout(siiXlsx,n*700+2200);setTimeout(nominasXlsx,n*700+4000)}

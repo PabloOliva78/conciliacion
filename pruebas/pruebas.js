@@ -410,5 +410,8 @@ prueba('pdf 200 impreso completo (2022): resultado = 01586, no la 00621 de Otras
  prueba('Extractos a Excel: un libro por cuenta, ordenada por fecha y con saldo',[n,(hojas['4720.0']||[]).map(f=>f[1]),(hojas['4720.0']||[]).slice(-1)[0][6]],[1,['Asiento','A1','A2',''],15])}
 {const T=tablaXlsx([{fecha:'1',cuota:5,vacio:'',bk:{N:[1,2]}},{fecha:'2',cuota:6,factura:'F'}],['fecha','factura','cuota']);prueba('Excel de libros: solo columnas con datos y objetos como texto',[T[0],T[1][3],T[2][1]],[['fecha','factura','cuota','bk'],'{"N":[1,2]}','F'])}
 {const esc=[];window.XLSX.writeFile=(w,n)=>esc.push(n);const e={nombre:'X',libro:[{libro:'R',fecha:'1',cuota:1},{libro:'S',fecha:'2',cuota:2}],sii:{E:[{per:'01',base:1}],R:[]}};librosXlsx(e);siiXlsx(e);prueba('Excel por libro: uno por libro con datos',esc.map(n=>n.split(' X ')[0]),['Libro IVA repercutido','Libro SII emitidas'])}
+{const hs=[];window.XLSX.utils.book_append_sheet=(w,s,n)=>hs.push(n);window.XLSX.writeFile=()=>{};
+ const e={nombre:'X',nom:{'2021-12':{man:1,dev:5,ss:1},'2026-01':{man:1,dev:100,ss:10},'2026-02':{td:300,km:0,dietas:0,ind:0,tss:20,dto:5,irpf:30,liq:240,cen:[{nombre:'SOCIEDAD',td:300,tss:20,dto:5,irpf:30,liq:240}]}}};
+ const n=nominasXlsx(e);prueba('Nóminas a Excel: un libro por mes de 2022 a 2026, con centros y asiento cuando los hay',[n,hs.filter(x=>x==='Resumen del mes').length,hs.includes('Por centros de coste'),hs.includes('Asiento')],[2,2,true,true])}
 console.log(mal.length?'\nFALLAN '+mal.length+' prueba(s):\n'+mal.join('\n'):'\nTodas las pruebas pasan ('+ok+').');
 process.exit(mal.length?1:0);
