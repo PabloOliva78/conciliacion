@@ -1,11 +1,11 @@
 # Graph Report - js  (2026-12-18)
 
 ## Corpus Check
-- 64 files · ~68,786 words
+- 64 files · ~68,862 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 997 nodes · 1805 edges · 56 communities (41 shown, 15 thin omitted)
+- 999 nodes · 1808 edges · 56 communities (41 shown, 15 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 68 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -44,9 +44,9 @@
 - 12-celdas.js
 - 00s-acceso-ui.js
 - 01-codigos.js
+- 10m3-extractos-xlsx.js
 - 10r-efdatos.js
 - 10l-anuales.js
-- 10m3-extractos-xlsx.js
 - 08b-filtros.js
 - 10o-codigos.js
 - 10z2-cuentas-impuestos.js
@@ -227,17 +227,17 @@ Nodes (8): abrirCopia(), aviso(), avisoLectura(), colocarLogos(), overlay(), ped
 Cohesion: 0.20
 Nodes (7): CLASES_COD, CODES, CodigoImp, EQUIV_COD, Fam, GR, RETG
 
-### Community 34 - "10r-efdatos.js"
+### Community 34 - "10m3-extractos-xlsx.js"
+Cohesion: 0.38
+Nodes (9): extractosXlsx(), librosXlsx(), libroUnoXlsx(), nominasXlsx(), siiRecibidasXlsx(), siiUnoXlsx(), siiXlsx(), tablaXlsx() (+1 more)
+
+### Community 35 - "10r-efdatos.js"
 Cohesion: 0.20
 Nodes (8): EF_BAL, EF_FALLBACK_ACR, EF_FALLBACK_DEU, EF_FALLBACK_PYG, EF_ND, EF_PYG, PGC_GR, PGC_SUB
 
-### Community 35 - "10l-anuales.js"
+### Community 36 - "10l-anuales.js"
 Cohesion: 0.36
 Nodes (8): RA, RA_INM, raDatos(), raFilas(), raInmueble(), raNorm(), raPresentado(), vAnual()
-
-### Community 36 - "10m3-extractos-xlsx.js"
-Cohesion: 0.50
-Nodes (7): extractosXlsx(), librosXlsx(), libroUnoXlsx(), nominasXlsx(), siiXlsx(), tablaXlsx(), todoXlsx()
 
 ### Community 37 - "08b-filtros.js"
 Cohesion: 0.52

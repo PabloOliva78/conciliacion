@@ -29,10 +29,21 @@ function librosXlsx(emp){
  const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;const P=['fecha','libro','factura','asiento','nif','tercero','nombre','codigo','base','cuota'],T=e.libro||[];
  const a=libroUnoXlsx(e,X,T.filter(r=>r.libro==='R'),P,'Repercutidos','Libro IVA repercutido');
  setTimeout(()=>libroUnoXlsx(e,X,T.filter(r=>r.libro!=='R'),P,'Soportados','Libro IVA soportado'),700);return a}
+/* Libro SII tal cual (el CSV cargado, con todas sus columnas con datos). Texto limpio: sin caracteres de control y con el tope de 32.000 letras por celda que admite Excel. */
+function siiUnoXlsx(e,X,tp){
+ const L=e.siiL&&e.siiL[tp],nom=tp==='E'?'Libro SII emitidas':'Libro SII recibidas',hoja=tp==='E'?'Emitidas':'Recibidas';
+ if(!L||!L.r||!L.r.length){alert('Esta empresa no tiene cargado el libro SII de '+(tp==='E'?'emitidas':'recibidas'));return 0}
+ const lim=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,' ').slice(0,32000);
+ const cols=L.h.map((n,i)=>i).filter(i=>L.r.some(q=>(q.v[i]||'')!==''));
+ const filas=[cols.map(i=>lim(L.h[i]).slice(0,250)),...L.r.map(q=>cols.map(i=>lim(q.v[i])))];
+ const ws=X.utils.aoa_to_sheet(filas),wb=X.utils.book_new(),emp=String(e.nombre||'empresa').replace(/[\\\/:*?"<>|]/g,'');
+ ws['!cols']=cols.map(()=>({wch:16}));X.utils.book_append_sheet(wb,ws,hoja);
+ X.writeFile(wb,nom+' '+emp+' '+new Date().toISOString().slice(0,10)+'.xlsx');return L.r.length}
 function siiXlsx(emp){
- const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;const P=['per','fecha','fac','factura','nif','nombre','cuadre','estado','base','cuota'],S=e.sii||{};
- const a=libroUnoXlsx(e,X,S.E||[],P,'Emitidas','Libro SII emitidas');
- setTimeout(()=>libroUnoXlsx(e,X,S.R||[],P,'Recibidas','Libro SII recibidas'),700);return a}/* el botón baja los tres ficheros, uno detrás de otro */
+ const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;
+ const a=siiUnoXlsx(e,X,'E');setTimeout(()=>siiUnoXlsx(e,X,'R'),700);return a}
+/* solo las recibidas */
+function siiRecibidasXlsx(emp){const e=emp||E(),X=window.XLSX;if(!e||!X){alert('No hay empresa seleccionada');return 0}return siiUnoXlsx(e,X,'R')}
 /* Nóminas por meses (2022-2026): un Excel por mes con el resumen del mes (como en Resumen anual, con lo escrito a mano), el desglose por centros de coste y el asiento. */
 function nominasXlsx(emp){
  const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;

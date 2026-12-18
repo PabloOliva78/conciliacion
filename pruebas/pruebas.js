@@ -409,9 +409,12 @@ prueba('pdf 200 impreso completo (2022): resultado = 01586, no la 00621 de Otras
  const n=extractosXlsx(e);
  prueba('Extractos a Excel: un libro por cuenta, ordenada por fecha y con saldo',[n,(hojas['4720.0']||[]).map(f=>f[1]),(hojas['4720.0']||[]).slice(-1)[0][6]],[1,['Asiento','A1','A2',''],15])}
 {const T=tablaXlsx([{fecha:'1',cuota:5,vacio:'',bk:{N:[1,2]}},{fecha:'2',cuota:6,factura:'F'}],['fecha','factura','cuota']);prueba('Excel de libros: solo columnas con datos y objetos como texto',[T[0],T[1][3],T[2][1]],[['fecha','factura','cuota','bk'],'{"N":[1,2]}','F'])}
-{const esc=[];window.XLSX.writeFile=(w,n)=>esc.push(n);const e={nombre:'X',libro:[{libro:'R',fecha:'1',cuota:1},{libro:'S',fecha:'2',cuota:2}],sii:{E:[{per:'01',base:1}],R:[]}};librosXlsx(e);siiXlsx(e);prueba('Excel por libro: uno por libro con datos',esc.map(n=>n.split(' X ')[0]),['Libro IVA repercutido','Libro SII emitidas'])}
+{const esc=[];window.XLSX.writeFile=(w,n)=>esc.push(n);const e={nombre:'X',libro:[{libro:'R',fecha:'1',cuota:1},{libro:'S',fecha:'2',cuota:2}],siiL:{E:{h:['Nº Serie','Importe'],r:[{p:'2026-01',v:['F1','1']}]},R:{h:[],r:[]}}};librosXlsx(e);siiXlsx(e);prueba('Excel por libro: uno por libro con datos',esc.map(n=>n.split(' X ')[0]),['Libro IVA repercutido','Libro SII emitidas'])}
 {const hs=[];window.XLSX.utils.book_append_sheet=(w,s,n)=>hs.push(n);window.XLSX.writeFile=()=>{};
  const e={nombre:'X',nom:{'2021-12':{man:1,dev:5,ss:1},'2026-01':{man:1,dev:100,ss:10},'2026-02':{td:300,km:0,dietas:0,ind:0,tss:20,dto:5,irpf:30,liq:240,cen:[{nombre:'SOCIEDAD',td:300,tss:20,dto:5,irpf:30,liq:240}]}}};
  const n=nominasXlsx(e);prueba('Nóminas a Excel: un libro por mes de 2022 a 2026, con centros y asiento cuando los hay',[n,hs.filter(x=>x==='Resumen del mes').length,hs.includes('Por centros de coste'),hs.includes('Asiento')],[2,2,true,true])}
+prueba('SII recibidas a Excel: libro tal cual, sin caracteres raros ni celdas enormes',(()=>{const hojas=[];const X={utils:{aoa_to_sheet:a=>({a}),book_new:()=>({s:[]}),book_append_sheet:(w,s,n)=>w.s.push([n,s.a])},writeFile:(w,n)=>hojas.push([n,w.s])};
+ const e={nombre:'T S.A.',siiL:{R:{h:['Nº Serie','Importe','Vacía'],r:[{p:'2026-01',v:['A\u0001B','12,5','']},{p:'2026-01',v:['X'.repeat(40000),'1','']}]}}};
+ const n=siiUnoXlsx(e,X,'R');const f=hojas[0][1][0][1];return[n,hojas[0][0].startsWith('Libro SII recibidas T S.A.'),f[0].length,f[1][0],f[2][0].length]})(),[2,true,2,'A B',32000]);
 console.log(mal.length?'\nFALLAN '+mal.length+' prueba(s):\n'+mal.join('\n'):'\nTodas las pruebas pasan ('+ok+').');
 process.exit(mal.length?1:0);
