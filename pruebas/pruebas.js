@@ -407,7 +407,7 @@ prueba('pdf 200 impreso completo (2022): resultado = 01586, no la 00621 de Otras
 {const hojas={};global.window=global.window||{};window.XLSX={utils:{book_new:()=>({SheetNames:[]}),aoa_to_sheet:a=>({a}),book_append_sheet:(w,s,n)=>{w.SheetNames.push(n);hojas[n]=s.a}},writeFile:()=>{}};
  const e={nombre:'X',cfg:{ctas:[{n:'4720.0',nom:'IVA'}]},mayor:[{cuenta:'4720.0',fecha:'02/01/2026',asiento:'A2',concepto:'b',debe:5,haber:0},{cuenta:'4720.0',fecha:'01/01/2026',asiento:'A1',concepto:'a',debe:10,haber:0}]};
  const n=extractosXlsx(e);
- prueba('Extractos a Excel: una hoja por cuenta, ordenada por fecha y con saldo',[n,(hojas['4720.0']||[]).map(f=>f[1]),(hojas['4720.0']||[]).slice(-1)[0][6]],[1,['Asiento','A1','A2',''],15])}
+ prueba('Extractos a Excel: un libro por cuenta, ordenada por fecha y con saldo',[n,(hojas['4720.0']||[]).map(f=>f[1]),(hojas['4720.0']||[]).slice(-1)[0][6]],[1,['Asiento','A1','A2',''],15])}
 {const T=tablaXlsx([{fecha:'1',cuota:5,vacio:'',bk:{N:[1,2]}},{fecha:'2',cuota:6,factura:'F'}],['fecha','factura','cuota']);prueba('Excel de libros: solo columnas con datos y objetos como texto',[T[0],T[1][3],T[2][1]],[['fecha','factura','cuota','bk'],'{"N":[1,2]}','F'])}
 console.log(mal.length?'\nFALLAN '+mal.length+' prueba(s):\n'+mal.join('\n'):'\nTodas las pruebas pasan ('+ok+').');
 process.exit(mal.length?1:0);
