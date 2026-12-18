@@ -19,3 +19,23 @@ function extractosXlsx(emp){
  X.utils.book_append_sheet(wb,wi,'Índice');wb.SheetNames.unshift(wb.SheetNames.pop());
  X.writeFile(wb,'Extractos '+String(e.nombre||'empresa').replace(/[\\\/:*?"<>|]/g,'')+' '+new Date().toISOString().slice(0,10)+'.xlsx');
  return ind.length-1}
+/* Libros de IVA y libros del SII a Excel: todas las columnas que tengan datos, una línea por registro. Las celdas con listas u objetos se escriben como texto. */
+function tablaXlsx(L,pref){
+ const cols=[],vis=new Set(),val=v=>v==null?'':typeof v==='object'?JSON.stringify(v):v;
+ for(const r of L)for(const k in r){if(vis.has(k)||val(r[k])==='')continue;vis.add(k);cols.push(k)}
+ const o=[...pref.filter(k=>vis.has(k)),...cols.filter(k=>!pref.includes(k))];
+ return[o,...L.map(r=>o.map(k=>val(r[k])))]}
+function librosXlsx(emp){
+ const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;
+ const P=['fecha','libro','factura','asiento','nif','tercero','nombre','codigo','base','cuota'],wb=X.utils.book_new();let n=0;
+ for(const [nom,f] of [['Repercutidos',r=>r.libro==='R'],['Soportados',r=>r.libro!=='R']]){const L=(e.libro||[]).filter(f);if(!L.length)continue;X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(tablaXlsx(L,P)),nom);n+=L.length}
+ if(!n)return 0;
+ X.writeFile(wb,'Libros IVA '+String(e.nombre||'empresa').replace(/[\\\/:*?"<>|]/g,'')+' '+new Date().toISOString().slice(0,10)+'.xlsx');return n}
+function siiXlsx(emp){
+ const e=emp||E(),X=window.XLSX;if(!e||!X)return 0;
+ const P=['per','fecha','fac','factura','nif','nombre','cuadre','estado','base','cuota'],wb=X.utils.book_new();let n=0;
+ for(const [nom,t] of [['Emitidas','E'],['Recibidas','R']]){const L=(e.sii&&e.sii[t])||[];if(!L.length)continue;X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(tablaXlsx(L,P)),nom);n+=L.length}
+ if(!n)return 0;
+ X.writeFile(wb,'Libros SII '+String(e.nombre||'empresa').replace(/[\\\/:*?"<>|]/g,'')+' '+new Date().toISOString().slice(0,10)+'.xlsx');return n}
+/* el botón baja los tres ficheros, uno detrás de otro */
+function todoXlsx(){const e=E();if(!e)return;extractosXlsx();setTimeout(librosXlsx,1200);setTimeout(siiXlsx,2400)}

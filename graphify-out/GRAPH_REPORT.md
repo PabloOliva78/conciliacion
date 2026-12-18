@@ -1,12 +1,12 @@
 # Graph Report - js  (2026-12-18)
 
 ## Corpus Check
-- 64 files · ~68,546 words
+- 64 files · ~68,656 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 991 nodes · 1792 edges · 57 communities (41 shown, 16 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 65 edges (avg confidence: 0.85)
+- 995 nodes · 1801 edges · 56 communities (41 shown, 15 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 67 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -20,11 +20,11 @@
 - 07-modelos.js
 - 10g-nuevos.js
 - 05b-linea.js
+- 10h-concfiscal.js
 - 10j-contables.js
 - 10u-laboral.js
 - 11-pantalla.js
 - 10t-inicio.js
-- 10h-concfiscal.js
 - 10v3-concil.js
 - 10c-tareas.js
 - 10f-pdfimportes.js
@@ -38,7 +38,6 @@
 - 10d-pdfs.js
 - 02-almacen.js
 - 10i-terceros.js
-- 10y-390-347.js
 - 10m2-corrcg.js
 - 10x-certificados.js
 - 10x-sociedades.js
@@ -50,6 +49,7 @@
 - 08b-filtros.js
 - 10o-codigos.js
 - 10z2-cuentas-impuestos.js
+- 10m3-extractos-xlsx.js
 - 01b-paises.js
 - 10w-navegar.js
 - 10z-descuadre-sii.js
@@ -79,17 +79,17 @@
   10v3-concil.js → 03-utiles.js
 - `calc583()` --indirect_call--> `ngR()`  [INFERRED]
   10p-formularios.js → 03-utiles.js
-- `calc347()` --indirect_call--> `ngR()`  [INFERRED]
-  10y-390-347.js → 03-utiles.js
 - `vIVA()` --indirect_call--> `inP()`  [INFERRED]
   06-iva.js → 05-calculo.js
 - `vRet()` --indirect_call--> `inP()`  [INFERRED]
   06-iva.js → 05-calculo.js
+- `vModelos()` --indirect_call--> `inP()`  [INFERRED]
+  07-modelos.js → 05-calculo.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (57 total, 16 thin omitted)
+## Communities (56 total, 15 thin omitted)
 
 ### Community 0 - "10w-cbam.js"
 Cohesion: 0.06
@@ -131,25 +131,25 @@ Nodes (32): cargarCenso(), CEN_NOMBRE, CEN_PROV, cenDom(), cenFil(), cenIso(), c
 Cohesion: 0.09
 Nodes (30): casillas303(), CLASIF, CLASIF_EXEN, clasifDe(), clasifTxt(), esUE(), EXEN_OPC, exenDe() (+22 more)
 
-### Community 10 - "10j-contables.js"
+### Community 10 - "10h-concfiscal.js"
+Cohesion: 0.11
+Nodes (33): ngR(), cDiaR(), CF202_M, cf202Datos(), cf303(), cfDia(), cfDif(), cfEstado() (+25 more)
+
+### Community 11 - "10j-contables.js"
 Cohesion: 0.15
 Nodes (28): CC_C4720, CC_C4722, CC_C47221, CC_C4770, CC_LADOS, CC_TXT, ccClave(), ccConciliar() (+20 more)
 
-### Community 11 - "10u-laboral.js"
+### Community 12 - "10u-laboral.js"
 Cohesion: 0.15
 Nodes (25): FU_FECHA(), FU_ISO(), fuCargar(), fuFilas(), fuLeer(), fuLeerPdf(), fuNif(), LAB_CUENTAS (+17 more)
 
-### Community 12 - "11-pantalla.js"
+### Community 13 - "11-pantalla.js"
 Cohesion: 0.12
 Nodes (21): vIVA(), vRet(), AREA_MOD, areaDe(), AREAS, body(), CELDAS, CFG_TABS (+13 more)
 
-### Community 13 - "10t-inicio.js"
+### Community 14 - "10t-inicio.js"
 Cohesion: 0.15
 Nodes (23): ini583Toca(), INI_IMP, INI_IR, INI_OCULTAS, INI_Z, iniCalc(), iniCard(), iniFlag() (+15 more)
-
-### Community 14 - "10h-concfiscal.js"
-Cohesion: 0.20
-Nodes (21): ngR(), cDiaR(), CF202_M, cf202Datos(), cf303(), cfDia(), cfDif(), cfEstado() (+13 more)
 
 ### Community 15 - "10v3-concil.js"
 Cohesion: 0.23
@@ -203,60 +203,60 @@ Nodes (12): Almacen, db, dbVacia(), demoraGuardar(), guardarYa(), HINT_SET, hora
 Cohesion: 0.26
 Nodes (12): VIES_ESPERAS, VIES_PAISES, viesComprobar(), viesConsultar(), viesEstado(), viesEsUE(), viesFIso(), viesLimpiar() (+4 more)
 
-### Community 28 - "10y-390-347.js"
-Cohesion: 0.23
-Nodes (12): calc347(), calc390(), CAT390, COD390, f347Nif(), f347Sa(), filas390(), MES390 (+4 more)
-
-### Community 29 - "10m2-corrcg.js"
+### Community 28 - "10m2-corrcg.js"
 Cohesion: 0.30
 Nodes (10): corrAs(), corrBoton(), corrClave(), corrEnAlcance(), corrFirma(), corrImportar(), corrIntra(), corrLibro() (+2 more)
 
-### Community 30 - "10x-certificados.js"
+### Community 29 - "10x-certificados.js"
 Cohesion: 0.32
 Nodes (11): CERT_MES, certBajar(), certCargarJs(), certEjDividendo(), certLim(), certLineas(), certPagador(), certPdf() (+3 more)
 
-### Community 31 - "10x-sociedades.js"
+### Community 30 - "10x-sociedades.js"
 Cohesion: 0.38
 Nodes (11): calc200IS(), IS_FJ(), isEj(), isInp(), isMan(), isPres(), isPres202(), isRetMayor() (+3 more)
 
-### Community 32 - "12-celdas.js"
+### Community 31 - "12-celdas.js"
 Cohesion: 0.26
 Nodes (7): diferirRender(), editarLibro(), editarMayor(), editarNomGest(), selCelda(), trasCelda(), txtMayor()
 
-### Community 33 - "00s-acceso-ui.js"
+### Community 32 - "00s-acceso-ui.js"
 Cohesion: 0.29
 Nodes (8): abrirCopia(), aviso(), avisoLectura(), colocarLogos(), overlay(), pedirAdopcion(), pintarLogin(), sinCripto()
 
-### Community 34 - "01-codigos.js"
+### Community 33 - "01-codigos.js"
 Cohesion: 0.20
 Nodes (7): CLASES_COD, CODES, CodigoImp, EQUIV_COD, Fam, GR, RETG
 
-### Community 35 - "10r-efdatos.js"
+### Community 34 - "10r-efdatos.js"
 Cohesion: 0.20
 Nodes (8): EF_BAL, EF_FALLBACK_ACR, EF_FALLBACK_DEU, EF_FALLBACK_PYG, EF_ND, EF_PYG, PGC_GR, PGC_SUB
 
-### Community 36 - "10l-anuales.js"
+### Community 35 - "10l-anuales.js"
 Cohesion: 0.36
 Nodes (8): RA, RA_INM, raDatos(), raFilas(), raInmueble(), raNorm(), raPresentado(), vAnual()
 
-### Community 37 - "08b-filtros.js"
+### Community 36 - "08b-filtros.js"
 Cohesion: 0.52
 Nodes (6): COL_ES, filtroClave(), filtroLimpiar(), filtroOpciones(), filtroPasa(), filtroV()
 
-### Community 38 - "10o-codigos.js"
+### Community 37 - "10o-codigos.js"
 Cohesion: 0.43
 Nodes (6): aplicarCodigos(), CODES_BASE, compCodigos(), tiDef(), TIPOS_IMP, vCodigos()
 
-### Community 39 - "10z2-cuentas-impuestos.js"
+### Community 38 - "10z2-cuentas-impuestos.js"
 Cohesion: 0.52
 Nodes (6): CI_DIG(), CI_MOD, ciCalc(), ciImporte(), ciTipo(), vCuentasImp()
+
+### Community 39 - "10m3-extractos-xlsx.js"
+Cohesion: 0.67
+Nodes (5): extractosXlsx(), librosXlsx(), siiXlsx(), tablaXlsx(), todoXlsx()
 
 ### Community 40 - "01b-paises.js"
 Cohesion: 0.40
 Nodes (3): ISO3_A_ISO2, NOMBRE_PAIS, UE
 
 ## Knowledge Gaps
-- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
