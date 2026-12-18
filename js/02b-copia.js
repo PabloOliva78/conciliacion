@@ -13,7 +13,7 @@ const Copia=(()=>{
  const kv=(modo,fn)=>new Promise((res,rej)=>{const q=indexedDB.open('conc-copia',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{const tx=q.result.transaction('kv',modo),r=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)};q.onerror=()=>rej(q.error)});
  const perm=async pedir=>{if(!h)return false;const o={mode:'readwrite'};let p=await h.queryPermission(o);if(p!=='granted'&&pedir)p=await h.requestPermission(o);return p==='granted'};
  const hora=()=>new Date().toTimeString().slice(0,5);
- const BKX='<button id="bkE">Exportar copia</button><label class="bkl">Restaurar copia<input type="file" id="bkI" accept=".json" hidden></label>';
+ const BKX='<button id="bkE">Exportar copia</button><button id="extXlsx" title="Un Excel con el extracto de cada cuenta, una hoja por cuenta">Extractos a Excel</button><label class="bkl">Restaurar copia<input type="file" id="bkI" accept=".json" hidden></label>';
  /* menú lateral: solo el estado; los botones están en Empresas › Copia de seguridad */
  const html=()=>DIARIA?'<div class="copia" id="copiaBox">Copia diaria a las 10:00</div>':html0().replace(/<button[^>]*>.*?<\/button>/g,'').replace('id="copiaBox"></div>','id="copiaBox">Copia en carpeta sin activar</div>');
  const panel=()=>'<div class="copia cp" id="copiaPanel">'+(DIARIA?'<div>Copia diaria a las 10:00, o al encender el PC: una sola, sustituye a la anterior.</div>':'')+html0().replace(/^<div[^>]*>/,'').replace(/<\/div>$/,'')+BKX+'</div>';

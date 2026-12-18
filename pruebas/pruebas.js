@@ -404,5 +404,9 @@ prueba('pdf 200 impreso completo (2022): resultado = 01586, no la 00621 de Otras
 {const l=(lb,c,b,q,as)=>({fecha:'29/01/2026',libro:lb,codigo:c,base:b,cuota:q,factura:'F'+as,asiento:as}),E={libro:[l('S','S.EX.NR',47.6,0,'1'),l('R','R.UE.NR',47.6,10,'1'),l('S','S.UE.NR',47.6,10,'2'),l('R','R.UE.NR',47.6,10,'2'),l('R','R.UE.NR',5,1,'3')]};prueba('303: se aparta el autorrepercutido cuya compra es exportación sin cuota; los demás se quedan',[corrEspejo(E),E.libro.length,E.libroApartadas.length,corrEspejo(E)],[1,4,1,0])}
 {const L={A:{ns:10,bk:{N:[10,0],T:[5,1]}},B:{ns:10,bk:{N:[10,0]}}},S={A:{bk:{T:[5,1]}},B:{bk:{N:[10,0]}}};siiSinNs(L,S);prueba('SII: la base no sujeta solo se descuenta si así cuadra',[Object.keys(L.A.bk),L.B.bk.N],[['T'],[10,0]])}
 {const L={A:{bk:{N:[100,10],RC:[0,1.4]}},B:{bk:{N:[100,10],RC:[0,1.4]}}},S={A:{bk:{N:[100,10]}},B:{bk:{N:[100,11.4]}}};siiSinNs(L,S);prueba('SII: el recargo solo se descuenta si el SII de la factura no lo trae',[Object.keys(L.A.bk),Object.keys(L.B.bk)],[['N'],['N','RC']])}
+{const hojas={};global.window=global.window||{};window.XLSX={utils:{book_new:()=>({SheetNames:[]}),aoa_to_sheet:a=>({a}),book_append_sheet:(w,s,n)=>{w.SheetNames.push(n);hojas[n]=s.a}},writeFile:()=>{}};
+ const e={nombre:'X',cfg:{ctas:[{n:'4720.0',nom:'IVA'}]},mayor:[{cuenta:'4720.0',fecha:'02/01/2026',asiento:'A2',concepto:'b',debe:5,haber:0},{cuenta:'4720.0',fecha:'01/01/2026',asiento:'A1',concepto:'a',debe:10,haber:0}]};
+ const n=extractosXlsx(e);
+ prueba('Extractos a Excel: una hoja por cuenta, ordenada por fecha y con saldo',[n,(hojas['4720.0']||[]).map(f=>f[1]),(hojas['4720.0']||[]).slice(-1)[0][6]],[1,['Asiento','A1','A2',''],15])}
 console.log(mal.length?'\nFALLAN '+mal.length+' prueba(s):\n'+mal.join('\n'):'\nTodas las pruebas pasan ('+ok+').');
 process.exit(mal.length?1:0);
